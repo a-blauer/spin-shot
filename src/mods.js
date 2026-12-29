@@ -209,6 +209,7 @@ export const hybridCost = (L) => bindCost(L) * BIND_SPORES * 2;   // spores to t
 // what a kill can drop: a binding from an elite or boss on level 15 or later; a psiloshard, rarely, from anything
 export const bindChance = () => 0;   // (NOTES 277) no longer drop: spores pay for what they did
 export const shardChance = () => 0.00005;   // (NOTES 334) back, 1 in 20,000 from anything
-// (NOTES 363) a psiloshard slots into a gun at the Lectern: +10% damage with that gun each, up to five a gun. Greater mods are gone.
-export const SHARD_GUN_MAX = 5, SHARD_GUN_DMG = 0.10;
+// (NOTES 568) five psiloshards turn a gun into its legendary version (data.js LEGEND_DMG, perks.js); one more changes its perk.
+// (They used to slot into a gun for +10% damage each.) Every Behemoth you beat gives one, now that hard mode is gone.
+export const SHARDS_LEGEND = 5, SHARDS_PERK = 1, SHARDS_BEH = 1;
 export const itemPic = (k, size = 28) => `<img src="ui/items/${k}.webp" alt="" width="${size}" height="${size}" style="vertical-align:middle;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))">`;

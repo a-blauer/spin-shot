@@ -7,7 +7,9 @@ import { Meta } from './meta.js';
 import { MOD_MAX, modCost, modCostOf, modLine, modSlots, slotCap, SLOT_AT, RECYCLE, GUN_MAX, GUN_MODS, SPELL_MODS, SPELL_SLOT_AT, spellSlots } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { SIG, sigCore, READS } from './signatures.js';
-import { modOf, modRegion, REGION_NAME, KEY_MODS, KEY_AT, gunDamage, GUN_DMG, SHARD_GUN_MAX } from './mods.js';
+import { modOf, modRegion, REGION_NAME, KEY_MODS, KEY_AT, gunDamage, GUN_DMG, SHARDS_LEGEND } from './mods.js';
+import { perksOf } from './perks.js';
+import { perkArt, PERK_CSS } from './perk_signs.js';
 import { modNote, keyNote } from './modfit.js';
 import { xpBallRow } from './xpb_ui.js';
 import { SKINS_G } from './gunskins.js';
@@ -54,6 +56,7 @@ const CSS = `
 #mb .stage .nm { display: flex; align-items: center; gap: 14px; }
 #mb .stage h2 { margin: 0; font: 900 30px "Fraunces", serif; color: var(--c); line-height: 1; }
 #mb .stage .sub { font: 600 15px "Nunito", sans-serif; color: #c8b896; margin-top: 4px; }
+${PERK_CSS} #mb .bn-sig.pkl { display: flex; align-items: center; gap: 12px; } #mb .bn-sig.pkl .pk { --z: 46px; }
 #mb .sig { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; font-size: 14px; line-height: 1.3; }
 #mb .sig b { font: 900 16px "Fraunces", serif; display: block; }
 #mb .sig.off { background: rgba(0,0,0,.25); color: #bb9d75; box-shadow: inset 0 0 0 1.5px rgba(222,204,158,.3); border-radius: 12px; }
@@ -186,7 +189,7 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     const why = open ? P.text : `${P.text} ${!lv30 ? `Get this gun to level ${GUN_MAX}` : ''}${!lv30 && P.at > ml ? ' and reach' : !lv30 ? '' : 'Reach'}${P.at > ml ? ` mastery level ${P.at}` : ''} to use this look.`
     return `<div class="skbar"><p><b class="gkf">${esc(P.name)}</b><span>${esc(why)}</span></p><div>${L.map((k) => { const ok = k.id === '' || Meta.skinOpen(g, k.id); return `<button class="${k.id === on ? 'on' : ''} ${k.id === see ? 'see' : ''} ${ok ? '' : 'shut'}" data-skin="${k.id}" title="${esc(k.name)}">${sw3(k.sw)}${ok ? '' : ukLock('#fff3d6')}</button>`; }).join('')}<button class="skx" data-skopen="0" title="Close">&times;</button></div></div>`; };
   // (NOTES 443) your loadout's slots on the gun's picture: click one and this gun goes in it (a gun already in another slot changes places)
-  const loRow = (g) => { if (skOpen) return ''; const L = Meta.loadout(), n = Meta.loadoutSize(), at = L.indexOf(g); if (n === 1 && g === 'Intervention') return '';
+  const loRow = (g) => { if (skOpen) return ''; const L = Meta.loadout(), n = Meta.loadoutSize(), at = L.indexOf(g); if (n === 1 && g === Meta.gunNow('Intervention')) return '';
     return `<div class="lorow"><span>${at >= 0 ? 'In your loadout' : 'Add to your loadout'}</span><div>${Array.from({ length: n }, (_, i) => `<button class="${i === at ? 'on' : ''}" data-lo="${i}" title="${i === at ? `Slot ${i + 1}` : L[i] ? `Put ${esc(g)} in slot ${i + 1} (replaces ${esc(L[i])})` : `Put ${esc(g)} in slot ${i + 1}`}"><em>${i + 1}</em>${L[i] ? pic(L[i]) : '<b>+</b>'}</button>`).join('')}</div></div>`; };
   const sw3 = (c) => `<i class="sk3" style="background:conic-gradient(from 210deg, ${c[0]} 0 45%, ${c[1]} 0 75%, ${c[2]} 0)"></i>`;
   function render() {
@@ -244,7 +247,8 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
       for (const k in (sg && sg.aff) || {}) for (const id of AFF_MODS[k] || []) xk[id] = sg.aff[k];   /* its leanings: those mods count for more on it */
       const ids = [...new Set((READS[gun.replace(/^Legendary /, '')] || []).concat(Object.keys(xk)))], rd = ids.map((id) => modOf(id)).filter(Boolean); likes = new Map(ids.map((id) => [id, xk[id] || 1]));
       if (sg) h += `<div class="bn-sig${ev ? ' on' : ''}"><b>${ev ? '' : ukLock('#a8936e')}Special: ${esc(sg.name)}</b><span>${esc(sg.short || '')}${sg.up && sigCore(gun) ? (Meta.gunEvolved(gun) ? ` <b>${esc(sg.up.name)}:</b> ${esc(sg.up.short)}` : ` Level ${GUN_MAX}: ${esc(sg.up.short.charAt(0).toLowerCase() + sg.up.short.slice(1))}`) : ''}${ev ? '' : ` ${top ? 'Ready to evolve at the Lectern.' : `You can evolve it at the Lectern at gun level ${GUN_MAX}.`}`}</span>${rd.length ? `<small>Works well with ${rd.map((m) => `${esc(m.name)}${xk[m.id] ? ` (x${xk[m.id]})` : ''}`).join(', ')}</small>` : ''}</div>`;
-      { const ns = Meta.gunShards(gun); if (ns) h += `<div class="bn-sig on"><b><img src="ui/items/shard.webp" alt="" width="22" height="22">Psiloshards ${ns} of ${SHARD_GUN_MAX}</b><span>+${Math.round(Meta.shardDmg(gun) * 100)}% damage with this gun</span></div>`; }   // (NOTES 363)
+      { const Pk = /^Legendary /.test(gun) && perksOf(gun)[Meta.gunPerk(gun)]; if (Pk) h += `<div class="bn-sig on pkl">${perkArt(Pk)}<div><b>Perk: ${esc(Pk.name)}</b><span>${esc(Pk.text)}</span></div></div>`;   /* (NOTES 568) */
+        else if (/^Legendary /.test(gun)) h += '<div class="bn-sig"><b>No perk yet</b><span>Pick one for free at the Lectern.</span></div>'; else if (Meta.shards() >= SHARDS_LEGEND && Meta.canLegend(gun)) h += `<div class="bn-sig"><b><img src="ui/items/shard.webp" alt="" width="22" height="22">You can make this gun legendary</b><span>At the Lectern, for ${SHARDS_LEGEND} psiloshards: 75% more damage and a perk.</span></div>`; }
       // two elements on this gun (fitted, or in its hybrid): what they set off together (NOTES 144)
       const els = [...new Set(fitted.filter(Boolean).concat(Meta.hybridsOf(gun).flatMap((Hy) => [Hy.a, Hy.b])).map((id) => (GUN_MODS.find((m) => m.id === id) || {}).el).filter(Boolean))];
       if (els.length >= 2) {

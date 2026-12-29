@@ -2,6 +2,8 @@
 // leaderboard in a corner; now it is a window of the same make as the town's. On top the leaderboard, the whole width of it: everybody in the game with their class, damage, kills and headshots, the
 // best first. Under it your own things: your guns with their mods and how much of your damage each of them did, your abilities with their cooldowns, your jewelry and your stats.
 // The game goes on behind it, so it is drawn once when it opens, and after that only the numbers are written anew, twice a second. It never takes the mouse.
+import { perksOf } from './perks.js';   // (NOTES 568)
+import { perkArt, PERK_CSS } from './perk_signs.js';
 import { Meta } from './meta.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { MODS } from './mods.js';
@@ -16,7 +18,9 @@ import { slotSym, varSvg } from './variants.js';
 import { CLASSES } from './classes.js';
 import { gunRar } from './loot.js';
 
-const CSS = `
+const CSS = `${PERK_CSS}
+#tabscr .pkl { display: flex; align-items: center; gap: 7px; margin-top: 3px; font: 800 14px "Nunito", sans-serif; color: #ffdc84; } #tabscr .pkl .pk { --z: 26px; } #tabscr .g3 .pkl { margin-top: 1px; font-size: 13px; } #tabscr .g3 .pkl .pk { --z: 22px; }
+
 #tabscr { position: fixed; inset: 0; z-index: 3; display: none; align-items: center; justify-content: center; pointer-events: none; zoom: var(--Z); background: rgba(20,13,7,.6); color: #fbeecf; font-family: "Nunito", sans-serif; --ink: #1e150c; --gold: #f2bb3c; }
 #tabscr.on { display: flex; } #tabscr.on .tw { animation: tabin .16s ease-out; } @keyframes tabin { from { opacity: 0; transform: translateY(14px); } }
 #tabscr .tw { width: min(1330px, calc(96 * var(--vw))); box-sizing: border-box; padding: 16px 20px 12px; border-radius: 26px; background: linear-gradient(180deg, #4b3622, #33241700 180%), #38271a; box-shadow: 0 0 0 4px var(--ink), 0 12px 0 4px rgba(24,17,9,.5), inset 0 3px 0 rgba(255,226,180,.14); display: flex; flex-direction: column; gap: 12px; }
@@ -86,7 +90,7 @@ const shares = (P) => { const R = P.runDmg || {}, all = P.dmgAll || 0, L = P.wea
 function guns(game, P) {
   const Q = shares(P); let h = '';
   P.weapons.forEach((S, i) => { if (S.def < 0) return; const W = DATA.weapons[S.def], n = W.name, I = Meta.gunLevelInfo(n), base = n.replace(/^Legendary /, ''), r = gunRar(base), nh = Meta.hybridsOf(n).length, M = Meta.modsOn(n).map((id) => MODS.find((m) => m.id === id)).filter(Boolean); let im = ''; try { im = game.gunThumb ? game.gunThumb(n) : ''; } catch (e) { /* none */ }
-    h += `<div class="gun" style="--c:${n !== base ? '#ffd24d' : r === 'Common' ? '#fbeecf' : RARITY_HEX[r] || '#fbeecf'}"><div class="pic">${im ? `<img src="${im}" alt="">` : ''}</div><div style="min-width:0"><b>${esc(n)}</b><div class="lv">Level ${I.level}${I.span ? `<u><i style="width:${Math.round(100 * I.into / I.span)}%"></i></u>` : ', max'}</div><div class="md">${M.length || nh ? M.map((m) => modArt(m.id)).join('') + (nh ? `<span>${nh} hybrid${nh > 1 ? 's' : ''}</span>` : '') : 'No mods'}</div></div><div class="sh"><span data-sh="${i}">${Math.round(100 * Q.L[i])}%</span><small>of your<br>damage</small></div></div>`; });
+    h += `<div class="gun" style="--c:${n !== base ? '#ffd24d' : r === 'Common' ? '#fbeecf' : RARITY_HEX[r] || '#fbeecf'}"><div class="pic">${im ? `<img src="${im}" alt="">` : ''}</div><div style="min-width:0"><b>${esc(n)}</b><div class="lv">Level ${I.level}${I.span ? `<u><i style="width:${Math.round(100 * I.into / I.span)}%"></i></u>` : ', max'}</div><div class="md">${M.length || nh ? M.map((m) => modArt(m.id)).join('') + (nh ? `<span>${nh} hybrid${nh > 1 ? 's' : ''}</span>` : '') : 'No mods'}</div>${(() => { const K = n !== base && perksOf(n)[Meta.gunPerk(n)]; return K ? `<div class="pkl" title="${esc(K.text)}">${perkArt(K)}<span>${esc(K.name)}</span></div>` : ''; })()}</div><div class="sh"><span data-sh="${i}">${Math.round(100 * Q.L[i])}%</span><small>of your<br>damage</small></div></div>`; });
   return `${h}<div class="rest"><span>Abilities, grenades and everything else</span><b data-sh="r">${Math.round(100 * Q.rest)}%</b></div>`;
 }
 function abilities(P) {

@@ -2,7 +2,6 @@
 // drops and power-ups. Also owns every subsystem and the frame update order.
 import { gunDamage } from './mods.js';
 import { AIR } from './dest.js';
-import { HARD_POWER, HARD_BOSS_HP } from './hard.js';   // (NOTES 283)   // (NOTES 274) a gun's damage from its level
 import { traitsPlayerTick } from './traits.js';
 import { rollBuff } from './classes.js';
 import { GRENADE_ROLL } from './grenades.js';
@@ -749,7 +748,7 @@ export class Game {
     let elite = false;
     if (this.round >= (this.descent && HORDE ? 2 : 4) && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.04 + 0.006 * (this.round - 2), 0.14) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
     // (NOTES 263) a swarm: six small, quick, weak ones in a line, where this stretch of the valley sends them
-    { const Q = !plain && this.descent && this.descent.level ? asksOf(this.descent.hard ? { power: HARD_POWER } : this.descent.level) : null, ai = DATA.enemies[type].ai;
+    { const Q = !plain && this.descent && this.descent.level ? asksOf(this.descent.level) : null, ai = DATA.enemies[type].ai;
       if (Q && (Q.swarm || this.forceSwarm > 0) && !elite && !fly && ai !== 'Brute' && ai !== 'Gilded' && this.toSpawn - this.spawned >= 6 && (this.forceSwarm > 0 || Math.random() < Q.swarm)) {
         if (this.forceSwarm > 0) this.forceSwarm--;   // (NOTES 279) a swarm surge asks for them
         const a = Math.random() * 6.283, sx = Math.cos(a), sz = Math.sin(a); let n = 0;
@@ -761,7 +760,6 @@ export class Game {
   spawnEnemy(def, loc, elite, boss, scaleMul, healthMul, affixes, splitChild) {
     // a creature belongs to one map and is drawn from that map's sheet: anything asked for from another map becomes this map's creature of the same kind
     if (!this.descent && DATA.enemies[def] && DATA.enemies[def].map !== this.mapId) def = this.enemyOfAI(DATA.enemies[def].ai, 'Walker');
-    if (boss >= 0 && this.descent && this.descent.hard && this.descent.level && this.descent.level.behemoth) healthMul *= HARD_BOSS_HP;   // (NOTES 283) a hard mode Behemoth
     const E = new Enemy(this, def, loc, Math.max(1, this.round), elite, boss, scaleMul, healthMul, affixes, splitChild);
     this.enemies.push(E);
     return E;

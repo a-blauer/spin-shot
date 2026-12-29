@@ -24,7 +24,9 @@ import { cosItem } from './cosmetics.js';
 import { villageTheme } from './village_theme.js';
 import { DATA } from './data.js';
 import { SIG, sigCore } from './signatures.js';
-import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, EVOLVE_COST, hybridCost, itemPic, SHOP_MODS, SHOP_MOD_COST, SPELL_MODS, KEY_MODS, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
+import { MODS, GUN_MODS, MOD_MAX, modLine, HYBRID_MAX, bindCost, EVOLVE_SHARDS, BIND_FROM, GUN_MAX, EVOLVE_COST, hybridCost, itemPic, SHOP_MODS, SHOP_MOD_COST, SPELL_MODS, KEY_MODS, SHARDS_LEGEND, SHARDS_PERK } from './mods.js';
+import { perksOf } from './perks.js';   // (NOTES 568)
+import { perkArt } from './perk_signs.js';
 import { modArt, MOD_HUE } from './mod_art.js';
 import { xpBallRow } from './xpb_ui.js';
 const DATA_W = () => DATA.weapons, SIGS = () => SIG;
@@ -205,28 +207,35 @@ export function makeVillageUI(H) {
   // Each page read makes your runs harder in one way and pays more in another, until you close it again.
   // ---- the Lectern (NOTES 126): Mother Inkcap binds two top-rank mods into one hybrid, fixed for good to one gun in a
   // socket of its own, and evolves a level 30 gun to wake its special. Guns down the left; the picked one on the right.
-  // ---- (NOTES 363) psiloshards go into guns: a box on each gun's page, five sockets, +10% damage each. One can come out again.
-  const pct = (v) => `+${Math.round(v * 100)}%`;
-  function shardBox(gun) {
-    const n = Meta.shards(), k = Meta.gunShards(gun), full = k >= SHARD_GUN_MAX;
-    let h = `<div class="lxbox"><h4>Psiloshards  ${k}/${SHARD_GUN_MAX}</h4><div class="pssock">`;
-    for (let i = 0; i < SHARD_GUN_MAX; i++) h += `<div class="pss ${i < k ? 'on' : ''}">${i < k ? itemPic('shard', 34) : ''}</div>`;
-    h += `</div><p>${k ? `${pct(Meta.shardDmg(gun))} damage with the ${esc(gun)}.` : `Each psiloshard in this gun gives ${pct(SHARD_GUN_DMG)} damage, up to ${SHARD_GUN_MAX}.`} You have ${n} to use.</p><div class="psbtns">`;
-    h += `<button class="vp-btn" data-shin ${n > 0 && !full ? '' : 'disabled'}>Add a psiloshard  ${itemPic('shard', 20)}</button>`;
-    if (k) h += `<button class="vp-btn alt" data-shout>Remove one</button>`;
-    h += `</div>${full ? '<p class="ok">Full.</p>' : n ? '' : '<p class="dim">Psiloshards are very rare. Any enemy can drop one.</p>'}${k ? '<p class="dim">If you remove one, you can use it on any gun again.</p>' : ''}</div>`;
-    return h;
+  // ---- (NOTES 568) legendary: five psiloshards and one of three perks made for the gun. Then another perk, for one more
+  let lperk = -1, legSure = false;
+  function legendBox(gun) {
+    const base = gun.replace(/^Legendary /, ''), is = Meta.legendary(base), K = perksOf(base), cur = is ? Meta.gunPerk(base) : -1, n = Meta.shards(), full = 'Legendary ' + base; if (!K.length || !Meta.canLegend) return '';
+    const pic = lperk >= 0 && lperk !== cur ? lperk : -1, sh = itemPic('shard', 22);
+    let h = `<section class="lxleg ${is ? 'is' : ''}"><div class="lgpic"><i class="ry"></i><img src="${H.thumb('gun', full)}" alt=""><b>${esc(full)}</b><span>${is ? '75% more damage' : '75% more damage and one perk'}</span></div><div class="lgr"><div class="lgps">`;
+    K.forEach((P, i) => { const on = i === cur, sel = i === pic; h += `<button class="lgp ${on ? 'on' : ''} ${sel ? 'sel' : ''}" data-lp="${i}">${perkArt(P, is && !on && !sel ? 'off' : '')}<span><b>${esc(P.name)}</b>${esc(P.text)}</span>${on ? '<em>Active</em>' : ''}</button>`; });
+    h += '</div>';
+    if (!is) {
+      h += `<div class="lgft"><div class="lgn">${Array.from({ length: SHARDS_LEGEND }, (_, i) => `<i class="${i < n ? 'on' : ''}">${i < n ? itemPic('shard', 26) : ''}</i>`).join('')}<span>You have <b>${n}</b></span></div>`;
+      h += legSure && pic >= 0 && n >= SHARDS_LEGEND ? `<button class="vp-btn" data-legyes>Yes, use ${SHARDS_LEGEND} ${sh}</button><button class="vp-btn alt" data-legno>Cancel</button>`
+        : `<button class="vp-btn" data-leg ${n >= SHARDS_LEGEND && pic >= 0 ? '' : 'disabled'}>Make it legendary  ${SHARDS_LEGEND} ${sh}</button>`;
+      h += `</div><p>${n < SHARDS_LEGEND ? 'You get a psiloshard each time you beat a Behemoth. Other enemies can drop one too, but it’s very rare.' : pic < 0 ? 'Pick a perk. You can change it later for 1 psiloshard.' : 'The gun keeps its level, mods and keystone.'}</p>`;
+    } else {
+      const c = Meta.perkCost(base);
+      h += `<div class="lgft">${pic >= 0 ? `<button class="vp-btn" data-legperk ${n >= c ? '' : 'disabled'}>${c ? `Change perk  ${c} ${sh}` : 'Pick this perk  Free'}</button>` : ''}<span class="lgh">You have <b>${n}</b> psiloshard${n === 1 ? '' : 's'}</span></div><p>${cur < 0 ? 'Pick a perk. The first one is free.' : `Changing the perk costs ${SHARDS_PERK} psiloshard.`}</p>`;
+    }
+    return h + '</div></section>';
   }
   let lgun = '', lpick = [], bindSure = false;
   function renderLectern() {
     const G0 = Meta.ownedGuns ? Meta.ownedGuns() : ['Copperhead'], G = Meta.loadout().filter((g) => G0.includes(g)); for (const g of G0) if (!G.includes(g)) G.push(g);   // what you carry first
-    if (!G.includes(lgun)) { lgun = G[0]; lpick = []; }
+    if (!G.includes(lgun)) { lgun = G[0]; lpick = []; lperk = -1; legSure = false; }
     const W = DATA_W().find((w) => w.name === lgun), I = Meta.gunLevelInfo(lgun), Hys = Meta.hybridsOf(lgun), sg = SIGS()[lgun.replace(/^Legendary /, '')];
-    let h = head('The Lectern', 'Evolve level 30 guns to unlock their special effects, and combine two mods into one.');
+    let h = head('The Lectern', 'Make a gun legendary, evolve level 30 guns, and combine two mods into one.');
     h += '<div class="vp-body"><div class="lx"><div class="lxguns">';
-    for (const g of G) { const J = Meta.gunLevelInfo(g), hy = Meta.hybridsOf(g).length; const ns = Meta.gunShards(g); h += `<div class="it gun lxg ${g === lgun ? 'sel' : ''}" data-lg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g)}</b><span>Lv ${J.level}${Meta.gunEvolved(g) ? '  -  evolved' : ''}${hy ? `  -  ${hy > 1 ? `${hy} hybrids` : 'hybrid'}` : ''}${ns ? `  -  ${ns} shard${ns > 1 ? 's' : ''}` : ''}</span></div></div>`; }
+    for (const g of G) { const J = Meta.gunLevelInfo(g), hy = Meta.hybridsOf(g).length; const Pk = /^Legendary /.test(g) && perksOf(g)[Meta.gunPerk(g)]; h += `<div class="it gun lxg ${g === lgun ? 'sel' : ''} ${/^Legendary /.test(g) ? 'leg' : ''}" data-lg="${esc(g)}"><img src="${H.thumb('gun', g)}" alt=""><div class="lxn"><b>${esc(g.replace(/^Legendary /, ''))}</b><span>Lv ${J.level}${Meta.gunEvolved(g) ? '  -  evolved' : ''}${hy ? `  -  ${hy > 1 ? `${hy} hybrids` : 'hybrid'}` : ''}${Pk ? `  -  ${esc(Pk.name)}` : /^Legendary /.test(g) ? '  -  pick a perk' : ''}</span></div></div>`; }
     h += `</div><div class="lxmain"><div class="lxres"><span>${coin()} <b>${fmt(Meta.spores())}</b> spores</span><span>${itemPic('shard', 20)} <b>${Meta.shards()}</b> psiloshard${Meta.shards() === 1 ? '' : 's'}</span></div>`;
-    h += `<div class="lxhero"><img src="${H.thumb('gun', lgun)}" alt=""><div><h3>${esc(lgun)}</h3><p>Level ${I.level} of ${GUN_MAX}</p></div></div>`;
+    h += `<div class="lxhero"><h3>${esc(lgun)}</h3><p>Level ${I.level} of ${GUN_MAX}</p></div>${legendBox(lgun)}`;
     // evolve
     h += '<div class="lxbox"><h4>Evolve</h4>';
     if (!sg) h += '<p class="dim">This gun has no special effect.</p>';
@@ -240,7 +249,7 @@ export function makeVillageUI(H) {
     }
     // (NOTES 313) a gun can hold as many hybrids as it has mod slots; each takes one of them for good
     const room = Meta.canHybrid(lgun), slots = Meta.gunSlots(lgun);
-    h += `</div>${shardBox(lgun)}<div class="lxbox"><h4>Hybrids  ${Hys.length}/${Math.max(1, slots)}</h4>`;
+    h += `</div><div class="lxbox"><h4>Hybrids  ${Hys.length}/${Math.max(1, slots)}</h4>`;
     Hys.forEach((Hy, k) => {
       const A = MODS.find((m) => m.id === Hy.a), B = MODS.find((m) => m.id === Hy.b), max = Hy.lv >= HYBRID_MAX, c = hybridCost(Hy.lv);
       h += `<div class="lxhy"><div class="pair">${modArt(Hy.a)}<i>+</i>${modArt(Hy.b)}</div><div><b>${esc(A.name)} + ${esc(B.name)}</b><span>Level ${Hy.lv} of ${HYBRID_MAX}</span><p>${esc(modLine(Hy.a, Hy.lv, W))}<br>${esc(modLine(Hy.b, Hy.lv, W))}</p></div></div>`;
@@ -277,11 +286,13 @@ export function makeVillageUI(H) {
   }
   function wireRangeGuns() { el.querySelectorAll('[data-rg]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (H.rangeEquip) H.rangeEquip(b.dataset.rg); sound('S_UISelect', 0.6); close(); }; }); }
   function wireLectern() {
-    { const q = (k) => el.querySelector(k);   // (NOTES 363) psiloshards in and out of the gun
-      if (q('[data-shin]')) q('[data-shin]').onclick = (e) => { e.stopPropagation(); if (Meta.slotShard(lgun)) { sound('S_PowerUp', 0.9); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); };
-      if (q('[data-shout]')) q('[data-shout]').onclick = (e) => { e.stopPropagation(); if (Meta.unslotShard(lgun)) { sound('S_UISelect', 0.7); if (H.changed) H.changed(); } render(); }; }
+    { const q = (k, f) => { const b = el.querySelector(k); if (b) b.onclick = (e) => { e.stopPropagation(); f(); render(); }; }, base = lgun.replace(/^Legendary /, '');   // (NOTES 568)
+      el.querySelectorAll('[data-lp]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); lperk = +b.dataset.lp; legSure = false; sound('S_UISelect', 0.6); render(); }; });
+      q('[data-leg]', () => { legSure = true; sound('S_UISelect', 0.6); }); q('[data-legno]', () => { legSure = false; });
+      q('[data-legyes]', () => { legSure = false; if (Meta.makeLegend(base, lperk)) { lgun = 'Legendary ' + base; lperk = -1; if (H.legend) H.legend(base); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); });
+      q('[data-legperk]', () => { if (Meta.setPerk(base, lperk)) { lperk = -1; sound('S_PowerUp', 0.9); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); }); }
     el.querySelectorAll('[data-buymod]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (Meta.buyMod(b.dataset.buymod)) { sound('S_Upgrade', 0.8); if (H.changed) H.changed(); } else sound('S_Deny', 0.6); render(); }; });
-    el.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); lgun = b.dataset.lg; lpick = []; bindSure = false; sound('S_UIMove', 0.5); render(); }; });
+    el.querySelectorAll('[data-lg]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); lgun = b.dataset.lg; lpick = []; bindSure = false; lperk = -1; legSure = false; sound('S_UIMove', 0.5); render(); }; });
     el.querySelectorAll('[data-lm]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const id = b.dataset.lm; lpick = lpick.includes(id) ? lpick.filter((k) => k !== id) : lpick.concat([id]).slice(-2); bindSure = false; sound('S_UISelect', 0.5); render(); }; });
     const q = (k) => el.querySelector(k);
     if (q('[data-evolve]')) q('[data-evolve]').onclick = (e) => { e.stopPropagation(); if (Meta.evolveGun(lgun)) { sound('S_LevelUp', 0.9); if (H.changed) H.changed(); } render(); };

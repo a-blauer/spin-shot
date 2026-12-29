@@ -3,8 +3,7 @@
 // (hitscan/pierce, beams, flames, chain lightning, projectiles, crits, headshots), 120 upgrades with proc
 // triggers, and every casino station.
 import { letAt } from './castmoves.js';
-import { favOf as levelFav } from './levels.js';
-import { LEGEND_DMG } from './hard.js';   // (NOTES 283)   // (NOTES 276) the mods a level favours
+import { favOf as levelFav } from './levels.js';   // (NOTES 276) the mods a level favours
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
 import { Spellbook, castThing } from './spellrun.js';
 import { thing } from './pickup3d.js';
@@ -53,6 +52,7 @@ import { strawGnome } from './gear_models.js';
 import { isCore, coreTier, BLADE, CORE0, famOf, elemOf, rankOf, famIndex, elemIndex, pressIndex, reactionFor, FAM, FAMILIES, ELEM, ELEMS, RANK_NAME, MAX_LV, LV_XP, EVO_MARK, favOf, hasElement, ELEMENTS } from './cores.js';
 import { machine, EVO_NEED, ROMAN, temperOf, attuneOf, attuneHit, crowned } from './deeds.js';
 import { sigOf, sigState, sigProc, sigTick, sigDeath, sigAmp, sigAfter } from './signatures.js';
+import { perkOf } from './perks.js';   // (NOTES 568)
 import { keyNote } from './modfit.js';
 import { GRENADES, GRENADE_MAX, GRENADE_ROLL } from './grenades.js';
 import { MELEE, MELEE_PRICE, MELEE_CODE, isMelee, rollMelee, HONE_MAX, HONE_COST, honeDamage, honeRange, honeSpeed, honeCleave, reachText } from './melee.js';
@@ -160,12 +160,13 @@ export class Player {
   // ------------------------------------------------------------------ stats & inventory
   // (NOTES 544) a stat as it is for a gun that may not be in your hands. this.stats has the mods of the gun in hand in it: a second gun's magazine was filled by those
   gunBrings(S, name) { if (!S || S.def < 0) return 0; const W = DATA.weapons[S.def], P = (S.packs || []).flat(); let v = 0; const put = (L) => { for (const m of L) if (m[0] === name) v += m[1]; };
+    { const K = perkOf(W); if (K && K.stats && K.stats[name]) v += K.stats[name]; }
     for (const id of Meta.modsOn(W.name)) put(modStats(id, Meta.modLevel(id))); for (const H of Meta.hybridsOf(W.name)) for (const id of [H.a, H.b]) put(modStats(id, H.lv));
     for (const u of (S.mods || []).concat(S.tunes || [], S.cores || [], P, P.map((q) => pressIndex(famOf(q).key)))) put(DATA.upgrades[u].mods); if (this.game.descent) put(temperOf(W.name).mods); return v; }
   gunStat(S, name) { const v = this.stat(name), A = this.slot; if (S === A || !S || S.def < 0) return v; const aff = (q) => { const g = q && q.def >= 0 ? sigOf(DATA.weapons[q.def]) : null; return (g && g.aff && g.aff[name]) || 1; }, b = (v > 0 ? v / aff(A) : v) - this.gunBrings(A, name) + this.gunBrings(S, name); return b > 0 ? b * aff(S) : b; }
   // (NOTES 544) how much farther a gun that sprays reaches: Projectile Speed did nothing for one
-  sprayReach() { return 1 + Math.max(0, this.stat('ProjSpeed')); }
-  magSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def]; { const sg = sigOf(W); if (sg && sg.mag) return sg.mag(this, S, W); } if (W.one) return 1; return Math.max(1, Math.ceil(W.mag * (1 + this.gunStat(S, 'MagSize')) * (1 + 0.1 * this.evoTier(S)))); }
+  sprayReach() { const sg = this.slot && this.slot.def >= 0 ? sigOf(this.W) : null; return (1 + Math.max(0, this.stat('ProjSpeed'))) * ((sg && sg.reach) || 1); }
+  magSize(S) { if (S.def < 0) return 0; const W = DATA.weapons[S.def], sg = sigOf(W), more = (sg && sg.magAdd) || 0; if (sg && sg.mag) return sg.mag(this, S, W) + more; if (W.one) return 1 + more; return Math.max(1, Math.ceil(W.mag * (1 + this.gunStat(S, 'MagSize')) * (1 + 0.1 * this.evoTier(S)))) + more; }
   // how far a gun's evolutions raise its numbers. Outside the Descent each evolve raises them all. In the Descent an
   // evolve is a part slot (the first also an element to choose), and each after the first is +10% damage, nothing more.
   evoTier(S) { return S && !this.game.descent ? S.tier || 0 : 0; }
@@ -188,7 +189,7 @@ export class Player {
   // (+12 for each level of power past the first) and +5 a class level instead of +3.
   // (NOTES 305) spell power: what your Q and your spells hit with. Every class's grows with the level's power (the Mage's
   // fastest); the Spell Focus character mod adds to it, and so does the Mage's shield. Class levels add none (NOTES 284).
-  spellBase() { const D = this.game.descent, pw = D && D.hard ? 22 : D && D.level ? D.level.power : 1; return 30 + (this.cls.id === 'mage' ? 12 : 6) * Math.max(0, pw - 1); }
+  spellBase() { const D = this.game.descent, pw = D && D.level ? D.level.power : 1; return 30 + (this.cls.id === 'mage' ? 12 : 6) * Math.max(0, pw - 1); }
   spellBonus() { return this.stat('SpellPower') + (this.cls.id === 'mage' ? Math.floor((this.overshield || 0) / 2) / 100 : 0); }   // (NOTES 319) spell damage: a share, +0.04 = +4%. Spell Focus, and the Mage's 1% for every 2 shield
   spellPower() { return this.spellBase() * (1 + this.spellBonus()); }
   spellK() { return Math.max(0.25, 1 + this.spellBonus()); }   // the spells that scale with the enemies scale with this too   // the Mage's passive: every 2 shield is +1 spell power (NOTES 154)
@@ -306,9 +307,8 @@ export class Player {
     for (const [stat, val] of Meta.jewelMods()) this.stats[STAT[stat]] += val; this.jp = Meta.jewelPerks(); this.jr = Meta.jewelRanks();   // rings and necklaces (NOTES 410)
     this.keyId = null;
     { const W = this.slot && this.slot.def >= 0 ? DATA.weapons[this.slot.def] : null; if (W) { for (const id of Meta.modsOn(W.name)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }
-      this.stats[STAT.Damage] += Meta.shardDmg(W.name);   // (NOTES 363) the psiloshards slotted in this gun: +10% damage each
+      { const K = perkOf(W); if (K && K.stats) for (const k in K.stats) if (STAT[k] !== undefined) this.stats[STAT[k]] += K.stats[k]; }   // (NOTES 568) a legendary gun's perk
       this.stats[STAT.Damage] += gunDamage(Meta.gunLevel(W.name));
-      this.legendK = W.legend ? LEGEND_DMG : 1;   // (NOTES 283) a legendary gun: a quarter more base damage   // (NOTES 274) the gun's own level: its damage grows with every level
       { const k = Meta.keyOn(W.name); this.keyId = k && !this.wield && !keyNote(k, W) ? k : null; if (this.keyId === 'k_through') { this.stats[STAT.Pierce] += 2; this.stats[STAT.Ricochet] += 1; }}   // (NOTES 260) its keystone
       for (const Hy of Meta.hybridsOf(W.name)) for (const id of [Hy.a, Hy.b]) {   /* (NOTES 313) every hybrid on it */ for (const m of modStats(id, Hy.lv)) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; } } }   // and its hybrid, both mods at the hybrid's level (NOTES 126)   // the gun in hand's weapon mods (mods.js, NOTES 114)
     for (const id of Meta.spellModsOn(this.cls.id)) { for (const m of modStats(id, Meta.modLevel(id))) if (STAT[m[0]] !== undefined) this.stats[STAT[m[0]]] += m[1]; }   // spell mods (NOTES 217)   // character mods (NOTES 117)
@@ -592,7 +592,7 @@ export class Player {
   // ------------------------------------------------------------------ movement
   updateMoveSpeed() {
     if (this.sliding) return;
-    let s = WalkSpeed * this.body.speed * (1 + Math.min(1, this.stat('MoveSpeed')) + (this.krT > 0 ? (this.krN || 0) * this.S.KillRush : 0) + this.haste + (this.game.descent && this.game.descent.rule ? this.game.descent.rule.hasteK() : 0) + (this.wield ? 0.08 : 0)) * (this.meleeCharge > 0 ? 0.7 : 1);
+    let s = WalkSpeed * this.body.speed * (1 + Math.min(1, this.stat('MoveSpeed')) + (this.krT > 0 ? (this.krN || 0) * this.S.KillRush : 0) + this.haste + (this.game.descent && this.game.descent.rule ? this.game.descent.rule.hasteK() : 0) + (this.wield ? 0.08 : 0)) * (this.meleeCharge > 0 ? 0.7 : 1); { const sg = this.slot && this.slot.def >= 0 && !this.wield ? sigOf(this.W) : null; if (sg && sg.speed) s *= sg.speed(this, this.slot, this.W, sigState(this.slot)); }   // (NOTES 568) a perk that makes you run faster
     if (this.sprintHeld && this.inFwd > 0.1 && !this.aiming) s *= SprintMult;
     if (this.aiming) s *= 0.7;
     s *= this.game.mech.slow(this);   // wading
@@ -1686,6 +1686,7 @@ export class Player {
       this.game.hud.floater(this.pos.clone().add(V3(0, 60, 0)), 'DEFLECTED', [0.75, 0.85, 1], 1); return;
     }
     if (this.keyId === 'k_glass') amount *= 1.35;   // (NOTES 260) Glass Cannon
+    { const E = source && source.dullT ? source : source && source.from && source.from.dullT ? source.from : null; if (E && E.dullT > this.game.time) amount *= 1 - E.dullK; }   // (NOTES 568) an enemy your gun has weakened
     if (this.rjAir && !this.leapN && !this.grounded) amount *= BJ.hurt;   // (NOTES 429) thrown by your own blast: an easy target until you land
     amount *= diff().dmg;   // difficulty: everything that hurts you is scaled here, once
     if (this.spells) amount *= this.spells.taken();   // Stone Skin, Battle Cry
@@ -1928,7 +1929,7 @@ export class Player {
     const multi = W.pellets * Math.min(this.game.descent ? 6 : 2, this.stat('Multishot'));   // extra projectiles scale with the gun's own count, and deal half damage
     let pellets = W.pellets + Math.floor(multi);
     if (Math.random() < multi - Math.floor(multi)) pellets++;
-    const own = W.pellets * (C.pelletMul || 1); if (C.pelletMul) pellets *= C.pelletMul;
+    let own = W.pellets; if (C.pelletAdd) { pellets += C.pelletAdd; own += C.pelletAdd; } if (C.pelletMul) { pellets *= C.pelletMul; own *= C.pelletMul; }
     let damage = (W.dmg + this.passiveDmg(W)) * this.evoMult(S) * C.mult;   // the Gunner's passive
     if (echo) damage *= 0.5;
     else {
@@ -1972,14 +1973,15 @@ export class Player {
       const dir = spread > 0 ? vrandCone(baseDir, spread) : baseDir.clone();
       let pdir = spread > 0 ? vrandCone(projDir, spread) : projDir.clone();
       if (W.name === "Fan of Knives" && pellets > 1) pdir = projDir.clone().applyAxisAngle(new THREE.Vector3().setFromMatrixColumn(G.camera.matrixWorld, 1), -(p - (pellets - 1) / 2) * 0.045).add(vrandCone(projDir, 0.006).sub(projDir)).normalize();   // dealt as a fan, left to right
+      else if (C.fan && pellets > 1) pdir = projDir.clone().applyAxisAngle(new THREE.Vector3().setFromMatrixColumn(G.camera.matrixWorld, 1), -(p - (pellets - 1) / 2) * C.fan).normalize();   // (NOTES 568) two or three at once, side by side
       switch (W.mode) {
-        case 'Hitscan': this.fireHitscan(eye, dir, W.range, dmgP, pierce, procCoef, W, W.cls === 'Sniper' ? 7 : 3, tracer, muzzle); break;
+        case 'Hitscan': this.fireHitscan(eye, dir, W.range * ((sig && sig.rangeK) || 1), dmgP, pierce, procCoef, W, W.cls === 'Sniper' ? 7 : 3, tracer, muzzle); break;
         case 'Beam': this.fireHitscan(eye, dir, W.range, dmgP, pierce, procCoef, W, 10, hexRGB(W.color), muzzle); break;
         case 'Flame':
           this.fireHitscan(eye, dir, W.range * this.sprayReach(), dmgP, pierce, procCoef, W, 0, lin(1, 0.5, 0.1), muzzle);
           if (p === 0) for (let k = 0; k < 2; k++) {
             G.fx.add({ pos: muzzle.clone().addScaledVector(dir, 20), vel: dir.clone().multiplyScalar(frandRange(900, 1300) * this.sprayReach()).add(this.vel), drag: 1.5, gravity: -150, life: 0.32 + k * 0.08,
-              size0: 18 + 10 * k, size1: 90 + 30 * k, rot: Math.random() * 360, rotVel: frandRange(-200, 200), c0: [1, 0.92, 0.55, 1], c1: [1, 0.35, 0.08, 1], fadeOut: 0.5, tex: Math.random() < 0.5 ? 'FX_Flame' : 'FX_Puff', glow: 0.9 });
+              size0: 18 + 10 * k, size1: 90 + 30 * k, rot: Math.random() * 360, rotVel: frandRange(-200, 200), c0: sig && sig.flameCol ? sig.flameCol[0] : [1, 0.92, 0.55, 1], c1: sig && sig.flameCol ? sig.flameCol[1] : [1, 0.35, 0.08, 1], fadeOut: 0.5, tex: Math.random() < 0.5 ? 'FX_Flame' : 'FX_Puff', glow: 0.9 });
           }
           break;
         case 'Chain': this.fireChain(muzzle, pdir, dmgP, W); break;
@@ -2015,7 +2017,7 @@ export class Player {
       case 'S': side = Math.sin(n * 0.55) * 0.9 + (Math.random() - 0.5) * 0.4; break;      // a slow snake you can learn
       default: side = Math.random() * 2 - 1;
     }
-    const e = kick < 0.01 ? 0 : 1;
+    const e = (kick < 0.01 ? 0 : 1) * ((sigOf(W) || {}).recoil || 1);   // (NOTES 568) recoil: a perk that steadies the gun
     const T = touchOf(W), R = this.rcl || (this.rcl = { p: 0, y: 0, b: 10 }), up = cam.up * settle * ads * e * CLIMB, sd = side * cam.side * ads * e * CLIMB * (cam.pat === 'rand' || !cam.pat ? 0.3 + 0.7 * soft : 1);
     this.addPitch(up); this.addYaw(sd); R.p += up; R.y += sd; R.b = T.back;
     this.rollV = clamp((this.rollV || 0) + (side < 0 ? -1 : 1) * T.roll * 20 * soft * (this.aiming ? 0.3 : 1) * scale, -60, 60);
@@ -2094,11 +2096,12 @@ export class Player {
       else dmg *= this.S.PierceRamp ? 1 + this.S.PierceRamp : 0.85;                 // Hollow Charge gathers force as it goes through
       if (hits > pierce) break;
     }
+    if (C && !C.end) C.end = final.clone();   // (NOTES 568) where the shot stopped
     if (width > 0) G.fx.tracer(muzzle, final, color, width * (1 + this.stat('ProjSize')), W.mode === 'Beam' ? 0.05 : 0.06);
     else if (W.mode === 'Flame') { G.fx.glowAt(final, lin(1, 0.45, 0.1), 80, 0.15); if (SG && SG.flameEnd) SG.flameEnd(this, C, C.g, first ? first.pos : final, !!first); }
     // Ricochet Rounds: the bullet skips on to whoever is nearest
     const R = SG && SG.ric;
-    let skips = hits > 0 && width > 0 && W.mode === 'Hitscan' ? this.statRoll('Ricochet') + (R ? R.add : 0) : 0, at0 = final, rd = damage * (R ? R.mul : 0.6);
+    let skips = hits > 0 && width > 0 && W.mode === 'Hitscan' ? this.statRoll('Ricochet') + (R ? R.add : 0) + (SG && SG.ricAdd ? SG.ricAdd(this) : 0) : 0, at0 = final, rd = damage * (R ? R.mul : 0.6);
     const fc = C && C.forceCrit;
     while (skips-- > 0) {
       let nx = null, nd = 750; for (const E of G.enemies) { if (E.dead || E.burrowed || ignore.has(E)) continue; const d = E.pos.distanceTo(at0); if (d < nd && G.phys.lineOfSight(at0, E.pos)) { nd = d; nx = E; } }
@@ -2141,6 +2144,7 @@ export class Player {
       if (splash > 0) this.explodeAt(best.pos, splash, dmg * 0.5, 0.3, false, false, col, best);
       prev = best;
     }
+    if (C && C.sig && C.sig.chainEnd) C.sig.chainEnd(this, C, prev, dmg);   // (NOTES 568)
     // Conductor: jumps with nowhere new to go come home
     if (CH && CH.back && used < links && !E.dead) { G.fx.arc(prev.pos.clone().add(V3(0, 90, 0)), E.pos, col); this.dealDamage(E, damage * CH.back * (links - used), E.pos, dir, false, 0.5, false, W.critBonus, W.burn, W.slow, 0); }
   }
@@ -2155,6 +2159,7 @@ export class Player {
     if (W.contact) { Object.assign(o, { kind: 'Apple', contact: true, gravity: 0.9, hand: 1, pierce: 0 }); o.vel.y += 190; }   // (NOTES 431) goes off on whatever it meets
     else if (kind === 'Grenade' || kind === 'Dynamite') { const sg = sigOf(W); Object.assign(o, { gravity: 1, bounces: 3, bounceDamp: 0.5, fuse: sg && sg.fuse ? sg.fuse(this) : 1.4 }); o.vel.y += 260; }
     else if (kind === 'Saw') { const sg = sigOf(W); Object.assign(o, { carom: true, pierce: W.pierce + Math.round((o.pierce - W.pierce) * 0.5), /* (NOTES 451) a blade goes looking for its next creature, where a bullet needs one in line: Penetration is worth half as many */ bounces: 5 + (sg && sg.sawBounces ? sg.sawBounces(this) : 0), bounceDamp: 1, life: 3 }); if (o.bounces > 5) o.life = 3 + 0.4 * (o.bounces - 5); }
+    { const sg = this.shotCtx && this.shotCtx.sig; if (sg && sg.pMake) sg.pMake(this, o, W); }   // (NOTES 568) a perk that changes what is thrown
     return this.game.projectiles.spawn(o);
   }
   damageMult(E) {
@@ -2220,7 +2225,7 @@ export class Player {
       }
     }
     const fresh = E.health >= E.maxHealth * 0.9;
-    let dmg = base * mult * (this.legendK > 1 && this.shotCtx && !this.meleeHitting && !fromProc ? this.legendK : 1), culled = false;
+    let dmg = base * mult, culled = false;
     if (this.keyId && this.shotCtx && !this.meleeHitting) dmg *= this.keyId === 'k_glass' ? 1.5 : this.keyId === 'k_through' ? 0.8 : this.keyId === 'k_cull' ? 0.9 : this.keyId === 'k_marks' && !headshot ? 0.7 : 1;   // (NOTES 260) keystones that change the gun's damage
     if (SG && SG.pre) dmg *= SG.pre(this, E, C, sgG, headshot && !fromProc);
     if (E.sgFrozen > G.time && !(SG && SG.frost)) dmg *= 1 + (E.sgFrozenAmt || 1);
@@ -2417,9 +2422,9 @@ export class Player {
     this.jewelKill(E);
     this.kills++; if (headshot) this.headshots++;
     Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if ((E.elite || E.champion) && !E.isBoss && this.cls) Meta.addClsXp(this.cls.id, (E.champion ? 0.6 : 0.15) * this.killCredit() * payOf(E));   /* (NOTES 331, 361) bigger late hordes don't multiply it */ if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
-    if (!G.range && !E.noPay && G.descent) { const D = G.descent; this.jewelXp(gunXpFor(E, D.level ? (D.hard ? D.depth : D.level.power) : 1)); }   // (NOTES 548)
+    if (!G.range && !E.noPay && G.descent) { const D = G.descent; this.jewelXp(gunXpFor(E, D.level ? D.level.power : 1)); }   // (NOTES 548)
     if (!G.range && this.W && this.slot.def >= 0 && !this.wield) {   // the gun in hand levels up (mods.js gun levels, NOTES 116)
-      const D = G.descent, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : 1;
+      const D = G.descent, pw = D && D.level ? D.level.power : 1;
       if (!E.noPay && Meta.addGunKill(this.W.name, gunXpFor(E, pw))) { if (Meta.gunMaxed(this.W.name)) this.refit(this.slot); else this.recompute(); }   // a new level: more damage at once (NOTES 274); its special may have just opened
     }
     const pay = E.money + (headshot ? Math.round(38 * Math.min(1, payScale(G.round))) : 0);   // the bonus shrinks with kill pay as the horde grows
@@ -2447,7 +2452,7 @@ export class Player {
     buildKill(this, E);
     this.ridersOnKill(E);
     // fused parts that wait for a death: Boiling Blood bursts into flame, Black Ice shatters
-    if (E.boilT > G.time && this.procDepth < 1) { this.procDepth++; const R = 300 * (E.reactKR || 1); G.fx.fireBurst(E.pos, R); this.play('S_Explode', 0.35, 1.2); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) O.applyBurn(E.boilD || 20, 3); this.procDepth--; }
+    if (E.boilT > G.time && this.procDepth < 1) { this.procDepth++; const R = 300 * (E.reactKR || 1); G.fx.fireBurst(E.pos, R); this.play('S_Explosion', 0.35, 1.2); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) O.applyBurn(E.boilD || 20, 3); this.procDepth--; }
     if (E.shatterT > G.time) { const R = 320 * (E.reactKR || 1); G.fx.frostBurst(E.pos, R); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) O.applySlow(0.5, 2.5); }
     if (E.thermT > G.time) { const R = 320 * (E.reactKR || 1), d = E.thermD || this.power() * 0.5; G.fx.frostBurst(E.pos, R, [1, 0.85, 0.9]); G.fx.fireBurst(E.pos, R * 0.8); for (const O of G.enemies) if (O !== E && !O.dead && O.pos.distanceTo(E.pos) < R) { O.applyBurn(d, 3); O.applySlow(0.45, 2.5); O.applyBleed(d); } }   // Thermal Shock
     if (this.S.EliteBlast && E.elite && this.procDepth < 1) { this.procDepth++; this.explodeAt(E.pos, 440, this.power() * 2 * this.S.EliteBlast, 0, true, false, [1, 0.5, 0.2], E); this.procDepth--; }   // Rusty Shiv: an elite goes up when it goes down
@@ -3095,7 +3100,7 @@ export class Player {
   modPool() { const D = this.game.descent, L = D && D.level; return dropPool(this.cls.id, L ? L.region : undefined); }
   guarPick() {
     const D = this.game.descent, all = this.modPool(), left = all.filter((m) => !Meta.modLevel(m.id));
-    if (!left.length) { const t = fullBall(D.hard ? D.depth : D.level.power); return { kind: 'xp', id: t, name: XPB[t].name }; }
+    if (!left.length) { const t = fullBall(D.level.power); return { kind: 'xp', id: t, name: XPB[t].name }; }
     const pick = pickMod(left, levelFav(D.level, all.map((m) => m.id)), this.gotRun); return { kind: 'mod', id: pick.id, name: pick.name };
   }
   guarMod() {
@@ -3109,14 +3114,14 @@ export class Player {
   // (NOTES 485) a Behemoth is fought alone, so what the horde round it used to be worth comes off it, a fortieth of its health at a time (beh.js tick):
   // n ordinary creatures' worth of spores, gun XP and chances of a drop, a tin of rounds every fourth time, a grenade every tenth. at: where it falls
   behPay(n, at, i) {
-    const G = this.game, D = G.descent, E = { ai: 'Walker', pos: at, money: 0, has: () => false }, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : 1, spot = () => at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 260, 0, (Math.random() - 0.5) * 260));
+    const G = this.game, D = G.descent, E = { ai: 'Walker', pos: at, money: 0, has: () => false }, pw = D && D.level ? D.level.power : 1, spot = () => at.clone().add(new THREE.Vector3((Math.random() - 0.5) * 260, 0, (Math.random() - 0.5) * 260));
     for (let k = 0; k < n; k++) this.sporeDrop(E); this.jewelXp(n * gunXpFor(E, pw));
     if (this.W && this.slot.def >= 0 && !this.wield && Meta.addGunKill(this.W.name, n * gunXpFor(E, pw))) { if (Meta.gunMaxed(this.W.name)) this.refit(this.slot); else this.recompute(); }
     if (i % 4 === 0 && i < 40) G.pickups.spawn('Ammo', spot()); if (i % 10 === 5) G.pickups.spawn('Grenade', spot(), this.classGrenade(GRENADE_ROLL()));
   }
   sporeDrop(E) {
     if (E.noPay) return;   // (NOTES 377) got up a second time, or a piece of one that has paid already
-    const D = this.game.descent, pw = D && D.level ? (D.hard ? D.depth : D.level.power) : this.game.round || 1;   // (NOTES 283) a hard mode pays at its own power
+    const D = this.game.descent, pw = D && D.level ? D.level.power : this.game.round || 1;
     this.sporeAcc = (this.sporeAcc || 0) + sporesFor(E, pw); const n = Math.floor(this.sporeAcc);
     if (n > 0) { this.sporeAcc -= n; Meta.addSpores(n); this.sporesRun = (this.sporesRun || 0) + n; }
     // what drops now lies on the ground where the enemy fell, to be walked over (loot.js, NOTES 143)
@@ -3396,7 +3401,7 @@ export class Player {
     const S = this.slot; if (S.def < 0) return null; const W = DATA.weapons[S.def], st = (n) => this.stat(n);
     const extra = Math.min(this.game.descent ? 6 : 2, st('Multishot'));
     const sg = sigOf(W), sh = sg && sg.sheet ? sg.sheet(this, S, W) : null;
-    const dmg = (W.dmg + this.passiveDmg(W)) * this.evoMult(S) * Math.max(0.1, 1 + st('Damage')) * ((sh && sh.dmg) || 1) * (this.legendK || 1), rate = W.rate * (1 + st('FireRate')) * (1 + 0.03 * this.evoTier(S));
+    const dmg = (W.dmg + this.passiveDmg(W)) * this.evoMult(S) * Math.max(0.1, 1 + st('Damage')) * ((sh && sh.dmg) || 1), rate = W.rate * (1 + st('FireRate')) * (1 + 0.03 * this.evoTier(S));
     const crit = sg && sg.noCrit ? 0 : Math.min((sg && sg.critCap) || 0.75, 0.05 + (W.critBonus || 0) + st('CritChance')), critX = 2 + st('CritDamage');
     const perShot = dmg * W.pellets * (1 + extra * 0.5);
     return { name: W.name, cls: W.cls, damage: dmg, pellets: W.pellets * (1 + extra), rate, dps: perShot * rate * (1 + crit * (critX - 1)), mag: this.magSize(S), reserve: this.reserveSize(S), reload: W.reload / Math.max(0.2, 1 + st('ReloadSpeed') + (W.one ? st('FireRate') : 0)),

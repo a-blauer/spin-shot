@@ -9,7 +9,7 @@ import { Meta, UNLOCK_NAMES } from './meta.js';
 import { RARITY_HEX } from './data.js';
 import { gunRar } from './loot.js';
 import { levels, levelOf } from './levels.js';
-import { MODS, itemPic, XPB } from './mods.js';
+import { MODS, itemPic, XPB, SHARDS_LEGEND } from './mods.js';
 import { modArt } from './mod_art.js';
 import { ukInject, ukCorners, ukIvy, ukSpore } from './ui_kit.js';
 const CSS = `
@@ -83,13 +83,9 @@ function board(game) {
 }
 function build(game) {
   const D = game.descent, LV = D.level, P = game.player; if (!LV) return '';
-  { const lw = document.getElementById('legwin'); if (lw) lw.classList.remove('on'); }   // the reveal gives way to this screen, which shows the gun too
   const op = D.opened || [], nx = LV.n < levels().length ? levelOf(LV.n + 1) : null, mods = (P.modsRun || []).map((id) => MODS.find((m) => m.id === id)).filter(Boolean);
   let h = `<div class="uk-cab">${ukCorners()}<div class="top"><div class="uk-sign">${ukIvy('l')}<span class="uk-nail"></span><div><h1>Level ${LV.n} clear</h1><small>${LV.name}</small></div><span class="uk-nail"></span>${ukIvy('r')}</div><div class="grow"></div><div class="kills"><b>${(P.kills || 0).toLocaleString()}</b>kills  -  ${(P.headshots || 0).toLocaleString()} headshots</div></div>`;
   h += `<div class="row"><div class="ph"><img src="ui/levels/${LV.key}.webp" alt=""></div><div class="bed uk-felt">`;
-  { const LG = D.legendGot;   /* (NOTES 303) a hard mode won: the legendary, first */
-    if (LG && LG.gun) { let img = ''; try { img = game.gunThumb ? game.gunThumb('Legendary ' + LG.gun) : ''; } catch (e) { /* none */ } h += `<div class="legw">${img ? `<img src="${img}" alt="">` : ''}<div><h3>Legendary gun</h3><b>Legendary ${escH(LG.gun)}</b><small>This is a new gun. You still have your ${escH(LG.gun)}. Pick it in your loadout.</small></div></div>`; }
-    else if (LG && LG.spores) h += `<div class="legw"><div><h3>Hard mode won</h3><b>+${LG.spores.toLocaleString()} spores</b><small>You already have every legendary gun from this boss.</small></div></div>`; }
   if (op.length) h += `<h3>New in town</h3><div class="open">${list(op.map((k) => UNLOCK_NAMES[k]))}<small>${nx ? `Level ${nx.n}, ${nx.name}, is unlocked too.` : ''}</small></div>`;
   else h += `<h3>${nx ? 'Unlocked' : 'The valley'}</h3><div class="open">${nx ? `Level ${nx.n}: ${nx.name}` : 'Every level is cleared.'}<small>${nx ? `Power ${nx.power}${nx.boss ? '. It has a boss at the end.' : '.'}` : ''}</small></div>`;
   h += `<h3>Spores</h3><div class="sp">${ukSpore(30)} +${(P.sporesRun || 0).toLocaleString()}<small>${Meta.spores().toLocaleString()} in all</small></div>`;
@@ -104,7 +100,7 @@ function build(game) {
   if ((P.jwRun || []).length) { injectJewelCss(); for (const it of P.jwRun) C.push(`<div class="gc jw" style="--t:${TIERS[JEWEL[it.b].t].hex}">${jewelPic(it.b)}${jewelSigns(it)}<b>${escH(jewelName(it))}</b><small>New ${JEWEL[it.b].k === 'neck' ? 'earring' : 'ring'}<br>${jewelLines(it).join('<br>')}</small></div>`); }
   for (const M of mods) card('md', modArt(M.id), escH(M.name), 'New mod');
   for (const t of [3, 2, 1]) { const n = (P.xpbRun || []).filter((x) => x === t).length; if (n) card('it', itemPic('xp' + t, 72), `${n} ${XPB[t].name}${n > 1 ? 's' : ''}`, `${XPB[t].xp} XP${n > 1 ? ' each' : ''}`); }
-  if (P.bindRun) card('it', itemPic('binding', 72), `${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}`, 'For the Mods tab'); if (P.shardRun) card('it', itemPic('shard', 72), `${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}`, 'Rare find');
+  if (P.bindRun) card('it', itemPic('binding', 72), `${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}`, 'For the Mods tab'); if (P.shardRun) card('it', itemPic('shard', 72), `${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}`, `${Meta.shards()} of ${SHARDS_LEGEND} for a legendary gun`);
   if ((P.gunsRun || []).length) N.push('You can pick your new gun in your loadout.'); if ((P.cosRun || []).length) N.push('Your new clothes are in the Wardrobe.'); if (P.sparesRun) N.push(`${P.sparesRun} duplicate mod${P.sparesRun > 1 ? 's' : ''} to recycle in the Mods tab.`);
   /* (NOTES 548) the jewelry you wore that went up a level: a chip each, under what was found */
   const LU = [...(P.jwUp || new Map())].map(([b, [a, z]]) => [Meta.jewelOf(b), a, z]).filter(([it]) => it).sort((x, y) => y[2] - x[2]); if (LU.length) injectJewelCss();

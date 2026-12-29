@@ -3,6 +3,7 @@
 import { DATA, RARITY_HEX } from './data.js';
 import { LAYOUTS } from './range.js';
 import { sigOf } from './signatures.js';
+import { perksOf } from './perks.js';   // (NOTES 568)
 import { ukInject, ukCorners } from './ui_kit.js';
 
 const CSS = `
@@ -94,7 +95,7 @@ export function makeRangeUI({ game, onOpen, onClose, thumb }) {
       <input type="search" placeholder="Find a gun" data-a="q">
       <div class="chips cls" style="margin-bottom:10px">${CLASSES.map((c) => `<span class="chip${c === filt ? ' on' : ''}" data-cls="${c}">${c}</span>`).join('')}</div>
       <div class="scroll"><div class="guns"></div></div>
-      <div class="sheet"></div><div class="sig"></div>
+      <div class="sheet"></div><div class="sig"></div><div class="chips pk"></div>
     </div>
     <div class="col"><div class="scroll">
       <h2>Targets</h2>
@@ -126,11 +127,12 @@ export function makeRangeUI({ game, onOpen, onClose, thumb }) {
   }
   function drawSheet() {
     const P = game.player, s = P.gunSheet && P.gunSheet();
+    { const w = P.slot && P.slot.def >= 0 ? W[P.slot.def] : null, on = w && w.legend ? ((globalThis.__perk = globalThis.__perk || {})[w.legendOf] ?? -1) : -1; $('.pk').innerHTML = w && w.legend ? perksOf(w.name).map((K, i) => `<span class="chip${i === on ? ' on' : ''}" data-pk="${i}" title="${esc(K.text)}">${esc(K.name)}</span>`).join('') : ''; }   // a legendary gun: try each of its perks
     if (!s) { $('.sheet').innerHTML = ''; $('.sig').textContent = ''; return; }
     const cell = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
     $('.sheet').innerHTML = cell('Calculated', fmt(s.dps) + '/s') + cell('Damage', (s.damage < 20 ? s.damage.toFixed(1) : fmt(s.damage)) + (s.pellets > 1 ? ' x' + +s.pellets.toFixed(1) : '')) + cell('Fire rate', s.rate.toFixed(1) + '/s') + cell('Magazine', s.mag) + cell('Reload', s.reload.toFixed(2) + 's');
     const sg = sigOf(W[P.slot.def]);
-    $('.sig').textContent = sg ? `${sg.name}: ${sg.short}` : R.set.specials ? '' : 'Special effect is off.';
+    $('.sig').textContent = (sg ? `${sg.name}: ${sg.short}` : R.set.specials ? '' : 'Special effect is off.') + (sg && sg.perk && sg.perk.name !== sg.name ? `  ${sg.perk.name}: ${sg.perk.text}` : '');
   }
   function drawSet() {
     const s = R.set;
@@ -143,7 +145,8 @@ export function makeRangeUI({ game, onOpen, onClose, thumb }) {
     for (const c of $$('.cls .chip')) c.classList.toggle('on', c.dataset.cls === filt);
   }
   menu.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-a],[data-def],[data-cls],.chip[data-v]'); if (!t) return;
+    const t = e.target.closest('[data-a],[data-def],[data-cls],[data-pk],.chip[data-v]'); if (!t) return;
+    if (t.dataset.pk !== undefined) { const P = game.player, b = W[P.slot.def].legendOf, K = globalThis.__perk; K[b] = K[b] === +t.dataset.pk ? -1 : +t.dataset.pk; P.slot.sg = null; P.recompute(); P.refillAll(); R.meter.reset(); drawSheet(); return; }
     if (t.dataset.def !== undefined) { R.equip(+t.dataset.def); drawGuns(); drawSheet(); return; }
     if (t.dataset.cls) { filt = t.dataset.cls; drawGuns(); drawSet(); return; }
     if (t.dataset.v !== undefined) { const k = t.parentElement.dataset.k; R.set[k] = t.dataset.v; drawSet(); return; }

@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { DATA } from './data.js';
 import { Meta } from './meta.js';
 import { SIG2, sig2Tick, sig2Amp, sig2After } from './signatures2.js';
+import { perkOf, withPerk, perkTick } from './perks.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -54,7 +55,7 @@ export const SIG = {
     name: 'Venom', short: 'Hits poison enemies, and the poison stacks. Poisoned enemies explode when they die. Elemental Damage makes the poison stronger.',
     text: 'Each hit adds poison worth 40% of the hit over 3 s, up to 80% with Elemental Damage. The poison stacks. When a poisoned enemy dies, it explodes and passes half of its poison to nearby enemies.',
     play: 'Hit several enemies and keep moving while the poison does its work. More bullets mean more poison. Crits don’t affect it.', fav: ['Serrated', 'Split Barrel', 'Extended Mag'], aff: { Multishot: 1.5, MagSize: 1.5 }, proc: { Bleed: 2 },
-    post(p, E, C, g, h) { if (h.killed) return; const G = p.game; E.applyBleed(h.dealt * 0.4 * (1 + Math.min(1, Math.max(0, p.stat('ElementDamage')))), false, 1); E.sgVenom = G.time + 3.2; if (G.time > (E.sgVfx || 0)) { E.sgVfx = G.time + 0.5; G.fx.puff(h.at, [0.45, 0.9, 0.3], 26, 0.4); } },
+    post(p, E, C, g, h) { if (h.killed) return; const G = p.game; E.applyBleed(h.dealt * 0.4 * (1 + Math.min(1, Math.max(0, p.stat('ElementDamage')))) * (this.venomK || 1), false, 1); E.sgVenom = G.time + 3.2; if (G.time > (E.sgVfx || 0)) { E.sgVfx = G.time + 0.5; G.fx.puff(h.at, [0.45, 0.9, 0.3], 26, 0.4); } },
   },
   Sidewinders: {
     name: 'Twin Fangs', short: 'No random crits. If 2 bullets hit the same enemy, the second one crits. Split Shot works better on this gun.',
@@ -437,7 +438,8 @@ const ODD = new Set(Object.keys(SIG2));
 export const sigCore = (name) => ODD.has(String(name).replace(/^Legendary /, ''));
 // (NOTES 545) is there anything to gain from evolving it? An oddity's special is always on; some have more to come at level 30 (`up`)
 export const evolves = (name) => !sigCore(name) || !!(SIG[String(name).replace(/^Legendary /, '')] || {}).up; Meta.evolves = evolves;
-export const sigOf = (W) => (W && !globalThis.__nosig && SIG[W.legendOf || W.name] && (globalThis.__sigAll || ODD.has(W.legendOf || W.name) || Meta.gunMaxed(W.name)) && SIG[W.legendOf || W.name]) || null;   // a special works once its gun is level 30 (NOTES 116); the training ground can turn every one on (__sigAll)   // __nosig: the test harness measures a gun with and without its rule
+const own = (W) => (W && !globalThis.__nosig && SIG[W.legendOf || W.name] && (globalThis.__sigAll || ODD.has(W.legendOf || W.name) || Meta.gunMaxed(W.name)) && SIG[W.legendOf || W.name]) || null;   // a special works once its gun is level 30 (NOTES 116); the training ground can turn every one on (__sigAll)   // __nosig: the test harness measures a gun with and without its rule
+export const sigOf = (W) => { const s = own(W), K = W && W.legend ? perkOf(W) : null; return K ? withPerk(s, K) : s; };   // (NOTES 568) a legendary gun's perk, laid over its special
 // a gun's own running state lives on its slot and is thrown away when the slot holds a different gun
 export function sigState(S) { if (!S.sg || S.sg.def !== S.def) S.sg = { def: S.def }; return S.sg; }
 // how much more often an on-hit part of kind `fx` goes off on this gun
@@ -460,7 +462,7 @@ export function sigTick(p, dt) {
     p.bowls.splice(i, 1); const at = E.pos.clone(); G.fx.puff(at, [0.8, 0.72, 0.6], 70, 0.4); G.audio.playAt('S_Blunt', at, 0.7, 0.85, 0.1);
     p.dealDamage(E, B.dmg, at, dir, false, 0, true, 0, 0, 0, 0, [1, 0.8, 0.45]); if (hit && !hit.dead) { p.dealDamage(hit, B.dmg, hit.pos.clone(), dir, false, 0, true, 0, 0, 0, 0, [1, 0.8, 0.45]); if (!hit.dead) hit.applyKnock(V3(B.x * 520, 180, B.z * 520)); }
   }
-  sig2Tick(p, dt);
+  sig2Tick(p, dt); perkTick(p, dt);
   if (p.wield || p.slot.def < 0) return;
   const W = DATA.weapons[p.slot.def], sig = sigOf(W);
   if (sig && sig.tick) sig.tick(p, p.slot, W, sigState(p.slot), dt);

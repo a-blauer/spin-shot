@@ -59,7 +59,7 @@ export const SIG2 = {
       P.bm = { h, sd: h ? -1 : 1, ph: 0, n: 0, max: 5 + Math.round(Math.max(0, p.stat('Ricochet'))), went: 0, D, wide: Math.min(170, D * 0.17), sp: P.vel.length(), t: 0, off: 0, E: null };
       this.out(g)[h] = P; if (mine) V.throwHand(h); else if (p.dualFiring && V.offM) V.offM.visible = false; if (G.net && G.net.sentShot) G.net.sentShot(P);
     },
-    tells: true, home(P) { if (P.bm.ph !== 2) P.damage *= 0.5; P.bm.ph = 2; P.bm.t = 0; P.hit.clear(); },
+    tells: true, home(P) { if (P.bm.ph !== 2) P.damage *= this.homeK || 0.5; P.bm.ph = 2; P.bm.t = 0; P.hit.clear(); },
     next(p, P, at) { const G = p.game; let best = null, bd = 760; for (const E of G.enemies) { if (E.dead || E.burrowed || E.emerge > 0.2 || P.hit.has(E)) continue; const d = E.pos.distanceTo(at) - E.radius * 0.5; if (d < bd && G.phys.lineOfSight(at, E.pos)) { bd = d; best = E; } } return best; },
     pTick(p, P, dt) {
       const B = P.bm, G = p.game; B.t += dt;
@@ -358,12 +358,12 @@ export const SIG2 = {
     play: 'Keep hitting and the dice keep getting better.', fav: ['Split Barrel', 'Blast Cap', 'Heavy Rounds'], aff: { Multishot: 1.5, ExplosionRadius: 1.5 },
     snd: ['S_SlotStop', 0.7, 0.9],
     fire(p, S, W, g, C, F) {   // (NOTES 400) the luck is yours to build: a floor under the roll that a hit lifts and a miss drops
-      const n = 1 + Math.max(1, F.pellets), rolls = [], dice = [], low = clamp(g.low || 1, 1, 5), T = { g, hit: false, left: 0 };
-      for (let k = 0; k < n; k++) { const r = low + Math.floor(Math.random() * (7 - low)); rolls.push(r); const P = p.fireProjectile(F.muzzle, cone(F.pdir, 0.045), F.damage * r / 3.5, 0.5, W); P.gravity = 0.75; P.vel.y += 90; P.bounces = 2; P.bounceDamp = 0.45; P.fuse = 1.05 + k * 0.08; P.spin = 15; P.roll = r; P.thr = T; T.left++; dice.push(P); }
-      const dbl = rolls.every((r) => r === rolls[0]);
+      const n = 1 + Math.max(1, F.pellets), rolls = [], dice = [], low = clamp(g.low || 1, 1, 5), up = this.rollAdd || 0, T = { g, hit: false, left: 0 };
+      for (let k = 0; k < n; k++) { const r = low + Math.floor(Math.random() * (7 - low)) + up; rolls.push(r); const P = p.fireProjectile(F.muzzle, cone(F.pdir, 0.045), F.damage * r / 3.5, 0.5, W); P.gravity = 0.75; P.vel.y += 90; P.bounces = 2; P.bounceDamp = 0.45; P.fuse = 1.05 + k * 0.08; P.spin = 15; P.roll = r; P.thr = T; T.left++; dice.push(P); }
+      const same = (r) => rolls.filter((q) => q === r).length > 1, dbl = rolls.some(same), top = same(6 + up);   // (NOTES 568) two alike are a double however many are thrown: a third die made one rarer
       let msg = `${rolls.join(' + ')}`, col = [0.95, 0.93, 0.85];
-      if (dbl && rolls[0] === 6) { msg = 'BOXCARS'; col = GOLD; for (const P of dice) { P.damage *= 3; P.splash *= 1.5; } }
-      else if (dbl) { msg = `DOUBLE ${rolls[0]}S`; col = [1, 0.7, 0.4]; for (const P of dice) P.again = true; }
+      if (top) { msg = 'BOXCARS'; col = GOLD; for (const P of dice) if (P.roll === 6 + up) { P.damage *= 3; P.splash *= 1.5; } }
+      else if (dbl) { msg = `DOUBLE ${rolls.find(same)}S`; col = [1, 0.7, 0.4]; for (const P of dice) if (same(P.roll)) P.again = true; }
       say(p, front(p), msg, col, dbl ? 1.3 : 1);
     },
     pTick(p, P) { if (P.age < 0.06 || !P.thr) return false; const G = p.game; for (const E of G.enemies) if (!E.dead && !E.emerging && !E.burrowed && E.pos.distanceTo(P.pos) < 85 + E.radius) { G.projectiles.detonate(P, P.pos.clone()); return true; } return false; },   // close enough counts
@@ -460,7 +460,7 @@ export const SIG2 = {
     play: 'Keep spraying nearby enemies, and face the biggest group when the pressure is almost full.', fav: ['Rapid Bolt', 'Blast Cap', 'Heavy Rounds'], aff: { ExplosionRadius: 1.5 },
     free: true, snd: ['S_Slide', 0.3, 2],
     ammo: (p, S, W, g) => [`${Math.round((g.h || 0) * 100)}%`, 'PRESSURE'],
-    shot(p, S, W, g, C) { g.h = Math.min(1, (g.h || 0) + 0.0135); g.fT = T_(p); C.mult *= 1 + g.h; },
+    shot(p, S, W, g, C) { g.h = Math.min(1, (g.h || 0) + 0.0135 * (this.pressK || 1)); g.fT = T_(p); C.mult *= 1 + g.h; },
     // the look of a puff of it, 15 a second. V: how fast its owner moves
     jet(G, at, dir, h, V, far = 1) {
       for (let k = 0; k < 2; k++) { const e = cone(dir, 0.05), q = 0.85 + 0.3 * Math.random(); G.fx.add({ pos: at.clone().addScaledVector(e, 30 + 40 * k), vel: e.clone().multiplyScalar((2250 + 450 * h) * q * far).add(V), drag: 3, gravity: -120, life: 0.3 + 0.06 * k, size0: 8 + 4 * k, size1: (62 + 46 * h) * q, rot: Math.random() * 360, rotVel: 90 - 180 * Math.random(), c0: [1, 1, 1, 0.5 + 0.12 * h], c1: [0.82, 0.9, 0.96, 0], fadeOut: 0.8, tex: 'FX_Puff', glow: 0.3 }); }   // thin enough to see who is in it

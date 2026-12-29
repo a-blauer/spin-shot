@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { Meta } from './meta.js';
 import { ICON } from './sign_art.js';
-import { modOf, XPB } from './mods.js';
+import { modOf, XPB, SHARDS_LEGEND } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { JEWEL, TIERS, JW_MAX, JW_RANK, jewelLines, jewelName, jewelPic, jewelCell } from './jewels.js';
 import { injectJewelCss } from './jeweler_ui.js';
@@ -65,7 +65,7 @@ export function grantLoot(P, L) {
   } else if (L.kind === 'bind') { Meta.addBindings(1); P.bindRun = (P.bindRun || 0) + 1; pop(L, 'Myconid Binding', 'Levels up a hybrid mod at the Lectern.'); P.play('S_Upgrade', 0.7, 1.3); }
   else if (L.kind === 'xp') { const B = XPB[L.id], G = P.game; Meta.addXpBall(L.id); (P.xpbRun = P.xpbRun || []).push(L.id); pop(L, B.name, `${B.xp} XP. Use it on a gun, a class or a piece of jewelry.`); P.play('S_Upgrade', 0.55 + 0.12 * L.id, 1.5 - 0.2 * L.id);
     if (G && G.fx) { const c = new THREE.Color(B.hue), at = P.pos.clone().add(new THREE.Vector3(0, 60, 0)); G.fx.glowAt(at, [c.r, c.g, c.b], 260 + 160 * L.id, 0.35); } }
-  else if (L.kind === 'shard') { Meta.addShards(1); P.shardRun = (P.shardRun || 0) + 1; pop(L, 'Psiloshard', 'Put it in a gun at the Lectern for +10% damage.'); P.play('S_Upgrade', 0.8, 0.8); }
+  else if (L.kind === 'shard') { Meta.addShards(1); P.shardRun = (P.shardRun || 0) + 1; pop(L, 'Psiloshard', `You have ${Meta.shards()}. ${SHARDS_LEGEND} make a gun legendary, at the Lectern.`); P.play('S_Upgrade', 0.8, 0.8); }
 }
 
 // (NOTES 548) jewelry that went up a level. up: [[piece, from, to], ...]. Its rule getting better is worth saying; a new level by itself in as few words as will do

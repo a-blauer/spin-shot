@@ -480,7 +480,7 @@ export class Enemy {
         else if (pick === 1) { q[0] = 0.55; q[1] = 0.86; q[2] = 1; q[3] = 0.55; }
         else if (pick === 2) { q[0] = 0.72; q[1] = 0.02; q[2] = 0.06; q[3] = 0.3 + 0.38 * Math.pow(0.5 + 0.5 * Math.sin(T * 7 + this.id), 3); }
         else { q[0] = 0.86; q[1] = 0.86; q[2] = 1; q[3] = Math.sin(T * 41 + this.id * 3) > 0.4 ? 0.8 : 0.12; } }
-      if (!this.dead && (this.markUntil > T || this.lode > 0 || this.statN > 0 || (this.tetherUntil > T && this.tetherTo) || this.pinT > T)) this.partMarks(dt);
+      if (!this.dead && (this.markUntil > T || this.vulnT > T || this.lode > 0 || this.statN > 0 || (this.tetherUntil > T && this.tetherTo) || this.pinT > T)) this.partMarks(dt);
     }
     this.lungeT = Math.max(0, this.lungeT - dt);
     if (this.isBoss && this.boss.own && !this.dead) { ownTick(this, dt); const Q = this.puppet.actor; if (Q) { if (!Q.floor) Q.floor = (x, z) => this.game.zoneZ(x, z); if (Q.alive) Q.look = onto(this); Q.set(this.act); } }
@@ -808,6 +808,7 @@ export class Enemy {
       fx.add({ pos: V(this.pos.x, top, this.pos.z), life: 0.12, size0: 34, size1: 34, c0: [1, 0.25, 0.38, 1], tex: 'FX_Ring', kind: 'add', glow: 1.8 });
       fx.add({ pos: V(this.pos.x, top, this.pos.z), life: 0.12, size0: 26, size1: 26, rot: 45, c0: [1, 0.3, 0.42, 1], tex: 'FX_Cross', kind: 'add', glow: 1.8 });
     }
+    if (this.vulnT > T) for (let k = 0; k < 2; k++) { const a = T * 2.6 + k * 3.1416, r = (this.radius || 30) * 1.15; fx.add({ pos: V(this.pos.x + Math.cos(a) * r, top - 14 * this.bodyScale, this.pos.z + Math.sin(a) * r), life: 0.16, size0: 26, size1: 14, rot: 45, c0: [1, 0.56, 0.16, 1], c1: [1, 0.3, 0.05, 0], tex: 'FX_Shard', kind: 'add', glow: 1.7 }); }   // (NOTES 568) two splinters of light going round its head
     const R = this.radius || 30, cam = G.camera.position;
     // Lodestone: its charges, one glowing stud each, circling it at chest height just outside the body
     if (this.lode > 0) { const r = R * 2.6, y = this.pos.y + this.half * 0.15; for (let k = 0; k < this.lode; k++) { const a = T * 3.2 + k * 6.283 / Math.max(3, (this.lodeN || 4) - 1); fx.add({ pos: V(this.pos.x + Math.cos(a) * r, y + Math.sin(a * 2) * 6, this.pos.z + Math.sin(a) * r), life: 0.12, size0: 40, size1: 32, c0: [1, 0.68, 0.3, 1], tex: 'FX_Glow', kind: 'add', glow: 2.6 }); } }
@@ -891,6 +892,8 @@ export class Enemy {
     this.staggerT = Math.max(this.staggerT || 0, t); if (cd) this.attackCd = Math.max(this.attackCd || 0, cd);
     if (this.remote) this.game.net.sendFx(this, 'stun', Math.round(t * 100) / 100, Math.round(cd * 100) / 100);
   }
+  // (NOTES 568) it takes this much more from everything for a while, whoever does it. (A mark, E.markAmt, is one more bonus among your own; this comes on top of them)
+  expose(k, t) { const T = this.game.time; if (this.remote) { if (T < (this._exT || 0) && k <= (this._exK || 0)) return; this._exT = T + Math.min(0.5, t * 0.3); this._exK = k; this.vulnT = T + t; this.vulnK = 0; this.game.net.sendFx(this, 'vuln', k, t); return; } this.vulnK = this.vulnT > T ? Math.max(this.vulnK || 0, k) : k; this.vulnT = Math.max(this.vulnT || 0, T + t); }
   // tied down for t seconds
   rootFor(t) { this.rootT = Math.max(this.rootT || 0, this.game.time + t); if (this.remote) this.game.net.sendFx(this, 'root', t); }
   // held in one place, in the air or before somebody's eyes, for as long as this is asked for again (Poltergeist, Hocus Pocus)
@@ -936,7 +939,7 @@ export class Enemy {
     if (this.def.shards && !(this.shardT > this.game.time) && Math.random() < 0.3) { const P = this.game.player; if (P && !P.dead) { this.shardT = this.game.time + 1.2; this.fireAt(P.pos.clone().add(new THREE.Vector3(0, 40, 0)), 1500, 0, this.attackDamage * 0.4, 0, 'Card', lin(0.85, 0.5, 1), 3, 12); } }
     if (this.isBoss && this.boss.tier && amount < 1e8) { amount = hitX(this, amount, fromDir, headshot, role); if (amount <= 0) return 0; }
     this.netKiller = this._netHit || null;
-    let dmg = amount;
+    let dmg = amount; if (this.vulnT > this.game.time && amount < 1e8) dmg *= 1 + (this.vulnK || 0);   // (NOTES 568) expose()
     if (this.exposedT > 0) dmg *= 1.5;   // staggered: a missed charge or a hard landing leaves a boss open
     if (this.slowT > 0) dmg *= 1.15;
     if (this.ai === 'Shield' && fromDir.lengthSq() > 0) {

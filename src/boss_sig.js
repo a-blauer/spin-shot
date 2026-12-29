@@ -150,7 +150,7 @@ export function sigAttack(E, name, dt, C) {
       if (T > 2.4) { E.bossMoveOverride = 0; done(); } return true; }
     case 'Breath': {
       if (wind(0.6)) return true;
-      if (!S.go) { S.go = 1; const a0 = Math.atan2(To.z, To.x); for (let row = 1; row <= 4; row++) for (let j = -row; j <= row; j++) { const a = a0 + j * 0.32 / row * 1.2, r = row * 260; mark(E, E.pos.clone().add(V3(Math.cos(a) * r, 0, Math.sin(a) * r)), 150, 0.3 + row * 0.12, 0.55, col, 4); } G.audio.playAt('S_Fire', E.pos, 1, 0.8); }
+      if (!S.go) { S.go = 1; const a0 = Math.atan2(To.z, To.x); for (let row = 1; row <= 4; row++) for (let j = -row; j <= row; j++) { const a = a0 + j * 0.32 / row * 1.2, r = row * 260; mark(E, E.pos.clone().add(V3(Math.cos(a) * r, 0, Math.sin(a) * r)), 150, 0.3 + row * 0.12, 0.55, col, 4); } G.audio.playAt('S_Flame', E.pos, 1, 0.8); }
       if (T > 1.6) done(); return true; }
     // ---- the Furnace: rivers of molten metal run out from it; mortar shells come down where you are heading
     case 'Rivers': {

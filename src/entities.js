@@ -213,7 +213,7 @@ export class Projectiles {
         if (wall) {
           if (PS && PS.leap && !P.ghost && P.age < 0.6 && wall.normal.y > 0.55 && Math.hypot(wall.point.x - player.pos.x, wall.point.z - player.pos.z) < 270 && Math.abs(wall.point.y - player.pos.y) < 260) { P.feet = true; this.detonate(P, wall.point.clone().addScaledVector(wall.normal, 8)); continue; }   // (NOTES 545) thrown at your own feet: it goes off there and then
           if (P.bounces > 0) {
-            P.bounces--;
+            P.bounces--; if (PS && PS.pBounce && !P.ghost) PS.pBounce(player, P, wall);
             const n = wall.normal;
             P.vel.addScaledVector(n, -2 * P.vel.dot(n)).multiplyScalar(P.bounceDamp);
             P.pos.copy(wall.point).addScaledVector(n, P.radius + 2);

@@ -212,7 +212,7 @@ export class Village {
     R.saved = { w: P.weapons.map((S) => Object.assign({}, S)), active: P.active };
     if (!P.cls || P.cls.id !== Meta.cls()) P.setClass(Meta.cls());
     const picks = Meta.loadout().map((n) => g.data.weapons.findIndex((w) => w.name === n)).filter((i) => i >= 0);
-    if (P.cls.id === 'sniper') { const si = g.data.weapons.findIndex((w) => w.name === 'Intervention'); if (si >= 0 && !picks.includes(si)) picks.push(si); }
+    if (P.cls.id === 'sniper') { const si = g.data.weapons.findIndex((w) => w.name === Meta.gunNow('Intervention')); if (si >= 0 && !picks.includes(si)) picks.push(si); }
     P.weapons.forEach((S) => { S.def = -1; S.cores = []; S.mods = []; S.sg = null; }); P.active = 0;
     for (const d of picks.length ? picks : [0]) P.giveWeapon(d);
     P.switchTo(0); P.refillAll(); P.recompute(); g.vm.hidden = false; g.vm.setWeapon(P.weapons[0].def, 0, false);

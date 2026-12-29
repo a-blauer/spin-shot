@@ -7,7 +7,7 @@
 //   * per-gun XP that unlocks permanent traits for that gun.
 // A reward is EARNED when its goal is met and UNLOCKED when the player claims it on the Progress screen.
 // Everything is a pure function of the lifetime stats, so nothing can be lost by a change to the numbers.
-import { MUTATORS, mutXp, mutBoon, DATA, DIFFS, GUNS_OUT, gunMl } from './data.js';
+import { MUTATORS, mutXp, mutBoon, DATA, DIFFS, GUNS_OUT, LEGEND_BASES, gunMl } from './data.js';
 import { TRAINING, CP_RATES } from './trainer.js';
 import { JEWEL, RING_MAX, NECK_MAX, fingers, necks, jewelStats, jewelWorth, jewelPower, jewelLevel, jewelInfo, jewelRank, jwLevelOf, jwFrom, oldSale, JW_XP, JW_MAX, jewelStock, jewelsOpen, rerollCost, OLD_PIECE, OLD_BODY, OLD_MAT } from './jewels.js';
 import { fingerPlan, earPlan, spotFits } from './jewels3d.js';
@@ -15,7 +15,7 @@ import { COS_SLOTS } from './cos_drops.js';
 import { TREES, nodeOf, spentOn, branchRanks, talentMods, TIER_NEED } from './talents.js';
 import { VARIANTS, varOf, varCost } from './variants.js';
 import { upsOf, upOf, upMax, upCost, UPS } from './ability_ups.js';
-import { XPB, CLS_XP, MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, OLD_BODY_MODS, oldBodyCost, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARD_GUN_MAX, SHARD_GUN_DMG } from './mods.js';
+import { XPB, CLS_XP, MODS, MOD_MAX, modCost, modCostOf, modSlots, RECYCLE, GUN_MAX, GUN_XP, gunLevelOf, modOf, OLD_BODY_MODS, oldBodyCost, HYBRID_MAX, bindCost, EVOLVE_SHARDS, SHOP_MODS, SHOP_MOD_COST, spellSlots, KEY_AT, BIND_SPORES, SHARD_SPORES, AP_SPORES, EVOLVE_COST, hybridCost, SHARDS_LEGEND, SHARDS_PERK } from './mods.js';
 import { masteryList, nextMastery } from './mastery.js';
 import { skinOf } from './gunskins.js';
 import { COSMETICS, SLOTS, DEFAULT_LOOK, cosItem, lookString, SHAPES, DEFAULT_SHAPE, shapeOf, NEW_COS, GONE_COS } from './cosmetics.js';
@@ -223,8 +223,8 @@ export const ACHIEVEMENTS = [
 ACHIEVEMENTS.push(
   { id: 'hard1', group: 1, name: 'Hard Target', desc: 'Beat 3 Behemoths (repeats count)', stat: 'behemoths', need: 3, renown: 2000 },
   { id: 'hard8', group: 1, name: 'No Mercy', desc: 'Beat 10 Behemoths (repeats count)', stat: 'behemoths', need: 10, renown: 5000 },
-  { id: 'legend1', group: 2, name: 'Legendary', desc: 'Win a legendary gun: beat a Behemoth in hard mode', stat: 'legends', need: 1, renown: 2000 },
-  { id: 'legend10', group: 2, name: 'Hall of Legends', desc: 'Win 10 legendary guns', stat: 'legends', need: 10, renown: 6000 },
+  { id: 'legend1', group: 2, name: 'Legendary', desc: 'Turn a gun into its legendary version', stat: 'legends', need: 1, renown: 2000 },
+  { id: 'legend10', group: 2, name: 'Hall of Legends', desc: 'Have 10 legendary guns', stat: 'legends', need: 10, renown: 6000 },
   { id: 'events10', group: 1, name: 'Eventful', desc: 'Clear 10 levels (repeats count)', stat: 'lvClears', need: 10, renown: 1000 },
   { id: 'events50', group: 1, name: 'Seen It All', desc: 'Clear 75 levels (repeats count)', stat: 'lvClears', need: 75, renown: 3000 },
   { id: 'endless10', group: 1, name: 'No End in Sight', desc: 'Reach stage 10 in endless mode', stat: 'endlessBest', need: 10, renown: 1500 },
@@ -271,7 +271,7 @@ let lockedGuns = new Set(), lockedUps = new Set(), lockedBlades = new Set(), ear
 let run = { xp: 0, xp0: 0, unlocked: [] };
 
 const clears = (lvl) => WORLD.filter((m) => (S.stats['clear_' + m.id] || 0) >= lvl).length;
-const DERIVED = { mapsCleared: () => clears(1), hardClears: () => clears(2), nmClears: () => clears(3), rank: () => rankOf(S.stats.xp || 0), masteryLv: () => (mlv < 0 ? (mlv = Object.keys(S.gunXp || {}).filter((n) => gunLevelOf(S.gunXp[n] || 0) >= GUN_MAX).length) : mlv) };
+const DERIVED = { mapsCleared: () => clears(1), hardClears: () => clears(2), nmClears: () => clears(3), rank: () => rankOf(S.stats.xp || 0), masteryLv: () => (mlv < 0 ? (mlv = Object.keys(S.gunXp || {}).filter((n) => gunLevelOf(S.gunXp[n] || 0) >= GUN_MAX).length + (S.mlKeep | 0)) : mlv) };
 let mlv = -1;   // counted once, and again when a gun reaches the top (check() asks for it on every kill)
 const val = (k) => (DERIVED[k] ? DERIVED[k]() : S.stats[k] || 0);
 
@@ -370,6 +370,19 @@ const dayKey = () => { const d = new Date(); return `${d.getUTCFullYear()}-${Str
 // a gun you have not used yet stands at half your best gun's level (NOTES 151)
 function bestGun() { let b = 1; for (const n in S.gunXp) b = Math.max(b, gunLevelOf(S.gunXp[n] || 0)); return b; }
 function xpOfGun(name) { return S.gunXp[name] || 0; }
+const plainGun = (g) => String(g).replace(/^Legendary /, '');
+// (NOTES 568) everything a save keeps for a gun, over to its legendary version. (Until now a legendary gun was a second gun with a level and mods of its own: the higher
+// level and what was fitted to the legendary one stay, and whoever had both at the top keeps the mastery level the second one gave)
+function legendOver(g) {
+  const L = 'Legendary ' + g, X = S.gunXp = S.gunXp || {}, top = (n) => gunLevelOf(X[n] || 0) >= GUN_MAX; (S.legend = S.legend || {})[g] = 1; if (top(g) && top(L)) S.mlKeep = (S.mlKeep | 0) + 1;
+  const over = (O, both) => { if (!O || O[g] === undefined) return; O[L] = O[L] === undefined ? O[g] : both(O[L], O[g]); delete O[g]; };
+  over(X, Math.max); over(S.modsGun, (a, b) => (a && a.length ? a : b)); over(S.keyGun, (a, b) => a || b); over(S.hybrid, (a, b) => [].concat(a || [], b || [])); over(S.evolved, () => 1);
+  if (S.gunSkin) delete S.gunSkin[g]; if (S.newGuns) delete S.newGuns[g];   // (its own finish shows; a skin can go over it again)
+  const names = (A) => A.map((n) => (n === g ? L : n)).filter((n, i, a) => a.indexOf(n) === i);
+  if (Array.isArray(S.loadout)) S.loadout = names(S.loadout); if (S.starter === g) S.starter = L;
+  for (const c in S.presets || {}) for (const P of S.presets[c] || []) if (P) { if (P.guns) P.guns = names(P.guns); over(P.mods, (a, b) => (a && a.length ? a : b)); over(P.keys, (a, b) => a || b); }
+  mlv = -1; dirty = true;
+}
 const gunLegend = (name) => { const W = DATA.weapons.find((w) => w.name === name); return !!(W && W.legend); };
 const gunRarity = (name) => { const W = DATA.weapons.find((w) => w.name === name); return W ? W.rarity : 'Rare'; };
 export const Meta = {
@@ -424,7 +437,7 @@ export const Meta = {
     if ((S.shardV | 0) < 1) {   // (NOTES 363) greater mods are gone: each gives back its psiloshard (a greater hybrid two)
       let back = Object.keys(S.greater || {}).length; delete S.greater;
       if (S.hybrid) for (const g of Object.keys(S.hybrid)) for (const H of [].concat(S.hybrid[g] || [])) if (H && H.g) { back += 2; delete H.g; }
-      if (back > 0) { S.shards = (S.shards || 0) + back; S.notes = (S.notes || []).concat(`You can now put psiloshards into guns at the Lectern. Each one gives that gun +10% damage, up to 5 per gun. Your greater mods were turned back into normal mods, and you got ${back} psiloshard${back === 1 ? '' : 's'} back.`); }
+      if (back > 0) { S.shards = (S.shards || 0) + back; S.notes = (S.notes || []).concat(`Greater mods are gone. Yours were turned back into normal mods, and you got ${back} psiloshard${back === 1 ? '' : 's'} back.`); }
       S.shardV = 1; dirty = true;
     }
     if ((S.dmgV | 0) < 1) {
@@ -545,6 +558,11 @@ export const Meta = {
       for (const n of [g, L]) { if (S.modsGun) delete S.modsGun[n]; if (S.keyGun) delete S.keyGun[n]; delete S.owned.guns[n]; } if (S.legend) delete S.legend[g];
       S.rosterV = v; dirty = true;
     }
+    // (NOTES 568) hard mode is gone, a legendary gun takes the plain one's place, and psiloshards no longer slot into guns: the ones that were in come back
+    if (S.legV !== 1) {
+      const L = Object.keys(S.legend || {}).filter((g) => LEGEND_BASES.includes(g) && !GUNS_OUT.has(g)), n = Object.values(S.gunShards || {}).reduce((q, k) => q + (k | 0), 0); for (const g of L) legendOver(g); delete S.gunShards; if (n) S.shards = (S.shards || 0) + n;
+      if ((S.stats.lvCleared || 0) > 0) S.notes = (S.notes || []).concat(`Behemoths no longer have a hard mode. Instead, ${SHARDS_LEGEND} psiloshards turn any of your guns into its legendary version at the Lectern: 75% more damage and one of three perks made for that gun. Every Behemoth you beat gives you a psiloshard.${n ? ` The ${n === 1 ? 'psiloshard' : `${n} psiloshards`} you had put into guns ${n === 1 ? 'is' : 'are'} yours to spend again.` : ''}${L.length ? ` Your ${L.length === 1 ? `Legendary ${L[0]} stays legendary and now replaces the plain one. Its first perk is` : `${L.length} legendary guns stay legendary and now replace the plain ones. The first perk for each of them is`} free.` : ''}`);
+      S.legV = 1; dirty = true; }
     if (this.oneGunEach()) S.notes = (S.notes || []).concat('Each mod and keystone can now only be on one gun at a time. If one was on several guns, it stayed on one of them. Equipping it on another gun moves it there.');   // (NOTES 442)
     events.length = 0;
   },
@@ -664,9 +682,10 @@ export const Meta = {
   // guns to start a run with
   gunPrice(name) { const W = DATA.weapons.find((w) => w.name === name); return W ? (AP_COST[W.rarity] || 4) * AP_SPORES : 0; },   // in spores (NOTES 277; was ascension points)
   ap() { return S.ap | 0; },
-  ownsGun(name) { if (GUNS_OUT.has(name)) return false; if (/^Legendary /.test(name)) return !GUNS_OUT.has(name.slice(10)) && this.legendary(name.slice(10));   /* (NOTES 303) a legendary is yours once its boss gives it */ return unlockAll || STARTER_GUNS.includes(name) || !!(S.owned && S.owned.guns[name]); },   // the six starting guns are everyone's (NOTES 168)
-  gunState(name) { return this.ownsGun(name) ? 'owned' : 'locked'; },   // (NOTES 430) yours, or still to be found
-  giveGun(name) { if (practice || !name || this.ownsGun(name)) return false; S.owned.guns[name] = 1; (S.newGuns = S.newGuns || {})[name] = 1; this.bump('gunsFound'); dirty = true; this.save(); return true; },
+  ownsGun(name) { if (GUNS_OUT.has(name)) return false; if (/^Legendary /.test(name)) return !GUNS_OUT.has(name.slice(10)) && this.legendary(name.slice(10));   /* (NOTES 303, 568) a legendary is yours once you have made it, and then the plain one is not there beside it */ if (!unlockAll && this.legendary(name)) return false; return unlockAll || STARTER_GUNS.includes(name) || !!(S.owned && S.owned.guns[name]); },   // the six starting guns are everyone's (NOTES 168)
+  hasGun(name) { const g = plainGun(name); return this.ownsGun(g) || this.legendary(g); },   // (NOTES 568) in either form
+  gunState(name) { return this.ownsGun(name) ? 'owned' : this.hasGun(name) ? 'legend' : 'locked'; },   // (NOTES 430) yours, or still to be found
+  giveGun(name) { if (practice || !name || this.hasGun(name)) return false; S.owned.guns[name] = 1; (S.newGuns = S.newGuns || {})[name] = 1; this.bump('gunsFound'); dirty = true; this.save(); return true; },
   gunNew(name) { return !!(S.newGuns && S.newGuns[name]); }, gunSeen(name) { if (S.newGuns && S.newGuns[name]) { delete S.newGuns[name]; dirty = true; } },
   // forging a gun: its points spent, it is yours, to start any run with
   ownedGuns() { return shopGuns().map((w) => w.name).filter((n) => this.ownsGun(n) && (n === FREE_GUN || !this.gunLocked(n))); },
@@ -934,10 +953,16 @@ export const Meta = {
   evolves: null, canEvolve(name) { return (!this.evolves || this.evolves(name)) && this.gunLevel(name) >= GUN_MAX && !this.gunEvolved(name); },
   evolveGun(name) { if (!this.canEvolve(name) || !this.spend(EVOLVE_COST)) return false; S.evolved = S.evolved || {}; S.evolved[name] = 1; this.bump('evolved'); dirty = true; this.save(); return true; },
   // the Lectern's two resources
-  // (NOTES 283) legendary guns, won from hard mode bosses: the gun's legendary version is yours for good
+  // (NOTES 568) legendary guns. Five psiloshards and a gun has become 'Legendary Copperhead': the same gun, with its level, mods, keystone and hybrids, which are
+  // kept under that name from then on; the plain one is not owned beside it. S.perk[gun]: which of its three perks it has (perks.js), -1 none yet (one won from a hard Behemoth)
   legendary(gun) { return !!(S.legend && S.legend[gun]); },
-  setLegendary(gun) { if (practice) return; S.legend = S.legend || {}; S.legend[gun] = 1; this.bump('legends'); const L = 'Legendary ' + gun; S.gunXp = S.gunXp || {}; S.gunXp[L] = Math.max(S.gunXp[L] || 0, S.gunXp[gun] || 0); dirty = true; this.save(); },   // (NOTES 303) a gun of its own, at the plain gun's level
   legendaries() { return Object.keys(S.legend || {}); },
+  gunNow(gun) { return this.legendary(gun) ? 'Legendary ' + gun : gun; },   // the name of the one you have
+  gunPerk(gun) { const i = S.perk ? S.perk[plainGun(gun)] : undefined; return i === 0 || i === 1 || i === 2 ? i : -1; },
+  canLegend(gun) { return !!gun && LEGEND_BASES.includes(gun) && !this.legendary(gun) && this.ownsGun(gun); },
+  makeLegend(gun, i) { if (practice || !this.canLegend(gun) || ![0, 1, 2].includes(i) || this.shards() < SHARDS_LEGEND) return false; S.shards -= SHARDS_LEGEND; (S.perk = S.perk || {})[gun] = i; S.loadout = this.loadout(); S.starter = S.loadout[0]; legendOver(gun); this.bump('legends'); dirty = true; this.check(); this.save(); return true; },
+  perkCost(gun) { return this.gunPerk(gun) < 0 ? 0 : SHARDS_PERK; },
+  setPerk(gun, i) { const b = plainGun(gun), c = this.perkCost(b); if (practice || !this.legendary(b) || ![0, 1, 2].includes(i) || i === this.gunPerk(b) || this.shards() < c) return false; S.shards -= c; (S.perk = S.perk || {})[b] = i; dirty = true; this.save(); return true; },
   // ---- jewelry (NOTES 410; jewels.js says what the pieces are). S.jw: n the next piece's number, L everything you have,
   // on what each class wears ({ class: [numbers] }, in the order it went on), last what was worn last by anyone, shop the
   // counter ({ at: levels cleared when it was laid out, r: times paid to change it, L })
@@ -1011,12 +1036,6 @@ export const Meta = {
     if (to.gun ? !this.ownsGun(to.gun) || !this.gunLevelInfo(to.gun).span : !this.classOpen(to.cls) || !this.clsLevelInfo(to.cls).span) return false;
     S.xpb[t]--; const n = this.ballXp(to, B); if (to.gun) this.addGunKill(to.gun, n); else this.addClsXp(to.cls, n * 4); dirty = true; this.save(); return true; },
   shards() { return S.shards || 0; }, addShards(n) { if (practice && n > 0) return; S.shards = (S.shards || 0) + n; this.bump('shardsFound', n); this.save(); },
-  // (NOTES 363) psiloshards go into guns: S.gunShards[gun], up to SHARD_GUN_MAX, each SHARD_GUN_DMG more damage with that gun.
-  // One can be taken out again, back to the pouch, to go in another gun.
-  gunShards(gun) { return Math.min(SHARD_GUN_MAX, (S.gunShards && S.gunShards[gun]) | 0); },
-  shardDmg(gun) { return this.gunShards(gun) * SHARD_GUN_DMG; },
-  slotShard(gun) { if (!gun || this.shards() < 1 || this.gunShards(gun) >= SHARD_GUN_MAX) return false; S.shards -= 1; S.gunShards = S.gunShards || {}; S.gunShards[gun] = this.gunShards(gun) + 1; this.bump('shardsSlotted'); dirty = true; this.save(); return true; },
-  unslotShard(gun) { if (!gun || this.gunShards(gun) < 1) return false; S.gunShards[gun] -= 1; if (!S.gunShards[gun]) delete S.gunShards[gun]; S.shards = (S.shards || 0) + 1; dirty = true; this.save(); return true; },
   // a gun's hybrids: a list of { a, b, lv }. Each is made for good and takes one of the gun's mod slots; the two mods go back to rank 1.
   // (NOTES 313) a gun can hold as many as it has mod slots (and always at least one)
   hybridsOf(gun) { const H = S.hybrid && S.hybrid[gun]; return Array.isArray(H) ? H : H ? [H] : []; },
@@ -1042,7 +1061,7 @@ export const Meta = {
   // (NOTES 164) the catch-up (NOTES 151) is gone at the user's word: every gun starts at level 1 and learns at the same
   // rate. Instead a gun's rarity sets how many mod slots it can open (mods.js slotCap).
   bestGunLevel() { return bestGun(); },
-  // ---- (NOTES 432) mastery: every gun you take to its top level is one mastery level, legendary ones too. It opens
+  // ---- (NOTES 432) mastery: every gun you take to its top level is one mastery level (S.mlKeep: those from when a legendary gun was a second gun). It opens
   // clothes nobody else can wear, and skins for the guns you have mastered.
   masteredGuns() { return Object.keys(S.gunXp || {}).filter((n) => gunLevelOf(S.gunXp[n] || 0) >= GUN_MAX); },
   nextMastery() { return nextMastery(val('masteryLv')); },

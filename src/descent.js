@@ -27,10 +27,9 @@ import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
 import { Beats } from './beats.js';
 import { makeRule } from './rules_all.js';   // (NOTES 377) what this level does that no other does
-import { HARD_POWER, HARD_BOSS_HP, grantLegend } from './hard.js';   // (NOTES 283) hard mode   // (NOTES 279) a level's three beats
 import { STRAINS } from './blight.js';
 import { levelOf, LEVEL_STRETCHES } from './levels.js';
-import { dropPool, KEY_MODS, modOf } from './mods.js';
+import { dropPool, KEY_MODS, modOf, SHARDS_BEH, SHARDS_LEGEND } from './mods.js';
 export const LS_STEP = 46;   // (NOTES 359) seconds between the Last Stand's steps (was 60)
 // Levels (NOTES 111): a trip through the portal is one level (levels.js), not a run of rooms. The old run is kept
 // behind this switch.
@@ -88,7 +87,7 @@ export class Descent {
   }
   // the level this trip is for (chosen at the portal), and its boss if it has one: tougher bosses deeper down the valley
   setLevel(n) {
-    this.endless = false; this.hard = false; this.legendGot = null;   // (NOTES 270, 283) set again by the lobby after it picks the level
+    this.endless = false;   // (NOTES 270) set again by the lobby after it picks the level
     this.level = levelOf(n);
     if (this.level.boss) { const P = this.level.power, T = P <= 5 ? [1, 2] : P <= 10 ? [2, 3] : [3, 4], L = DATA.bosses.map((b, i) => (T.includes(b.tier) && b.map === this.g.mapId && !b.own ? i : -1)).filter((i) => i >= 0); if (L.length) this.bossPick = [L[randInt(0, L.length - 1)]];
       if (this.level.foeBoss) { const i = DATA.bosses.findIndex((b) => b.name === this.level.foeBoss); if (i >= 0) this.bossPick = [i]; } }
@@ -160,7 +159,7 @@ export class Descent {
     g.hazards.clear(); g.boss = null; g.bossSpawned = false; g.bossRound = false; this.zones = [];
     const boss = this.isBossRoom(), raidR = this.isRaid(room), n = g.net.role === 'host' ? g.net.ghosts.size : 0;
     // the horde comes in three stretches, each as deep as one of the old rooms; the raid is a step past the last of them
-    this.stage = 0; this.depth = LEVELS ? (this.hard ? HARD_POWER : this.level.power) : raidR ? RAID_DEPTH : depthOf(room, 0); this.more = n;
+    this.stage = 0; this.depth = LEVELS ? this.level.power : raidR ? RAID_DEPTH : depthOf(room, 0); this.more = n;
     g.round = this.depth; g.phase = 'Round';
     this.stageBase = 0; this.stageN = raidR ? 0 : LEVELS ? STAGES * hordeOf(this.depth, n) : hordeOf(this.depth, n); this.stageT = 0;
     g.toSpawn = raidR ? 0 : LEVELS ? LEVEL_STRETCHES * this.stageN : [0, 1, 2].reduce((a, k) => a + hordeOf(depthOf(room, k), n), 0);   // a level: five stretches, each as big as a whole old room, all at the level's one power   // a boss's room has its horde first; the raid holds the raid and nothing else
@@ -235,7 +234,7 @@ export class Descent {
     const c0 = A.bossAt ? V3(A.c[0] + A.bossAt[0], 0, A.c[1] + A.bossAt[1]) : V3(A.c[0], 0, A.c[1] + this.flip * A.hy * 0.3), f = g.findFreeLocationNear(c0, 0, A.bossAt ? 900 : Math.min(A.hx, A.hy) * 0.5) || c0, at = way || V3(f.x, (f.y || 0) + 260, f.z);
     g.bossSpawned = true;
     // a boss is a fight, not a speed bump: deeper ones carry more, and each extra player adds most of another one
-    const hpK = this.hard ? BOSS_HP[BOSS_HP.length - 1] * HARD_BOSS_HP : BOSS_HP[(B.tier || 1) - 1] || BOSS_HP[0],   /* (NOTES 283) every hard mode boss as strong as the strongest, and a third more */ more = g.net.role === 'host' ? g.net.ghosts.size : 0;   // (NOTES 211) a full boss more for every extra player (was +60% each)
+    const hpK = BOSS_HP[(B.tier || 1) - 1] || BOSS_HP[0], more = g.net.role === 'host' ? g.net.ghosts.size : 0;   // (NOTES 211) a full boss more for every extra player (was +60% each)
     g.boss = g.spawnEnemy(B.minion, at, false, bi, 1, hpK * (1 + 1.0 * more), 0, false);
     if (g.boss) g.boss.hpMul = hpK * (1 + 1.0 * more);
     if (g.boss && B.own) { const E = g.boss; if (way) { E.emerge = 0; E.pos.y = way.y + E.half; } E.enterT = 3.6; E.bossTimer = 3.8; }
@@ -252,7 +251,7 @@ export class Descent {
     if (this.cleared) return;
     this.cleared = true; g.phase = 'Intermission'; g.phaseTimer = 0; this.seq++; this.zones = [];
     g.player.onRoundEnded(this.depth); if (g.player.onRoomClear) g.player.onRoomClear(); Meta.bump('dRooms');
-    this.progress(); this.legendWon(); this.spoils();
+    this.progress(); this.spoils();
     if (!LEVELS && this.room >= ROOMS) { this.reward(); g.levelComplete(); return; }
     if (LEVELS && this.nightmare) { Meta.bump('nmLvClears'); Meta.best('nmBest', this.level.n); }   // a Nightmare clear (NOTES 149)
     if (LEVELS && this.host) {   // the next level opens, and maybe a station in the town
@@ -299,7 +298,7 @@ export class Descent {
   // times an elite's health. It walks in with the horde; nothing announces it but its size and its aura.
   // (NOTES 353) the Last Stand. The clock runs while the fight is on (the host's, sent to everyone). Each whole minute the
   // horde steps one power stronger (no cap) and comes a little thicker (capK). Five minutes counts as clearing the level.
-  lastOn() { return !!(LEVELS && this.level && this.level.last && !this.hard); }
+  lastOn() { return !!(LEVELS && this.level && this.level.last); }
   lsTick(dt) {
     const g = this.g, LS = this.ls; if (g.phase !== 'Round' || g.phase === 'GameOver') return;
     LS.t += dt;
@@ -492,8 +491,6 @@ export class Descent {
   }
   // The run is won. The gun that did the most of it is marked for this difficulty, if it has not been already; if it
   // has, the mark goes to the next gun down that pulled its weight (a tenth of the run or more).
-  // (NOTES 303) a hard mode won: the legendary is given the moment the level is cleared (it waited for the door home,
-  // so leaving another way gave nothing), once, and shown big (main.js showLegend)
   // (NOTES 328) a Behemoth's spoils, to every player who was there: a heap of spores (twice as many the first time you
   // beat that one), two mods, and a keystone you do not have yet (or more spores if you have them all)
   spoils() {
@@ -502,20 +499,14 @@ export class Descent {
     let sp = 900 + 70 * (this.level.power || 1); if (first) sp *= 2;   // (NOTES 362) was 3000 + 200 a power: a first kill paid about ten levels, a repeat four
     const pool = dropPool(cls, this.level.region), mods = [0, 1].map(() => pool[Math.floor(Math.random() * pool.length)]).filter(Boolean).map((m) => m.id);
     const keys = KEY_MODS.filter((m) => !Meta.modLevel(m.id)), kid = keys.length ? keys[Math.floor(Math.random() * keys.length)].id : null; if (!kid) sp += 600;
-    Meta.addSpores(sp); for (const id of mods) Meta.giveMod(id); if (kid) Meta.giveMod(kid); Meta.bump('beh_' + key); Meta.bump('behemoths'); Meta.save();
+    Meta.addSpores(sp); for (const id of mods) Meta.giveMod(id); if (kid) Meta.giveMod(kid); Meta.bump('beh_' + key); Meta.bump('behemoths'); Meta.addShards(SHARDS_BEH); Meta.save();
     if (Meta.practice && Meta.practice()) return;
     const names = mods.concat(kid ? [kid] : []).map((id) => (modOf(id) || {}).name).filter(Boolean);
     g.banner(first ? 'BEHEMOTH DEFEATED  -  FIRST TIME' : 'BEHEMOTH SLAIN', lin(1, 0.75, 0.25), 4);
     g.hud.toast(`Spoils: ${sp.toLocaleString()} spores${first ? ' (doubled for your first win)' : ''}`, '#ffd24d');
     if (names.length) g.hud.toast(`Spoils: ${names.join(', ')}${kid ? ' (keystone)' : ''}`, '#8affc1');
+    { const P = g.player; if (Meta.practice && Meta.practice()) return; P.shardRun = (P.shardRun || 0) + SHARDS_BEH; g.hud.toast(`${SHARDS_BEH === 1 ? 'A psiloshard' : SHARDS_BEH + ' psiloshards'}. ${Meta.shards()} of ${SHARDS_LEGEND} for a legendary gun`, '#c9a6ff'); }   // (NOTES 568)
     this.spoilsOut = { sp, mods: names, first };
-  }
-  legendWon() {
-    if (!(LEVELS && this.hard && !this.endless && this.level) || this.legendGot) return this.legendGot;
-    Meta.bump('hardWins'); const G = this.legendGot = grantLegend(this.level); Meta.save();
-    if (this.g.onLegend) this.g.onLegend(G);
-    else { this.g.hud.toast(G.gun ? `Legendary ${G.gun}!` : `${G.spores.toLocaleString()} spores`, '#ffb040'); }
-    return G;
   }
   reward() {
     if (this.result) return;
@@ -532,12 +523,11 @@ export class Descent {
       const nm = Meta.prizeName(this.prize), P0 = this.prize;
       this.g.hud.toast(P0.kind === 'gnome' ? `${nm} is free, and on the way up to Thimblewick.` : P0.kind === 'machine' ? `${nm} is yours: it waits for you on every level from now on.` : `The boss's hoard: 600 gold.`, '#9affc0');
     }
-    if (LEVELS && this.hard && !this.endless) res.legend = this.legendWon();   // (NOTES 283, 303) given at the clear already; here only if it was not
     this.progress(); Meta.runWon('descent', this.g.mapId, df, mutators()); Meta.save();
   }
 
   // ------------------------------------------------------------------ co-op
-  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0, this.beats.state(), this.hard ? 1 : 0, this.ls ? Math.round(this.ls.t * 10) / 10 : 0, this.rule ? this.rule.state() : 0]; }   // 17: the beats (NOTES 279)   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
+  state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0, this.beats.state(), 0, this.ls ? Math.round(this.ls.t * 10) / 10 : 0, this.rule ? this.rule.state() : 0]; }   // 17: the beats (NOTES 279)   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
   // a teammate's own credit for a clear (NOTES 151): the level opens for them too, and their clears count
   clientClear() {
     Meta.bump('dRooms'); this.spoils();
@@ -556,7 +546,6 @@ export class Descent {
     this.nightmare = !!d[13];
     if (LEVELS) this.endless = !!d[15];   // (NOTES 270)
     if (LEVELS) this.beats.sync(d[17]);   // (NOTES 279)
-    if (LEVELS) this.hard = !!d[18];   // (NOTES 283)
     if (LEVELS && this.ls && !this.host && Math.abs(d[19] - this.ls.t) > 0.8) this.ls.t = +d[19];   // (NOTES 353) the host's Last Stand clock
     if (LEVELS && d[14] && !this.done && (this.cleared || this.endless)) { this.done = true; this.reward(); g.levelComplete(); return; }
     if (this.rule && room === this.room) this.rule.sync(d[20]);   // (NOTES 377)
@@ -581,6 +570,6 @@ export class Descent {
       this.arrive(true);
       if (this.endless && LEVELS && !this.ls) this.open(true);   // (NOTES 270) a teammate's way home, open from the start too
     }
-    if (d[3] && !this.cleared) { this.cleared = true; this.progress(); this.legendWon(); this.clientClear(); if (this.g.player.onRoomClear) this.g.player.onRoomClear(); if (room >= ROOMS) this.reward(); if (room < ROOMS) { this.openSoon(); g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, [0.95, 0.95, 0.92], 3); } }
+    if (d[3] && !this.cleared) { this.cleared = true; this.progress(); this.clientClear(); if (this.g.player.onRoomClear) this.g.player.onRoomClear(); if (room >= ROOMS) this.reward(); if (room < ROOMS) { this.openSoon(); g.banner(`${this.nameOf().toUpperCase()} IS CLEAR`, [0.95, 0.95, 0.92], 3); } }
   }
 }

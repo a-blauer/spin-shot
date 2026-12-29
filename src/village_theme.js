@@ -2,6 +2,7 @@
 // Training Yard and the Hall of Records share one window (village_ui.js). Bark frame with vines, a carved name board
 // with ivy, moss inside, bark tiles that go leaf-green when picked, leaf buttons. Each station keeps its own accent.
 import { ukInject } from './ui_kit.js';
+import { PERK_CSS } from './perk_signs.js';
 const CSS = `
 #vpanel { background: radial-gradient(80% 70% at 50% 40%, rgba(26,18,10,.45), rgba(26,18,10,.8)); }
 #vpanel .vp-card.uk-cab { --acc: #9fd060; width: min(1220px, calc(92 * var(--vw))); height: min(790px, calc(88 * var(--vh))); border: 0; border-radius: 22px; overflow: visible; padding: 0;
@@ -136,10 +137,22 @@ const CSS = `
 #vpanel .lxm.on { box-shadow: 0 0 0 2.5px var(--h), 0 0 14px color-mix(in srgb, var(--h) 45%, transparent); }
 #vpanel .lxm.lxbuy { width: 118px; cursor: default; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; } #vpanel .lxm.lxbuy span { font: 600 12px "Nunito", sans-serif; } #vpanel .lxm.lxbuy .vp-btn { padding: 5px 10px; font-size: 14px; margin: 2px 0 0; }
 #vpanel .lxm .modart { width: 68px; height: 68px; display: block; margin: 0 auto; } #vpanel .lxm b { font: 700 13px "Fraunces", serif; }
-/* (NOTES 363) psiloshards in a gun: five sockets on the Lectern's gun page */
-#vpanel .pssock { display: flex; gap: 8px; margin: 4px 0 8px; } #vpanel .pss { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, rgba(0,0,0,.25), rgba(0,0,0,.5)); box-shadow: inset 0 0 0 2px rgba(200,180,140,.25), inset 0 3px 6px rgba(0,0,0,.6); }
-#vpanel .pss.on { background: radial-gradient(circle at 50% 45%, rgba(110,224,190,.45), rgba(16,64,54,.6)); box-shadow: inset 0 0 0 2px #6fdcb8, 0 0 14px rgba(90,210,170,.4); }
-#vpanel .psbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+/* (NOTES 568) legendary: the gun in its finish on dark velvet, three perks beside it, and what it takes */
+${PERK_CSS}
+#vpanel .lxleg { grid-column: 1 / -1; margin: 4px; display: grid; grid-template-columns: minmax(230px, 31%) 1fr; border-radius: 16px; background: linear-gradient(180deg, #4a3116, #2f1d0b); box-shadow: 0 0 0 2px #c8932e, 0 0 0 4px #5a3608, 0 4px 0 4px rgba(18,12,6,.45); flex: none; }
+#vpanel .lgpic { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 16px 10px; overflow: hidden; border-radius: 16px 0 0 16px; text-align: center; background: radial-gradient(circle at 50% 42%, #7a4a14, #3a1f08 68%, #241204); }
+#vpanel .lgpic .ry { position: absolute; left: 50%; top: 42%; width: 520px; height: 520px; margin: -260px 0 0 -260px; background: repeating-conic-gradient(from 0deg, rgba(255,206,100,.17) 0 9deg, rgba(255,206,100,0) 9deg 22.500deg); -webkit-mask: radial-gradient(circle, #000 10%, transparent 62%); mask: radial-gradient(circle, #000 10%, transparent 62%); }
+#vpanel .lgpic img { position: relative; width: 96%; filter: drop-shadow(0 0 12px rgba(255,196,80,.5)) drop-shadow(0 8px 6px rgba(0,0,0,.6)); } #vpanel .lgpic b { position: relative; font: 900 21px/1.1 "Fraunces", serif; color: #ffe6a4; text-shadow: 0 2px 3px #1a0d02; } #vpanel .lgpic span { position: relative; font: 700 14px "Nunito", sans-serif; color: #e8c98a; }
+#vpanel .lgr { display: flex; flex-direction: column; gap: 9px; padding: 12px 14px 12px; min-width: 0; } #vpanel .lgps { display: grid; gap: 8px; }
+#vpanel .lgp { position: relative; display: flex; align-items: center; gap: 14px; padding: 8px 14px 8px 10px; border: 0; border-radius: 12px; text-align: left; cursor: pointer; color: #38240e; background: linear-gradient(180deg, #f3e2bd, #dcc390); box-shadow: 0 2px 0 #8d6a34; font: 600 15px/1.3 "Nunito", sans-serif; transition: transform .12s, box-shadow .12s; }
+#vpanel .lgp:hover { transform: translateY(-1px); } #vpanel .lgp > span:not(.pk) { flex: 1; min-width: 0; } #vpanel .lgp b { display: block; font: 900 18px/1.15 "Fraunces", serif; color: #2c1a08; } #vpanel .lgp .pk { --z: 52px; }
+#vpanel .lxleg.is .lgp:not(.on):not(.sel) { background: linear-gradient(180deg, #cbb68c, #b09764); color: #4a3517; } #vpanel .lgp.sel { box-shadow: 0 0 0 3px #ffcf5e, 0 0 16px rgba(255,190,70,.55); } #vpanel .lgp.on { background: linear-gradient(180deg, #ffe9a8, #eebf56); box-shadow: 0 0 0 2px #fff0c0, 0 2px 0 2px #9a6a1a; }
+#vpanel .lgp em { font: 900 13px "Nunito", sans-serif; font-style: normal; padding: 3px 10px; border-radius: 10px; color: #fff4d6; background: #7a4a12; }
+#vpanel .lgft { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } #vpanel .lgn { display: flex; align-items: center; gap: 6px; margin-right: auto; } #vpanel .lgn i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, rgba(0,0,0,.35), rgba(0,0,0,.6)); box-shadow: inset 0 0 0 2px rgba(230,190,110,.35), inset 0 2px 5px rgba(0,0,0,.6); }
+#vpanel .lgn i.on { background: radial-gradient(circle at 50% 45%, rgba(110,224,190,.5), rgba(16,64,54,.7)); box-shadow: inset 0 0 0 2px #6fdcb8; } #vpanel .lgn span, #vpanel .lgh { margin-left: 6px; font: 600 15px "Nunito", sans-serif; color: #e8cf9c; } #vpanel .lgn b, #vpanel .lgh b { color: #fff0c8; }
+#vpanel .lxleg .vp-btn { font-size: 18px; padding: 8px 18px; display: inline-flex; align-items: center; gap: 6px; } #vpanel .lxleg p { margin: 0; font: 600 14px/1.35 "Nunito", sans-serif; color: #dcc08a; }
+#vpanel .it.gun.lxg.leg { background: linear-gradient(180deg, #7a5014, #56330a) !important; box-shadow: inset 0 0 0 2px #d9a336 !important; } #vpanel .it.gun.lxg.leg .lxn b { color: #ffdc84; } #vpanel .it.gun.lxg.leg.sel { background: linear-gradient(180deg, #ffeab0, #f0c865) !important; } #vpanel .it.gun.lxg.leg.sel .lxn b { color: #5a3204; }
+#vpanel .lxhero { align-items: baseline; gap: 14px; } #vpanel .lxhero h3 { font-size: 26px; }
 #vpanel .lxm.psc { width: 112px; display: flex; flex-direction: column; align-items: center; gap: 2px; } #vpanel .lxm.psc span { font: 600 12px "Nunito", sans-serif; color: #c8c098; } #vpanel .lxm.psc .pair { display: flex; } #vpanel .lxm.psc .pair .modart { width: 50px; height: 50px; }
 #vpanel .lxm.psc.gr { background: linear-gradient(180deg, rgba(34,128,104,.42), rgba(12,54,44,.42)); box-shadow: inset 0 0 0 1.5px rgba(120,226,194,.6), 0 0 12px rgba(90,210,170,.25); } #vpanel .lxm.psc.gr span { color: #c4f6e4; font-weight: 700; }
 #vpanel .lxm.psc.on { box-shadow: 0 0 0 2.5px var(--h), 0 0 14px color-mix(in srgb, var(--h) 45%, transparent); }
