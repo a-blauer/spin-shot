@@ -5096,3 +5096,7 @@ User: "We need to deeply analyze the elemental system to make sure there isnt a 
 - Loaded Dice: any two alike are a double however many dice are thrown (all of them had to be alike, so Split Shot made doubles rarer).
 - Lectern: a panel with the gun in its finish, the three perks (`perk_signs.js`: enamel coins with the jewelry's pictures and 15 more), what it takes, a second press to be sure; then the big reveal. The perk also shows on the mod bench, the loadout card, the Tab screen, and in the Training Ground, where each can be tried.
 - Tools: `lect.py` (the panel, step by step), `perkpic.py DIST OUT KEY "Gun:0,Gun:2"` (each perk in use), `pkdbg.py`, `mig568.py`.
+
+## 570. Psiloshards stay rare (2026-12-29)
+"I wanted them to be rare, we can adjust it to 15k instead of 20k." The one every Behemoth gave since 568 (my idea) is out again: `SHARDS_BEH`, the row on the level's card, the line in the spoils.
+A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance`; it was 1 in 20,000). The Lectern says so when you have too few.

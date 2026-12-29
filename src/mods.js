@@ -208,8 +208,8 @@ export const EVOLVE_COST = 6000;   // spores to evolve a level 30 gun
 export const hybridCost = (L) => bindCost(L) * BIND_SPORES * 2;   // spores to take a hybrid from level L to L+1 (NOTES 337: doubled)
 // what a kill can drop: a binding from an elite or boss on level 15 or later; a psiloshard, rarely, from anything
 export const bindChance = () => 0;   // (NOTES 277) no longer drop: spores pay for what they did
-export const shardChance = () => 0.00005;   // (NOTES 334) back, 1 in 20,000 from anything
+export const shardChance = () => 1 / 15000;   // (NOTES 334) back, from anything; (NOTES 570) 1 in 15,000, it was 1 in 20,000: "I wanted them to be rare"
 // (NOTES 568) five psiloshards turn a gun into its legendary version (data.js LEGEND_DMG, perks.js); one more changes its perk.
-// (They used to slot into a gun for +10% damage each.) Every Behemoth you beat gives one, now that hard mode is gone.
-export const SHARDS_LEGEND = 5, SHARDS_PERK = 1, SHARDS_BEH = 1;
+// (They used to slot into a gun for +10% damage each.) They only come from kills: a Behemoth gives none of its own.
+export const SHARDS_LEGEND = 5, SHARDS_PERK = 1;
 export const itemPic = (k, size = 28) => `<img src="ui/items/${k}.webp" alt="" width="${size}" height="${size}" style="vertical-align:middle;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))">`;

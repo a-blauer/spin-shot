@@ -219,7 +219,7 @@ export function makeVillageUI(H) {
       h += `<div class="lgft"><div class="lgn">${Array.from({ length: SHARDS_LEGEND }, (_, i) => `<i class="${i < n ? 'on' : ''}">${i < n ? itemPic('shard', 26) : ''}</i>`).join('')}<span>You have <b>${n}</b></span></div>`;
       h += legSure && pic >= 0 && n >= SHARDS_LEGEND ? `<button class="vp-btn" data-legyes>Yes, use ${SHARDS_LEGEND} ${sh}</button><button class="vp-btn alt" data-legno>Cancel</button>`
         : `<button class="vp-btn" data-leg ${n >= SHARDS_LEGEND && pic >= 0 ? '' : 'disabled'}>Make it legendary  ${SHARDS_LEGEND} ${sh}</button>`;
-      h += `</div><p>${n < SHARDS_LEGEND ? 'You get a psiloshard each time you beat a Behemoth. Other enemies can drop one too, but it’s very rare.' : pic < 0 ? 'Pick a perk. You can change it later for 1 psiloshard.' : 'The gun keeps its level, mods and keystone.'}</p>`;
+      h += `</div><p>${n < SHARDS_LEGEND ? 'Any enemy can drop a psiloshard, but it’s very rare.' : pic < 0 ? 'Pick a perk. You can change it later for 1 psiloshard.' : 'The gun keeps its level, mods and keystone.'}</p>`;
     } else {
       const c = Meta.perkCost(base);
       h += `<div class="lgft">${pic >= 0 ? `<button class="vp-btn" data-legperk ${n >= c ? '' : 'disabled'}>${c ? `Change perk  ${c} ${sh}` : 'Pick this perk  Free'}</button>` : ''}<span class="lgh">You have <b>${n}</b> psiloshard${n === 1 ? '' : 's'}</span></div><p>${cur < 0 ? 'Pick a perk. The first one is free.' : `Changing the perk costs ${SHARDS_PERK} psiloshard.`}</p>`;

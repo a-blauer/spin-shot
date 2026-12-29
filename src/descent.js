@@ -29,7 +29,7 @@ import { Beats } from './beats.js';
 import { makeRule } from './rules_all.js';   // (NOTES 377) what this level does that no other does
 import { STRAINS } from './blight.js';
 import { levelOf, LEVEL_STRETCHES } from './levels.js';
-import { dropPool, KEY_MODS, modOf, SHARDS_BEH, SHARDS_LEGEND } from './mods.js';
+import { dropPool, KEY_MODS, modOf } from './mods.js';
 export const LS_STEP = 46;   // (NOTES 359) seconds between the Last Stand's steps (was 60)
 // Levels (NOTES 111): a trip through the portal is one level (levels.js), not a run of rooms. The old run is kept
 // behind this switch.
@@ -499,13 +499,12 @@ export class Descent {
     let sp = 900 + 70 * (this.level.power || 1); if (first) sp *= 2;   // (NOTES 362) was 3000 + 200 a power: a first kill paid about ten levels, a repeat four
     const pool = dropPool(cls, this.level.region), mods = [0, 1].map(() => pool[Math.floor(Math.random() * pool.length)]).filter(Boolean).map((m) => m.id);
     const keys = KEY_MODS.filter((m) => !Meta.modLevel(m.id)), kid = keys.length ? keys[Math.floor(Math.random() * keys.length)].id : null; if (!kid) sp += 600;
-    Meta.addSpores(sp); for (const id of mods) Meta.giveMod(id); if (kid) Meta.giveMod(kid); Meta.bump('beh_' + key); Meta.bump('behemoths'); Meta.addShards(SHARDS_BEH); Meta.save();
+    Meta.addSpores(sp); for (const id of mods) Meta.giveMod(id); if (kid) Meta.giveMod(kid); Meta.bump('beh_' + key); Meta.bump('behemoths'); Meta.save();
     if (Meta.practice && Meta.practice()) return;
     const names = mods.concat(kid ? [kid] : []).map((id) => (modOf(id) || {}).name).filter(Boolean);
     g.banner(first ? 'BEHEMOTH DEFEATED  -  FIRST TIME' : 'BEHEMOTH SLAIN', lin(1, 0.75, 0.25), 4);
     g.hud.toast(`Spoils: ${sp.toLocaleString()} spores${first ? ' (doubled for your first win)' : ''}`, '#ffd24d');
     if (names.length) g.hud.toast(`Spoils: ${names.join(', ')}${kid ? ' (keystone)' : ''}`, '#8affc1');
-    { const P = g.player; if (Meta.practice && Meta.practice()) return; P.shardRun = (P.shardRun || 0) + SHARDS_BEH; g.hud.toast(`${SHARDS_BEH === 1 ? 'A psiloshard' : SHARDS_BEH + ' psiloshards'}. ${Meta.shards()} of ${SHARDS_LEGEND} for a legendary gun`, '#c9a6ff'); }   // (NOTES 568)
     this.spoilsOut = { sp, mods: names, first };
   }
   reward() {
