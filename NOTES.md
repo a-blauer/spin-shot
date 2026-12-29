@@ -5051,3 +5051,8 @@ User: "We need to deeply analyze the elemental system to make sure there isnt a 
 - **Level 25**: a friend who went over the edge came back through the air by himself on everyone else's screen; only he had the dragon under him. Now the dragon goes to him there too (`rules_jaws.js mate`): who is over the edge is told from where he is (`over`, the same test as for yourself), nothing new is sent.
 - **Come-Back Kid**: on the others' screens both boomerangs stayed in his hands while one was in the air. The one that is thrown is gone from his hand until it is back (`net.js pairOut/pairShow`, called by `entities.js ghostBoom`).
 - Tools: `coop_jaws.py 25`, `coop_boom.py LEVEL` (two machines, pictures from the host's eyes; the renderer is only switched on for the picture).
+
+## 563. All 25 levels on two machines (2026-12-29)
+- `tests/review/coop_whole.py KEY [SECS]`: a helped bot plays a whole level as the host, a guest is beside him; every three seconds both screens are compared (objective, section, boss), and whether the level ends on both. All 20 levels with a journey end on both, no errors; the guest's objective is at most one look behind when it changes. `coop_beh.py` on the five Behemoths: every mark on the floor in the same place on both, one who joins late has the fight as it is.
+- The bot can't walk down to the deep mine by itself (level 16), alone or with a friend: it goes in a straight line. Not a fault of the level.
+- `flick.py` on level 1 again: only leaves and water move. Dead knots shrink away within 1.7 s, so none is left hanging when its gate opens.
