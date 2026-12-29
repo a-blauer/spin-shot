@@ -29,10 +29,12 @@ const spares = () => { while (more()); return spare; };
 // (NOTES 543) a program is thrown away when the last thing that used it goes, and had to be made again for the next (the mark under the next blow, the next pool of fire). They are few: each is kept for good
 let kept = 0; export function keepPrograms(R) { const L = R.info.programs; if (L.length < kept) kept = 0; for (; kept < L.length; kept++) if (!L[kept].kept) { L[kept].kept = true; L[kept].usedTimes++; } }
 // and three.js gives a shader's text a new number once nothing uses it any more, so that it does not know its own program again: of each pair of shaders, the first surface that is thrown away stays
-const HELD = new Map(), drop = THREE.Material.prototype.dispose;
+// (NOTES 561) for each of the renderers (the pages of the menu have some of their own); and it stays for good, also when it is thrown away a second time: that freed it after all, and five programs were made again each time a level was gone into
+const HELD = new Map(), STAY = new WeakSet(), drop = THREE.Material.prototype.dispose;
 THREE.ShaderMaterial.prototype.dispose = function () {
-  const used = this._listeners && this._listeners.dispose && this._listeners.dispose.length; if (used) { let F = HELD.get(this.vertexShader); if (!F) HELD.set(this.vertexShader, F = new Set()); if (!F.has(this.fragmentShader)) { F.add(this.fragmentShader); return; } }
-  drop.call(this);
+  if (STAY.has(this)) return; const who = (this._listeners && this._listeners.dispose) || []; let stay = false;
+  for (const w of who) { let V = HELD.get(w); if (!V) HELD.set(w, V = new Map()); let F = V.get(this.vertexShader); if (!F) V.set(this.vertexShader, F = new Set()); if (!F.has(this.fragmentShader)) { F.add(this.fragmentShader); stay = true; } }
+  if (stay) STAY.add(this); else drop.call(this);
 };
 
 // ---- behind the loading screen: everything that stands in this level, seen or not
