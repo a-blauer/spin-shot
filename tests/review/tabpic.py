@@ -8,7 +8,7 @@ src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rev.py')).r
 SET = """([cls,guns])=>{const g=__dmh,M=__meta.Meta;try{M.setCls(cls);}catch(e){}try{for(const n of guns){M.addGunXp&&M.addGunXp(n,9e4);}}catch(e){}return M.cls();}"""
 FILL = """([solo,guns])=>{const g=__dmh,P=g.player,D=__DATA||g.data,V=__THREE.Vector3;P.kills=214;P.headshots=61;P.dmgAll=184230;P.sporesRun=1240;P.runDmg={};P.weapons.forEach((S,i)=>{if(S.def>=0)P.runDmg[S.def]=[96400,51200,9000][i]||0;});P.showInventory=true;P.menu=null;
  if(!solo){const mk=(n,cls,lv,d,k,h,o={})=>({name:n,cls,clv:lv,dmg:d,kills:k,hs:h,fresh:true,hp:.7,pos:new V(),group:null,...o});g.net.ghosts.set('a',mk('Barnaby Mudbeard','bomber',14,231900,268,22,{peer:'a'}));g.net.ghosts.set('b',mk('ThistleQueen','sniper',9,120400,97,71,{peer:'b',down:true}));g.net.ghosts.set('c',mk('Old Fennel','engineer',22,64100,55,8,{peer:'c',dead:true}));}
- __setMode('play');window.__tabTick(g,.016,'play','Chapter 2: The Wildwood','');const e=document.getElementById('tabscr');const w=e.querySelector('.tw').getBoundingClientRect();return [e.className,Math.round(w.width),Math.round(w.height),innerWidth,innerHeight];}"""
+ __setMode('play');window.__tabTick(g,.016,'play',window.__CH||'Chapter 1: The Siege of Thistlekeep','');const e=document.getElementById('tabscr');const w=e.querySelector('.tw').getBoundingClientRect();return [e.className,Math.round(w.width),Math.round(w.height),innerWidth,innerHeight];}"""
 async def main():
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=DIST)); threading.Thread(target=s.serve_forever, daemon=True).start()
     async with async_playwright() as p:

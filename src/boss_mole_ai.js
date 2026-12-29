@@ -32,10 +32,11 @@ export const MOLE_MOVES = {
   },
   // two swipes of the claws, one from either side
   MolRake(E, dt, C, S) {
-    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st; E.act = { n: 'rake', t }; if (t < 0.10 || !S.d) { S.d = flat(to(E, who(E, {}), 0.3)); aim(E, S.d); } if (t > 0.22 && t < 0.85) stride(E, S.d, 380); else E.stop();
-    // (NOTES 555) the second swipe is aimed when the first has gone by, and he turns into it; they were both laid down at once, and the second fell where nobody was
-    for (const [j, e, w, at] of [[0, -1, 0.10, 0.52], [1, 1, 0.45, 0.88]]) if ((S.mk || 0) === j && t > w) { S.mk = j + 1; const f = (S.d = flat(to(E, who(E, {}), 0.32))), g = nextGid(); aim(E, f); for (let i = 0; i < 3; i++) blow(E, E.pos.clone().addScaledVector(f, 380 * Math.max(0, at - t - 0.12)).addScaledVector(rot(f, e * (-0.06 + 0.34 * i)), 380 + 20 * i), 190, at - t, 0.85, AMBER, g); }
-    for (const [i, at] of [[1, 0.5], [2, 0.86]]) if ((S.k || 0) < i && t > at) { S.k = i; G.audio.playAt('S_SwingBig', E.pos, 1, 1.1 + 0.1 * i); G.audio.playAt('S_Blade', E.pos, 0.8, 0.7); G.shakeAt(E.pos, 360); } if (ph > 2 && S.n < 1 && t > 1.04) { S.n++; S.st = T; S.mk = 0; S.k = 0; return; } if (t > 1.27) C.done();
+    const T = E.bossT, G = E.game, ph = E.phase || 1, A1 = 0.6, A2 = 1.14; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st; E.act = { n: 'rake', t: t < A1 ? t * 0.52 / A1 : t < A2 ? 0.52 + (t - A1) * 0.36 / (A2 - A1) : 0.88 + t - A2, v: t < A1 ? 0.52 / A1 : t < A2 ? 0.36 / (A2 - A1) : 1 }; if (t < 0.04 || !S.d) { S.d = flat(to(E, who(E, {}), 0.4)); aim(E, S.d); } if (t > 0.25 && t < 1.1 && Math.hypot(C.To.x, C.To.z) > 350) stride(E, S.d, 380); else E.stop();
+    // (NOTES 555) the second swipe is aimed when the first has gone by, and he turns into it; they were both laid down at once, and the second fell where nobody was. (NOTES 559) Each is seen 0.55 s before it lands,
+    // and the second only when the first is over: with 0.42 s, and the marks of both on the floor at once, nobody who goes by the marks got out of either
+    for (const [j, e, w, at] of [[0, -1, 0.02, A1], [1, 1, 0.61, A2]]) if ((S.mk || 0) === j && t > w) { S.mk = j + 1; const f = (S.d = flat(to(E, who(E, {}), 0.4))), g = nextGid(); aim(E, f); for (let i = 0; i < 3; i++) blow(E, E.pos.clone().addScaledVector(f, 380 * Math.max(0, at - Math.max(t, 0.25) - 0.03)).addScaledVector(rot(f, e * (0.12 + 0.34 * i)), 380 + 20 * i), 190, at - t, 0.85, AMBER, g); }
+    for (const [i, at] of [[1, A1 - 0.02], [2, A2 - 0.02]]) if ((S.k || 0) < i && t > at) { S.k = i; G.audio.playAt('S_SwingBig', E.pos, 1, 1.1 + 0.1 * i); G.audio.playAt('S_Blade', E.pos, 0.8, 0.7); G.shakeAt(E.pos, 360); } if (ph > 2 && S.n < 1 && t > 1.3) { S.n++; S.st = T; S.mk = 0; S.k = 0; return; } if (t > 1.53) C.done();
   },
   // the sack, once round, and what is in it goes everywhere
   MolSack(E, dt, C, S) {

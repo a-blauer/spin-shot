@@ -5027,3 +5027,12 @@ User: "We need to deeply analyze the elemental system to make sure there isnt a 
 - Keepbreaker: while his stones come down he steps round to whoever he is after (his chest and head could turn 60 degrees at most, and you were past that). Hive Mind: its fire on two legs went over the same half of the yard whatever you
   did, and one who kept running never met it; now it is laid round where you will be half way through and runs after you: 27 degrees behind a runner when it starts, 8 when it ends (`beyes.py` DO=... makes a fight choose one move).
 - All the models made with `carve.py` built again after the fault of 543 (faces left out though they were in sight): each got back 1 to 100 faces, the largest a metre across on a giant.
+
+## 559. Fairness of the new bosses, and a few leftovers (2026-12-29)
+- **Is it still fair?** `dodge.py` (three sorts of player against each move of each boss, hits per time it is done) on the build from before 555 and on the live one: the player who stands, sees a mark, and runs out of it a quarter of a
+  second later is hit about as often as before (first third 0.0 to 0.9, nearly all within 0.3 of before); every move still has an answer (stand off, go round, or step out). Only Mouldwarp's two swipes had become unavoidable (0.4 -> 1.8
+  of 2): both marks lay on the floor at once and each came 0.42 s before its blow. Now 0.55 s, and the second is laid when the first is over; he stops short of you instead of walking into you.
+  (The test player picks the nearest way out even if that is into the boss: a move that is bad for 'late' and 0 for 'back' is fine.)
+- The Rootworm's tail blow threw an error when it was chosen before his tail was out of the ground (`WormTail`): it is left out then.
+- Co-op of all nine chapter bosses (`coop_boss.py LEVEL`): the same moves at the same time, every mark in the same place on both machines, no errors. None of them has a stiff part (`stiff.py`).
+- The windmill's fallen hat on level 21 is red (it was as green as the meadow, and the mould on it looked like stones).
