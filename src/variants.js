@@ -98,11 +98,11 @@ export const VARIANTS = {
       ] },
     { key: '4', name: 'Wild Magic', spell: 'wildmagic', at: 8,
       vars: [
-        { id: 'focus', name: 'Focused Magic', text: 'All missiles use one random element and deal 40% more damage.', sym: '<circle cx="12" cy="12" r="4"/>' + S('<path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>') },
-        { id: 'prism', name: 'Prism Beams', text: 'Fires two steady beams that meet where you aim instead of missiles.', sym: S('<path d="M3 20L12 8M21 20L12 8"/>') + '<circle cx="12" cy="6" r="3"/>' },
+        { id: 'focus', name: 'Focused Magic', text: 'All missiles use one random element and deal 25% more damage.', sym: '<circle cx="12" cy="12" r="4"/>' + S('<path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>') },
+        { id: 'prism', name: 'Prism Beams', text: 'Instead of missiles, fire two steady beams that meet where you aim.', sym: S('<path d="M3 20L12 8M21 20L12 8"/>') + '<circle cx="12" cy="6" r="3"/>' },
       ],
       alts: [
-        { id: 'high', name: 'Higher Ground', text: 'You rise twice as high, and your missiles explode when they hit.', sym: S('<path d="M12 21V6M7 11l5-5 5 5M4 21h16"/>') },
+        { id: 'high', name: 'Higher Ground', text: 'You rise twice as high, and your missile explosions are 60% larger.', sym: S('<path d="M12 21V6M7 11l5-5 5 5M4 21h16"/>') },
         { id: 'feast', name: 'Feeding Frenzy', text: 'Each kill adds 0.25 seconds, up to 3 seconds.', sym: S('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>') },
       ] },
   ],

@@ -17,8 +17,10 @@ import { SPELL, spellCd, CLASS_SPELLS, IMBUE } from './spells.js';
 import { ELEMENTS, ELEM as GUN_ELEM } from './cores.js';
 import { MortarSentry, Turret, turretModel } from './turret.js';
 import { mkWrap } from './netmesh.js';
-import { comet, bubble, thunderhead, ballLightning, skyRay, rift as riftFx, bow, groundFire, ray, seething } from './spell_fx.js';
+import { comet, bubble, thunderhead, ballLightning, skyRay, rift as riftFx, bow, groundFire, ray, seething, elementStar } from './spell_fx.js';
 import { owl as gearOwl, drone as gearDrone, mine as gearMine, teslaArm as gearArm, crate, shell, bomb, bomblet, bottle as gearBottle, pellet, saws, flyer, airship, sentry as sentryModel } from './gear_models.js';
+import { NoonMarks } from './noon.js';
+import { FAN0, FAN1 } from './goldgun.js';
 import { WEAK_PER, WEAK_LAST } from './mods.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -477,11 +479,13 @@ FX.dualwield = {   // NOTES 157: your other gun comes out in the off hand for 15
 const SP = (I) => I.P.spellPower();
 const ARC = [0.72, 0.5, 1], ARCL = [0.9, 0.8, 1];
 const ELEM = { fire: { c: [1, 0.5, 0.12], l: [1, 0.85, 0.45] }, ice: { c: [0.55, 0.88, 1], l: [0.9, 0.98, 1] }, shock: { c: [0.6, 0.7, 1], l: [0.95, 0.95, 1] }, blood: { c: [0.85, 0.08, 0.15], l: [1, 0.55, 0.55] } };
-{ const M2 = { mfire: (tail = 3.4) => comet('fire', 25, tail), missile: (el) => comet(el, el === 'ice' ? 9 : 10.5, el === 'ice' ? 4.4 : 3.8), bubble: (r = 110, mirror = 0, dome = 0) => bubble(r, mirror, dome), storm: () => thunderhead(150), ball: () => ballLightning(48) };
+{ const M2 = { mfire: (tail = 3.4) => comet('fire', 25, tail), missile: (el) => comet(el, el === 'ice' ? 15 : 17, el === 'ice' ? 4.6 : 4.2), wildBig: (el) => comet(el, el === 'ice' ? 40 : 46, 3.4),
+    wildOrb: () => elementStar(24),   /* (NOTES 551) */ bubble: (r = 110, mirror = 0, dome = 0) => bubble(r, mirror, dome), storm: () => thunderhead(150), ball: () => ballLightning(48) };
   mkWrap('sp.', M2); Object.assign(M, M2); }   // (NOTES 499) tagged like the rest: a partner never saw the Mage's fire, bubble or storm
 
 // one of everything a class sends out: made, and its shaders built, before the first cast (game.js), so that the first cast does not stop the picture
-const KIT = { gunner: () => [M.crate(), M.shell(), sentryModel().group], mage: () => [...['fire', 'ice', 'shock', 'blood'].map((e) => M.missile(e)), M.mfire(), M.mfire(2.4), M.bubble(), M.bubble(260, 0, 1), M.storm(), M.ball(), M.ground(200), ...['fire', 'ice', 'shock', 'blood'].map((e) => M.ray(e)), M.seethe('fire', 26)], brawler: () => [M.wave(150, 200, 1, 0.72, 0.42), M.saws(230)], engineer: () => [M.orbital(240), M.mine(), M.medic(), M.teslaArm(), turretModel('sentry')], sniper: () => [M.rift(400, 3), M.owl(), M.chopper(), M.pellet()], bomber: () => [M.ground(200), M.bottle(), M.bomblet(), M.shell(), M.bomb(), M.airship()] };
+const KIT = { gunner: () => [M.crate(), M.shell(), sentryModel().group], mage: () => [...['fire', 'ice', 'shock', 'blood'].map((e) => M.missile(e)), M.mfire(), M.mfire(2.4), M.bubble(), M.bubble(260, 0, 1), M.storm(), M.ball(), M.ground(200), ...['fire', 'ice', 'shock', 'blood'].map((e) => M.ray(e)), M.seethe('fire', 26), M.wildOrb()], brawler: () => [M.wave(150, 200, 1, 0.72, 0.42), M.saws(230)], engineer: () => [M.orbital(240), M.mine(), M.medic(), M.teslaArm(), turretModel('sentry')], sniper: () => [M.rift(400, 3), M.owl(), M.chopper(), M.pellet()], bomber: () => [M.ground(200), M.bottle(), M.bomblet(), M.shell(), M.bomb(), M.airship()] };
+export const SPELL_SND = { gunslinger: ['S_GoldDraw', 'S_GoldShot', 'S_GoldLast', 'S_GoldAway', 'S_GoldSpin', 'S_NoonBell', 'S_NoonTick'], mage: ['S_WildUp', 'S_WildBolt', 'S_WildDraw', 'S_WildBig', 'S_WildGather', 'S_WildEnd'] };   // (NOTES 551) fetched with the rest, so that the first cast is heard
 export const spellKit = (cls) => { const g = grp(); for (const m of KIT[cls] ? KIT[cls]() : []) g.add(m); return g; };
 
 // the burst every Mage fireball ends in, with the alterations: Living Flame (burning ground), Cinders (five that bounce once)
@@ -622,35 +626,71 @@ FX.storm = {
   },
   room(I) { for (const S of I.st.storms || []) I.G.scene.remove(S.m); I.st.storms = []; for (const B of I.st.balls || []) I.G.scene.remove(B.g); I.st.balls = []; },
 };
+// (NOTES 551) the Mage's ultimate is to be felt. The ground bursts as you leave it; the bolts are big, burst where they land and hurt whoever stands beside; every eighth is a great one, drawn up between both hands;
+// and at the end all four elements go into one, and that goes off where you aim. (It dealt a fifth of what the other classes' ultimates do.)
+const WELS = ['fire', 'ice', 'shock', 'blood'], WM = { bolt: 1.15, every: 0.13, near: 140, share: 0.45, nth: 8, big: 3.6, bigR: 250, first: 3, firstR: 480, last: 9, lastR: 460, gather: 0.7, focus: 1.25 };
+const wildEl = (I) => I.st.wild.el || WELS[Math.floor(Math.random() * 4)];
+const wildBurst = (I, at, el, R) => { const F = I.G.fx; if (el === 'fire') F.fireBurst(at, R); else if (el === 'ice') F.frostBurst(at, R); else if (el === 'shock') F.shockStrike(at, R); else F.bloodBurst(at, R * 0.85); };
 FX.wildmagic = {
-  go(I) { const G = I.G, P = I.P, v = P.vari('4'), els = ['fire', 'ice', 'shock', 'blood']; I.buff('wild', 6 * P.up('4', 'time') * (1 + P.stat('WildDur'))); I.st.wild = { next: 0.35, hand: 0, v, el: v === 'focus' ? els[Math.floor(Math.random() * 4)] : null, cyc: 0, beamT: 0 }; I.lift = { y: P.pos.y + (P.alt('high') ? 300 : 150) }; P.launchedT = 0.12;
-    G.banner(v === 'focus' ? `WILD MAGIC: ${I.st.wild.el.toUpperCase()}` : v === 'prism' ? 'PRISM BEAMS' : 'WILD MAGIC', [1, 0.5, 0.85], 1.4); P.play('S_PowerUp', 0.9, 0.9); P.play('S_Wings', 0.7, 0.8); P.fovKick += 6;
-    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; G.fx.add({ pos: I.feet().add(V3(Math.cos(a) * 40, 6, Math.sin(a) * 40)), vel: V3(Math.cos(a) * 260, 60, Math.sin(a) * 260), drag: 3, life: 0.6, size0: 40, size1: 90, rot: rnd(0, 360), c0: [0.7, 0.66, 0.6, 0.6], c1: [0.6, 0.55, 0.5, 0], tex: 'FX_Puff' }); } },
+  go(I) { const G = I.G, P = I.P, v = P.vari('4'), T = 6 * P.up('4', 'time') * (1 + P.stat('WildDur')); I.buff('wild', T); I.st.wild = { next: 0.4, n: 0, hand: 0, v, el: v === 'focus' ? WELS[Math.floor(Math.random() * 4)] : null, cyc: 0, beamT: 0, big: 0, fin: 0, orb: null }; I.lift = { y: P.pos.y + (P.alt('high') ? 300 : 150) }; P.launchedT = 0.12;
+    G.banner(v === 'focus' ? `WILD MAGIC: ${I.st.wild.el.toUpperCase()}` : v === 'prism' ? 'PRISM BEAMS' : 'WILD MAGIC', [1, 0.5, 0.85], 1.4); P.play('S_WildUp', 1, 1); P.fovKick += 9; P.addShake(0.35);
+    // the ground bursts under you, and throws back whoever stood there
+    const f = I.feet(), F = G.fx; F.rune(f, WM.firstR * 0.8, [1, 0.55, 0.9], 0.9); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.35 + P.yaw, el = I.st.wild.el || WELS[i % 4], at = f.clone().add(V3(Math.cos(a) * 340, 20, Math.sin(a) * 340)); I.after(0.05 + 0.012 * i, () => wildBurst(I, at, el, 200)); }
+    for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; F.add({ pos: f.clone().add(V3(Math.cos(a) * 50, 8, Math.sin(a) * 50)), vel: V3(Math.cos(a) * 620, rnd(60, 160), Math.sin(a) * 620), drag: 3, life: 0.7, size0: 60, size1: 140, rot: rnd(0, 360), c0: [0.78, 0.7, 0.66, 0.7], c1: [0.6, 0.55, 0.5, 0], tex: 'FX_Puff' }); }
+    for (const E of I.near(P.pos, WM.firstR)) { const d = flat(E.pos.clone().sub(P.pos)); I.hurt(E, FX.wildmagic.dmg(I, WM.first), E.pos.clone(), d, [1, 0.6, 0.9]); I.knock(E, d.multiplyScalar(720).add(V3(0, 380, 0))); } },
   tick(I, n, dt) {
-    const W = I.st.wild; if (!W) return; const G = I.G, P = I.P;
-    if (!I.on('wild') || P.dead) { FX.wildmagic.end(I); return; }
+    const W = I.st.wild; if (!W) return; const G = I.G, P = I.P, left = I.on('wild');
+    if (!left || P.dead) { FX.wildmagic.end(I); return; }
+    if (!W.fin && left < WM.gather + 0.03) { W.fin = 1e-4; W.big = 0; if (W.rays) for (const e in W.rays) for (const m of W.rays[e]) m.visible = false; FX.wildmagic.orb(I, M.wildOrb()); if (G.vm && G.vm.wildBig) G.vm.wildBig([1, 0.6, 0.9], WM.gather); P.play('S_WildGather', 0.95, 1); }
+    if (W.fin) { FX.wildmagic.last(I, dt); return; }
     if (W.v === 'prism') { FX.wildmagic.prism(I, dt); return; }
-    if (Math.random() < dt * 30) { const s = Math.random() < 0.5 ? -1 : 1, el = W.el || ['fire', 'ice', 'shock', 'blood'][Math.floor(Math.random() * 4)]; G.fx.add({ pos: FX.wildmagic.palm(I, s), vel: V3(rnd(-30, 30), rnd(10, 60), rnd(-30, 30)), life: 0.3, size0: 14, size1: 3, c0: [...ELEM[el].l, 1], c1: [...ELEM[el].c, 0], tex: 'FX_Glow', kind: 'add', glow: 1.6 }); }
-    W.next -= dt; if (W.next > 0) return; W.next = 0.11; W.hand = W.hand ? 0 : 1;
-    const s = W.hand ? 1 : -1, from = FX.wildmagic.palm(I, s), el = W.el || ['fire', 'ice', 'shock', 'blood'][Math.floor(Math.random() * 4)], E0 = ELEM[el];
+    if (Math.random() < dt * 34) { const s = Math.random() < 0.5 ? -1 : 1, el = wildEl(I); G.fx.add({ pos: FX.wildmagic.palm(I, s), vel: V3(rnd(-30, 30), rnd(10, 60), rnd(-30, 30)), life: 0.3, size0: 16, size1: 3, c0: [...ELEM[el].l, 1], c1: [...ELEM[el].c, 0], tex: 'FX_Glow', kind: 'add', glow: 1.6 }); }
+    if (W.big > 0) { W.big -= dt; FX.wildmagic.hold(I, dt, 1 - W.big / 0.28, 1); if (W.big <= 0) FX.wildmagic.great(I); return; }
+    W.next -= dt; if (W.next > 0) return; W.n++;
+    if (W.n % WM.nth === 0) { W.big = 0.28; W.bigEl = wildEl(I); W.next = 0.24; FX.wildmagic.orb(I, M.seethe(W.bigEl, 25)); if (G.vm && G.vm.wildBig) G.vm.wildBig(ELEM[W.bigEl].c, 0.28); P.play('S_WildDraw', 0.6, 1, 0.04); return; }
+    W.next = WM.every; W.hand = W.hand ? 0 : 1; const s = W.hand ? 1 : -1, from = FX.wildmagic.palm(I, s), el = wildEl(I), E0 = ELEM[el];
     const K = I.thing(2600), T = K ? null : I.aimTarget(2600, 0.35) || I.inView(2200, 0.7)[Math.floor(Math.random() * 3)] || null;   // (NOTES 508) a lit knot you aim at comes first
     const aim = K ? K.pos.clone() : T ? I.mark(T) : I.aimAt(2600);
-    const d = aim.clone().sub(from).normalize().applyAxisAngle(UP, s * rnd(0.1, 0.3)).add(V3(0, rnd(0.05, 0.2), 0)).normalize();
-    I.shoot({ pos: from, vel: d.multiplyScalar(1700), mesh: M.missile(el), r: 16, life: 2.2, homing: 6, target: T, thing: K, dmg: FX.wildmagic.dmg(I, 1), seek: 900, face: true,
-      trail: [0.035, (Q) => Q.age > 0.08 && G.fx.add({ pos: Q.pos.clone(), vel: V3(rnd(-20, 20), rnd(-20, 20), rnd(-20, 20)), life: 0.3, size0: 13, size1: 3, c0: [...E0.l, 0.9], c1: [...E0.c, 0], tex: 'FX_Glow', kind: 'add', glow: 1.3 })],
-      onHit: (E, at) => FX.wildmagic.hit(I, E, at, el),
-      onEnd: (at, Q, why) => { if (why !== 'hit') { G.fx.flash(at, E0.c, 90, 0.1, false); G.fx.sparks(at, UP, E0.l, 5); } if (P.alt('high')) { I.blast(at, 90, SP(I) * 0.3, E0.c); G.fx.add({ pos: at.clone(), life: 0.25, size0: 40, size1: 180, c0: [...E0.l, 0.9], c1: [...E0.c, 0], tex: 'FX_Ring', kind: 'add', glow: 1.6 }); } } });
-    P.play(el === 'fire' ? 'S_Flame' : el === 'ice' ? 'S_Frost' : el === 'shock' ? 'S_Zap' : 'S_Splat', 0.3, 1.3 + Math.random() * 0.3);
+    const d = aim.clone().sub(from).normalize().applyAxisAngle(UP, s * rnd(-0.06, -0.24)).add(V3(0, rnd(0.03, 0.16), 0)).normalize();
+    I.shoot({ pos: from, vel: d.multiplyScalar(1900), mesh: M.missile(el), r: 20, grow: 0.42, life: 2.2, homing: 6.5, target: T, thing: K, dmg: FX.wildmagic.dmg(I, WM.bolt), seek: 900, face: true,
+      trail: [0.03, (Q) => Q.age > 0.07 && G.fx.add({ pos: Q.pos.clone(), vel: V3(rnd(-26, 26), rnd(-26, 26), rnd(-26, 26)), life: 0.36, size0: 24, size1: 4, c0: [...E0.l, 0.9], c1: [...E0.c, 0], tex: 'FX_Glow', kind: 'add', glow: 1.4 })],
+      onHit: (E, at) => FX.wildmagic.hit(I, E, at, el, WM.bolt, true),
+      onEnd: (at, Q, why) => { if (why !== 'hit') { wildBurst(I, at, el, 100); FX.wildmagic.splash(I, at, null, el, WM.bolt); } } });
+    P.play('S_WildBolt', 0.5, 0.94 + Math.random() * 0.16, 0.02); P.play(el === 'fire' ? 'S_Flame' : el === 'ice' ? 'S_Frost' : el === 'shock' ? 'S_Zap' : 'S_Splat', 0.22, 1.2 + Math.random() * 0.3); P.addShake(0.03);
     if (G.vm && G.vm.wildPush) G.vm.wildPush(s, E0.c);
   },
-  dmg(I, k) { const W = I.st.wild; return SP(I) * 0.6 * k * I.P.up('4', 'dmg') * (W && W.el ? 1.4 : 1) * (1 + I.P.stat('WildPower')); },
-  hit(I, E, at, el, k = 1) {
-    const G = I.G, dmg = FX.wildmagic.dmg(I, k), E0 = ELEM[el]; I.hurt(E, dmg, at, null, E0.c); if (k < 1 && Math.random() > 0.3) return;   // a beam's touch: the element's effect now and then
-    if (el === 'fire') { I.burn(E, SP(I) * 0.25, 2.5); G.fx.fireBurst(at, 90); }
-    else if (el === 'ice') { I.chill(E, 0.5, 2.5); G.fx.frostBurst(at, 90); if (Math.random() < 0.15) I.freeze(E, 1); }
-    else if (el === 'shock') { I.shock(E); const nx = I.nearest(E.pos, 450, new Set([E])); if (nx) I.zapTo(at, nx, dmg * 0.5); G.fx.partHit('shock', at); }
-    else { I.bleed(E, dmg * 0.8); G.fx.bloodBurst(at, 70); }
+  // k: how strong this bolt is; W.el: Focused Magic
+  dmg(I, k) { const W = I.st.wild; return SP(I) * k * I.P.up('4', 'dmg') * (W && W.el ? WM.focus : 1) * (1 + I.P.stat('WildPower')); },
+  // what its element does besides
+  touch(I, E, el, dmg) { if (el === 'fire') I.burn(E, SP(I) * 0.3, 2.5); else if (el === 'ice') { I.chill(E, 0.5, 2.5); if (Math.random() < 0.15) I.freeze(E, 1); } else if (el === 'shock') { I.shock(E); const nx = I.nearest(E.pos, 450, new Set([E])); if (nx) I.zapTo(E.pos.clone(), nx, dmg * 0.35); } else I.bleed(E, dmg * 0.5); },
+  splash(I, at, but, el, k) { const R = WM.near * (I.P.alt('high') ? 1.6 : 1), d = FX.wildmagic.dmg(I, k) * WM.share; for (const E of I.near(at, R).slice(0, 6)) if (E !== but) I.hurt(E, d, E.pos.clone().add(V3(0, 20, 0)), null, ELEM[el].c); },
+  hit(I, E, at, el, k = 1, bolt = false) {
+    const dmg = FX.wildmagic.dmg(I, k); I.hurt(E, dmg, at, null, ELEM[el].c); if (!bolt && Math.random() > 0.3) return;   // a beam's touch: the element's effect now and then
+    FX.wildmagic.touch(I, E, el, dmg); if (bolt) { wildBurst(I, at, el, I.P.alt('high') ? 200 : 135); FX.wildmagic.splash(I, at, E, el, k); } else if (el === 'fire') I.G.fx.fireBurst(at, 90); else if (el === 'ice') I.G.fx.frostBurst(at, 90); else if (el === 'shock') I.G.fx.partHit('shock', at); else I.G.fx.bloodBurst(at, 70);
   },
+  // what is drawn up between your hands: it hangs before you and grows. k 0..1: how far; s: how large in the end
+  orb(I, m) { const W = I.st.wild; if (W.orb) I.G.scene.remove(W.orb); W.orb = m; m.scale.setScalar(0.05); I.G.scene.add(m); },
+  hold(I, dt, k, s) { const W = I.st.wild, m = W.orb; if (!m) return; const d = I.aimDir(), g = clamp(k, 0, 1); m.position.copy(I.P.eye()).addScaledVector(d, 92 + 10 * s).add(V3(0, -15 - 4 * s, 0)); m.quaternion.copy(I.G.camera.quaternion); W.sp = (W.sp || 0) + dt * (5 + 16 * g); m.rotateZ(W.sp); m.scale.setScalar(s * (0.12 + 0.88 * g * g * (3 - 2 * g)) * (1 + 0.05 * Math.sin(W.sp * 4)));
+    if (Math.random() < dt * 60) { const el = W.fin ? WELS[Math.floor(Math.random() * 4)] : W.bigEl, a = rnd(0, TAU), r = rnd(50, 95), R = V3(1, 0, 0).applyQuaternion(I.G.camera.quaternion), U = V3(0, 1, 0).applyQuaternion(I.G.camera.quaternion), o = R.multiplyScalar(Math.cos(a) * r).addScaledVector(U, Math.sin(a) * r); I.G.fx.add({ mode: 'streak', pos: m.position.clone().add(o), vel: o.clone().multiplyScalar(-4.4).add(I.P.vel), life: 0.2, size0: 5, size1: 2, stretch: 5, c0: [...ELEM[el].l, 0.2], c1: [...ELEM[el].c, 1], tex: 'FX_Spark', kind: 'add', glow: 2 }); } },
+  loose(I) { const W = I.st.wild; if (!W || !W.orb) return I.P.eye(); const at = W.orb.position.clone(); I.G.scene.remove(W.orb); W.orb = null; return at; },
+  // every eighth: a great one
+  great(I) { const W = I.st.wild, G = I.G, P = I.P, el = W.bigEl, E0 = ELEM[el], from = FX.wildmagic.loose(I), K = I.thing(2600), T = K ? null : I.aimTarget(2600, 0.3), aim = K ? K.pos.clone() : T ? I.mark(T) : I.aimAt(2600);
+    I.shoot({ pos: from, vel: aim.clone().sub(from).normalize().multiplyScalar(1700), mesh: M.wildBig(el), r: 34, life: 2.4, homing: 3, target: T, thing: K, dmg: FX.wildmagic.dmg(I, WM.big), seek: 500, face: true,
+      trail: [0.022, (Q) => { G.fx.add({ pos: Q.pos.clone(), vel: V3(rnd(-60, 60), rnd(-60, 60), rnd(-60, 60)), life: 0.5, size0: 62, size1: 10, c0: [...E0.l, 0.8], c1: [...E0.c, 0], tex: 'FX_Glow', kind: 'add', glow: 1.5 }); if (el === 'fire') I.ember(Q.pos, 1.6); }],
+      onHit: () => {},   /* without one a missile goes through whoever is in its way */
+      onEnd: (at) => { const R = WM.bigR * (P.alt('high') ? 1.3 : 1); I.blast(at, R, SP(I) * WM.big * P.up('4', 'dmg') * (W.el ? WM.focus : 1) * (1 + P.stat('WildPower')), E0.c); wildBurst(I, at, el, R * 0.95); for (const E of I.near(at, R)) FX.wildmagic.touch(I, E, el, SP(I)); } });
+    P.play('S_WildBig', 0.95, 0.96 + Math.random() * 0.08); P.addShake(0.14); P.fovKick += 2.5; G.fx.flash(from, E0.c, 34, 0.08, false); },
+  // the end: all four in one
+  last(I, dt) { const W = I.st.wild, G = I.G, P = I.P; W.fin += dt; const k = W.fin / WM.gather; FX.wildmagic.hold(I, dt, k, 1.0); I.bf.wild.t = Math.max(I.bf.wild.t, 0.2); if (k < 1) return;
+    const from = FX.wildmagic.loose(I), K = I.thing(2600), T = K ? null : I.aimTarget(2600, 0.3) || I.inView(2600, 0.75)[0] || null, aim = K ? K.pos.clone() : T ? I.mark(T) : I.aimAt(2600), mul = P.up('4', 'dmg') * (W.el ? WM.focus : 1) * (1 + P.stat('WildPower'));
+    I.shoot({ pos: from, vel: aim.clone().sub(from).normalize().multiplyScalar(2100), mesh: M.wildOrb(), r: 40, life: 1.6, homing: 5, target: T, thing: K, seek: 700, face: true,
+      trail: [0.016, (Q) => { const el = WELS[Math.floor(Math.random() * 4)]; G.fx.add({ pos: Q.pos.clone().add(V3(rnd(-24, 24), rnd(-24, 24), rnd(-24, 24))), vel: V3(rnd(-90, 90), rnd(-90, 90), rnd(-90, 90)), life: 0.6, size0: 74, size1: 12, c0: [...ELEM[el].l, 0.85], c1: [...ELEM[el].c, 0], tex: 'FX_Glow', kind: 'add', glow: 1.6 }); }],
+      dmg: SP(I) * WM.last * mul, onHit: () => {},
+      onEnd: (at) => { const R = WM.lastR, F = G.fx; I.blast(at, R, SP(I) * WM.last * mul, [1, 0.6, 0.92]); F.add({ pos: at.clone(), life: 0.24, size0: 420, size1: 1100, rot: rnd(0, 360), c0: [1, 1, 1, 1], c1: [1, 0.6, 0.95, 0], fadeOut: 0.6, tex: 'FX_Star', kind: 'add', glow: 2.2 }); F.rune(at, R, [1, 0.6, 0.92], 1.1);
+        WELS.forEach((e, i) => { const a = i / 4 * TAU + 0.4, el = W.el || e; for (const [q, w] of [[150, 0], [310, 0.09]]) I.after(w, () => wildBurst(I, at.clone().add(V3(Math.cos(a + w * 5) * q, 30, Math.sin(a + w * 5) * q)), el, 210)); I.after(0.04 + 0.05 * i, () => F.explosion(at.clone().add(V3(Math.cos(a) * 215, 40 + 45 * (i % 2), Math.sin(a) * 215)), 230, ELEM[el].c)); });
+        for (const E of I.near(at, R)) { FX.wildmagic.touch(I, E, W.el || WELS[Math.floor(Math.random() * 4)], SP(I) * 1.5); I.knock(E, flat(E.pos.clone().sub(at)).multiplyScalar(820).add(V3(0, 460, 0))); }
+        G.audio.playAt('S_WildEnd', at, 1.5, 1); P.addShake(clamp(1 - at.distanceTo(P.pos) / 3200, 0.2, 1) * 0.6); P.fovKick += 5; } });
+    P.play('S_WildBig', 1.1, 0.8); P.addShake(0.2); P.fovKick += 7; I.bf.wild.t = 0; FX.wildmagic.end(I); },
   // Prism Beams: a beam from each hand to where you aim, changing element every half second
   prism(I, dt) {
     const G = I.G, P = I.P, W = I.st.wild, els = ['fire', 'ice', 'shock', 'blood'];
@@ -660,13 +700,13 @@ FX.wildmagic = {
     if (Math.random() < dt * 26) G.fx.sparks(end, I.aimDir().negate(), E0.l, 3); if (Math.random() < dt * 14) { if (el === 'fire') I.ember(end, 1.2); else G.fx.puff(end, E0.c, 40, 0.4); }
     if (G.vm && G.vm.wildHold) G.vm.wildHold(E0.c);
     W.beamT -= dt; if (W.beamT > 0) return; W.beamT = 0.1;
-    const e = P.eye(), d = I.aimDir(), seen = new Set();
-    for (const E of I.near(aim, 120)) { if (seen.has(E)) continue; seen.add(E); FX.wildmagic.hit(I, E, E.pos.clone().add(V3(0, 30, 0)), el, 0.55); }
-    const R = I.rayFirst(e, d, 2400); if (R && R.E && !seen.has(R.E)) FX.wildmagic.hit(I, R.E, R.at, el, 0.55); else I.strike(e, d, R && R.at ? R.at.distanceTo(e) + 60 : 2400, 26, FX.wildmagic.dmg(I, 0.55));   // (NOTES 508)
+    const e = P.eye(), d = I.aimDir(), seen = new Set(), k = WM.bolt * 0.62;
+    for (const E of I.near(aim, 120)) { if (seen.has(E)) continue; seen.add(E); FX.wildmagic.hit(I, E, E.pos.clone().add(V3(0, 30, 0)), el, k); }
+    const R = I.rayFirst(e, d, 2400); if (R && R.E && !seen.has(R.E)) FX.wildmagic.hit(I, R.E, R.at, el, k); else I.strike(e, d, R && R.at ? R.at.distanceTo(e) + 60 : 2400, 26, FX.wildmagic.dmg(I, k));   // (NOTES 508)
     if (Math.random() < 0.3) P.play(el === 'fire' ? 'S_Flame' : el === 'ice' ? 'S_Frost' : el === 'shock' ? 'S_Zap' : 'S_Splat', 0.2, 1.2);
   },
   palm(I, s) { const vm = I.G.vm, h = vm && vm.castPoint ? vm.castPoint(s, 72) : null; if (h) return h; const e = I.P.eye(), d = I.aimDir(), r = V3(-d.z, 0, d.x).normalize(); return e.addScaledVector(d, 72).addScaledVector(r, s * 26).add(V3(0, -20, 0)); },
-  end(I) { if (!I.st.wild) return; if (I.st.wild.rays) for (const e in I.st.wild.rays) for (const m of I.st.wild.rays[e]) I.G.scene.remove(m); I.st.wild = null; I.lift = null; I.P.play('S_Land', 0.6, 0.8); if (I.G.vm && I.G.vm.wildEnd) I.G.vm.wildEnd(); },
+  end(I) { if (!I.st.wild) return; if (I.st.wild.rays) for (const e in I.st.wild.rays) for (const m of I.st.wild.rays[e]) I.G.scene.remove(m); if (I.st.wild.orb) I.G.scene.remove(I.st.wild.orb); I.st.wild = null; I.lift = null; if (I.G.vm && I.G.vm.wildEnd) I.G.vm.wildEnd(); },
   room(I) { FX.wildmagic.end(I); },
 };
 
@@ -711,36 +751,46 @@ FX.quickhands = { go(I, n) {
   if (v === 'qhShot') I.after(0.08, () => { const T = I.inView(1800, 0.8)[0]; if (!T || P.dead) return; const mz = I.G.vm.muzzleWorld ? I.G.vm.muzzleWorld() : P.eye(), at = T.pos.clone().add(V3(0, (T.half || 50) * 0.45, 0)); I.G.fx.tracer(mz, at, [1, 0.85, 0.45], 5, 0.07); I.hurt(T, hn(I) * 0.8, at, at.clone().sub(mz).normalize(), [1, 0.85, 0.45]); P.play('S_Revolver', 0.7, 1.2); });   // Snap Shot
   const h = I.hand(); I.G.fx.sparks(h, UP, GOLDC, 8); I.G.fx.flash(h, GOLDC, 60, 0.08, false); P.play('S_MagIn', 0.8, 1.35); P.play('S_Rack', 0.5, 1.4);
 } };
-const GOLD_GUN = 'Saloon Six';   // the Gunslinger's spell gun: the big revolver, in gold (viewmodel.spellGun)
-// (NOTES 338) it comes up in the left hand (the Dual Wield hold, viewmodel.dualOn) for the time the shots take, so the gun in
-// your right hand never stops: no raised palm, no lowered gun, no held fire or broken reload. Its shots come from its muzzle.
-const goldDraw = (G, secs) => { const d = G.data.weapons.findIndex((w) => w.name === GOLD_GUN); if (d >= 0 && G.vm.dualOn) G.vm.dualOn(d, 0, true, secs); };
-const goldShot = (G, P, k) => { if (G.vm.offKick && G.vm.offG) { G.vm.offKick(k); return G.vm.offMuzzle(); } return G.vm.muzzleWorld ? G.vm.muzzleWorld() : P.eye(); };
+// (NOTES 551) The golden revolver in the left hand (viewmodel.goldDraw, goldgun.js). Whatever that hand held goes down while it is out; the gun in your right hand goes on as it was. Its shots come from its own muzzle.
+const offMid = (G, at) => { const C = G.camera, d = at.clone().sub(C.position).applyQuaternion(C.quaternion.clone().invert()); return [Math.atan2(d.x, Math.max(1, -d.z)), Math.atan2(d.y, Math.max(1, Math.hypot(d.x, d.z)))]; };
+const goldDraw = (G, how, at, n, gap) => { if (G.vm.goldDraw) G.vm.goldDraw(how, at, n, gap); };
+// one golden bullet: the gun kicks, a thick bright line, and where it lands a burst of gold that throws sparks on through. k: how hard the gun kicks; big: how large it all is
+const goldRound = (I, E, at, amt, k = 1, big = 1, last = false) => {
+  const G = I.G, F = G.fx, g = G.vm.gold, mine = !!g && g.on && !G.vm.hidden; if (mine) g.shot(k, last, offMid(G, at)); const mz = mine ? g.muzzle() : G.vm.muzzleWorld ? G.vm.muzzleWorld() : I.P.eye(), d = at.clone().sub(mz).normalize();
+  F.beam(mz, at, [1, 0.93, 0.66], 4.2 * big, 0.07, true); F.tracer(mz, at, [1, 0.62, 0.18], 24 * big, 0.12); F.glowAt(mz, GOLDC, 30, 0.06);
+  F.add({ pos: at.clone(), life: 0.16, size0: 56 * big, size1: 140 * big, rot: rnd(0, 360), c0: [1, 0.97, 0.8, 1], c1: [1, 0.74, 0.2, 0], fadeOut: 0.5, tex: 'FX_Star2', kind: 'add', glow: 2.4 }); F.add({ pos: at.clone(), life: 0.26, size0: 170 * big, size1: 240 * big, c0: [1, 0.7, 0.22, 0.75], c1: [1, 0.45, 0.08, 0], tex: 'FX_Glow', kind: 'add', glow: 2 });
+  for (let i = 0; i < 6 * big; i++) F.add({ mode: 'streak', pos: at.clone(), vel: d.clone().multiplyScalar(rnd(100, 800)).add(V3(rnd(-1, 1), rnd(-0.2, 1.1), rnd(-1, 1)).multiplyScalar(620)), gravity: 1700, drag: 1, life: rnd(0.2, 0.44), size0: 8, size1: 3, stretch: 5, c0: [1, 0.95, 0.65, 1], c1: [1, 0.55, 0.1, 1], fadeOut: 0.4, tex: 'FX_Spark', kind: 'add', glow: 2.4 });
+  I.hurt(E, amt, at, d, GOLDC); if (last) I.knock(E, flat(d).multiplyScalar(460).add(V3(0, 200, 0))); I.P.fovKick += last ? 1.6 : 0.5; return d;
+};
 FX.fan = { go(I, n) {
   const G = I.G, P = I.P, R = hn(I), N = n > 1 ? 10 : P.cls.id === 'gunslinger' ? P.up('1', 'shots') : 6, v = P.vari('1'), k = (v === 'fanBoom' ? 0.8 : v === 'fanFocus' ? 1.4 : 1) * (P.cls.id === 'gunslinger' ? P.up('1', 'dmg') : 1);   // (NOTES 302) Powder Rounds, Six for One
   let L = I.inView(1900, 0.85).slice(0, N); if (v === 'fanFocus') { const F = I.aimTarget(2000, 0.2) || L[0]; L = F ? [F] : []; } if (!L.length) return false;
-  if (P.alt('fanLoad')) I.after(0.22 + N * 0.065 + 0.1, () => refill(P));
-  goldDraw(G, 0.22 + N * 0.065 + 0.5); P.play('S_Switch', 0.8, 1.3);   // (NOTES 338) the golden revolver comes up in the left hand; the gun in the right keeps working
-  for (let j = 0; j < N; j++) { const E = L[j % L.length];
-    I.after(0.22 + j * 0.065, () => { if (P.dead) return; const mz = goldShot(G, P, 0.9); const T = I.ok(E) ? E : I.inView(1900, 0.85)[0]; if (!T) return;
-      const at = T.pos.clone().add(V3(rnd(-8, 8), (T.half || 50) * 0.4, rnd(-8, 8))); G.fx.tracer(mz, at, [1, 0.85, 0.45], 5, 0.07); G.fx.flash(mz, [1, 0.85, 0.5], 50, 0.05, false);
-      I.hurt(T, R * (n > 1 ? 0.9 : 0.7) * k, at, at.clone().sub(mz).normalize(), [1, 0.85, 0.45]); G.fx.sparks(at, UP, [1, 0.85, 0.45], 4);
+  if (P.alt('fanLoad')) I.after(FAN0 + N * FAN1 + 0.1, () => refill(P));
+  goldDraw(G, 'fan', FAN0, N, FAN1); P.play('S_GoldDraw', 0.9, 1);
+  for (let j = 0; j < N; j++) { const E = L[j % L.length], last = j === N - 1;
+    I.after(FAN0 + j * FAN1, () => { if (P.dead) return; const T = I.ok(E) ? E : I.inView(1900, 0.85)[0]; if (!T) return;
+      const at = T.isBoss ? I.mark(T) : T.pos.clone().add(V3(rnd(-8, 8), (T.half || 50) * 0.4, rnd(-8, 8))); goldRound(I, T, at, R * (n > 1 ? 0.9 : 0.7) * k, last ? 1.35 : 1, last ? 1.5 : 1, last);
       if (v === 'fanBoom') I.blast(at, 120, R * 0.3 * k, [1, 0.7, 0.3]); if (P.alt('fanHobble')) I.chill(T, 0.4, 2);
-      P.play('S_Revolver', 0.75, 1.05 + Math.random() * 0.1, 0.05); P.addShake(0.12); }); }
+      P.play(last ? 'S_GoldLast' : 'S_GoldShot', last ? 1 : 0.85, last ? 1 : 0.94 + 0.02 * j, 0.03); P.addShake(last ? 0.16 : 0.05); }); }
+  I.after(FAN0 + N * FAN1 + 0.12, () => { if (!P.dead) P.play('S_GoldAway', 0.8, 1); });
 } };
 FX.ricochet = { go(I, n) { I.buff('ricochet', (n > 1 ? 12 : 8) * I.P.up('2', 'time') * (I.P.vari('2') === 'ricLong' ? 2 : 1)); I.G.hud.floater(I.P.eye().add(I.aimDir().multiplyScalar(160)), 'RICOCHET', GOLDC, 1); I.P.play('S_Ricochet', 0.8, 1); } };
+// (NOTES 551) a bell; the golden revolver goes up beside your face, and everyone in sight is picked, one after another, each with a clock face on him; its hand comes up to twelve, and the shots fall
 FX.highnoon = {
-  go(I, n) { const v = I.P.vari('4'), L = I.inView(3200, 1.0).slice(0, Math.ceil((n > 1 ? 16 : I.P.cls.id === 'gunslinger' ? I.P.up('4', 'marks') : 10) * (v === 'hnDraw' ? 0.5 : 1))); if (!L.length) return false; I.st.hn = { t: v === 'hnDraw' ? 0.3 : 1, L, z: 0 };   // (NOTES 302) Quick Draw   // (NOTES 220) ten marks (it was six), sixteen upgraded
-    goldDraw(I.G, 1 + L.length * 0.045 + 0.7); I.P.play('S_Switch', 0.8, 1.2); I.P.play('S_Bell', 0.7, 1.6); I.P.play('S_AimIn', 0.8, 0.8); I.G.fx.flash(I.P.pos, GOLDC, 200, 0.2, false); },
-  tick(I, n, dt) { const H = I.st.hn; if (!H) return; const G = I.G, P = I.P; H.t -= dt; H.z -= dt;
-    if (H.t > 0) { if (H.z <= 0) { H.z = 0.1; for (const E of H.L) if (I.ok(E)) G.fx.add({ pos: E.pos.clone().add(V3(0, (E.half || 60) + 46, 0)), life: 0.12, size0: 52 - H.t * 16, size1: 52 - H.t * 16, rot: 45, c0: [1, 0.82, 0.3, 0.95], tex: 'FX_Cross', glow: 2.2 }); if (Math.random() < 0.6) P.play('S_SlotTick', 0.35, 1.4); } return; }
-    I.st.hn = null; const R = hn(I) * (P.cls.id === 'gunslinger' ? P.up('4', 'dmg') : 1) * (P.vari('4') === 'hnSun' ? 0.7 : 1);
-    H.L.forEach((E, j) => I.after(j * 0.045, () => { if (!I.ok(E) || P.dead) return; const mz = goldShot(G, P, 1.2), at = E.pos.clone().add(V3(0, (E.half || 50) * 0.5, 0));
-      G.fx.tracer(mz, at, [1, 0.9, 0.55], 7, 0.1); G.fx.flash(mz, GOLDC, 70, 0.06, false); G.fx.execute(at, [1, 0.8, 0.3]);
-      I.hurt(E, R * (n > 1 ? 3 : 2.5), at, at.clone().sub(mz).normalize(), GOLDC); if (n > 1 || P.vari('4') === 'hnSun') I.blast(at, n > 1 ? 200 : 160, R * 0.8, [1, 0.7, 0.3]); if (P.vari('4') === 'hnSun') I.burn(E, R * 0.4, 3);   // Sunset
-      if (P.alt('hnBrand') && I.ok(E)) { E.markUntil = G.time + 6; E.markAmt = Math.max(E.markAmt || 0, 0.2); } if (P.alt('hnFill') && j === H.L.length - 1) I.after(0.1, () => refill(P));
-      P.play('S_Revolver', 0.9, 0.85 + j * 0.02, 0.03); P.addShake(0.2); })); },
-  room(I) { I.st.hn = null; },
+  go(I, n) { const v = I.P.vari('4'), P = I.P, L = I.inView(3200, 1.0).slice(0, Math.ceil((n > 1 ? 16 : P.cls.id === 'gunslinger' ? P.up('4', 'marks') : 10) * (v === 'hnDraw' ? 0.5 : 1))); if (!L.length) return false;   // (NOTES 302) Quick Draw   // (NOTES 220) ten marks (it was six), sixteen upgraded
+    const quick = v === 'hnDraw', T0 = quick ? 0.3 : 1, gap = 0.052, N = L.length; I.st.hn = { t: 0, T0, L, lock: L.map((_, j) => (quick ? 0.03 : 0.16) + j * Math.min(quick ? 0.02 : 0.085, (quick ? 0.12 : 0.56) / N)), said: 0, n: 0, end: T0 + 0.04 + N * gap + 0.25, gap, hit: L.map(() => -1), chime: 0 };
+    goldDraw(I.G, quick ? 'snap' : 'noon', T0 + 0.04, N, gap); I.buff('noon', T0 + N * gap + 0.3); P.play('S_GoldDraw', 0.9, quick ? 1.1 : 0.94); P.play('S_NoonBell', 0.9, 1); if (!quick) I.after(0.34, () => { if (I.st.hn) P.play('S_GoldSpin', 0.8, 1); }); },
+  tick(I, n, dt) { const H = I.st.hn; if (!H) { if (I.st.hnM && I.st.hnM.n) I.st.hnM.hide(); return; } const G = I.G, P = I.P, M = I.st.hnM || (I.st.hnM = new NoonMarks(G.scene)), v = P.vari('4'); H.t += dt; if (P.dead) { FX.highnoon.room(I); return; }
+    const hand = Math.min(1, H.t / H.T0), e = P.eye(); P.noonK = H.t < H.T0 + 0.3 ? hand : 0; P.noonFl = Math.max(0, 1 - Math.abs(H.t - H.T0) / 0.12);
+    while (H.said < H.L.length && H.t >= H.lock[H.said]) { P.play('S_NoonTick', 0.55, 0.92 + 0.5 * H.said / H.L.length, 0); H.said++; }
+    while (H.n < H.L.length && H.t >= H.T0 + 0.04 + H.n * H.gap) { const j = H.n++, E = H.L[j], last = j === H.L.length - 1; H.hit[j] = H.t; if (!I.ok(E)) continue; const R = hn(I) * (P.cls.id === 'gunslinger' ? P.up('4', 'dmg') : 1) * (v === 'hnSun' ? 0.7 : 1), at = E.isBoss ? I.mark(E) : E.pos.clone().add(V3(0, (E.half || 50) * 0.5, 0));
+      goldRound(I, E, at, R * (n > 1 ? 3 : 2.5), last ? 1.5 : 1.15, last ? 1.8 : 1.4, last); if (!last) I.knock(E, flat(at.clone().sub(e)).multiplyScalar(260).add(V3(0, 160, 0))); G.fx.execute(at, [1, 0.8, 0.3]);
+      if (n > 1 || v === 'hnSun') I.blast(at, n > 1 ? 200 : 160, R * 0.8, [1, 0.7, 0.3]); if (v === 'hnSun') I.burn(E, R * 0.4, 3);   // Sunset
+      if (P.alt('hnBrand') && I.ok(E)) { E.markUntil = G.time + 6; E.markAmt = Math.max(E.markAmt || 0, 0.2); } if (P.alt('hnFill') && last) I.after(0.1, () => refill(P));
+      P.play(last ? 'S_GoldLast' : 'S_GoldShot', last ? 1 : 0.9, last ? 0.9 : 0.9 + 0.016 * j, 0.03); P.addShake(last ? 0.2 : 0.06); if (last) I.after(0.5, () => { if (!P.dead) P.play('S_GoldAway', 0.8, 0.96); }); }
+    M.begin(); H.L.forEach((E, j) => { const a = clamp((H.t - H.lock[j]) / 0.15, 0, 1), h = H.hit[j] < 0 ? 0 : (H.t - H.hit[j]) / 0.16; if (a <= 0 || h >= 1 || (h === 0 && !I.ok(E))) return; const at = E.isBoss ? I.mark(E) : E.pos.clone().add(V3(0, (E.half || 50) * 0.35, 0)), D = at.distanceTo(e); M.put(at, Math.max(50, D * 0.052) * (1 + h * 0.9), a, hand, Math.max(h > 0 ? 1 - h : 0, P.noonFl * 0.8), 1 - h * h); }); M.end();
+    if (H.t > H.end) { I.st.hn = null; M.hide(); P.noonK = P.noonFl = 0; } },
+  room(I) { I.st.hn = null; I.P.noonK = I.P.noonFl = 0; if (I.st.hnM) I.st.hnM.hide(); if (I.G.vm.gold) I.G.vm.gold.end(); },
 };
 
 // ---- brawler
@@ -1034,7 +1084,7 @@ FX.carpet = {
 };
 
 // buffs the HUD tints the screen for while they last: the colour, strongest first
-const TINT = [['frenzy', [255, 70, 25]], ['bloodrage', [200, 20, 20]], ['battlecry', [255, 130, 50]], ['stone', [150, 130, 105]], ['eagle', [255, 205, 90]], ['timewarp', [120, 150, 255]], ['overcharge', [110, 190, 255]], ['ricochet', [255, 205, 90]]];
+const TINT = [['frenzy', [255, 70, 25]], ['bloodrage', [200, 20, 20]], ['battlecry', [255, 130, 50]], ['stone', [150, 130, 105]], ['eagle', [255, 205, 90]], ['timewarp', [120, 150, 255]], ['overcharge', [110, 190, 255]], ['ricochet', [255, 205, 90]], ['noon', [255, 176, 40]], ['wild', [255, 120, 225]]];
 
 // ------------------------------------------------------------------ the runtime
 export class Spellbook {
@@ -1056,7 +1106,7 @@ export class Spellbook {
   buff(k, T) { this.bf[k] = { t: T, T }; }
   on(k) { const b = this.bf[k]; return b && b.t > 0 ? b.t : 0; }
   buffLeft(k) { const b = this.bf[k]; return b && b.t > 0 ? b.t / b.T : 0; }
-  tint() { for (const [k, c] of TINT) if (this.on(k) && this.lvOf(k)) return c; return null; }
+  tint() { for (const [k, c] of TINT) if (this.on(k) && (k === 'noon' || k === 'wild' || this.lvOf(k))) return c; return null; }
   // take a spell: into the given slot (giving up what was there), or the first empty one; one you hold goes to full power
   add(k, slot = -1) {
     if (!SPELL[k]) return 0;

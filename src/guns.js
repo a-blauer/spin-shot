@@ -167,10 +167,12 @@ export function buildGun(vm, W, tier, finish = '') {   // finish: a gun skin's i
   const BASE = PAL;
   // eslint-disable-next-line no-shadow
   const PAL_T = Object.assign({}, BASE);
-  const SK = finish && finish !== 'gold' ? skinOf(finish) : null;
+  const noon = finish === 'noon', SK = finish && finish !== 'gold' && !noon ? skinOf(finish) : null;
   if (finish === 'gold' && tier === 0) { PAL_T.steelL = C(0xE2B23A); PAL_T.brass = C(0xF2C43A); PAL_T.steelD = C(0x8a6a1e); }   // level 5 mastery: gold finish
   if (TIER_PAL[tier]) for (const k in TIER_PAL[tier]) PAL_T[k] = C(TIER_PAL[tier][k]);
+  if (noon) Object.assign(PAL_T, { steel: C(0xBE821E), steelD: C(0x85551A), steelL: C(0xE6AE3C), brass: C(0xF6D88A), black: C(0x24140A), wood: C(0xDCCDB0), woodD: C(0xD2C2A2), woodL: C(0xEDE2CC), bone: C(0xEFE6D2), red: C(0xA8142E) });   // (NOTES 551) the Gunslinger's own revolver: gold all over, engraved, with ivory on the grip
   tagPal(PAL_T);
+  if (noon) { for (const k of ['steel', 'steelL', 'steelD', 'brass']) PAL_T[k].grain = 5; for (const k of ['wood', 'woodD', 'woodL', 'bone']) PAL_T[k].grain = 0; }
   if (tier >= 5) { for (const k of ['steel', 'steelD', 'black']) PAL_T[k].grain = 2; for (const k of ['wood', 'woodD', 'woodL', 'bone']) PAL_T[k].grain = 3; for (const k of ['steelL', 'brass']) PAL_T[k].grain = 4; }   // (NOTES 283) legendary: engraved enamel, inlaid ivory, glinting gold
   if (SK) { for (const k in SK.pal) PAL_T[k] = hex(SK.pal[k]); tagPal(PAL_T); for (const k in ROLE) PAL_T[k].grain = SK.n * 10 + ROLE[k]; }   // (NOTES 432) a skin repaints the lot
   return buildGunWith(vm, W, tier, PAL_T, SK);

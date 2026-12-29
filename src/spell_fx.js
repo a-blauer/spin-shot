@@ -157,4 +157,11 @@ export function ray(el = 'fire') {
   g.userData.set = (a, b, w) => { const d = b.clone().sub(a), L = Math.max(1, d.length()); g.position.copy(a); g.quaternion.setFromUnitVectors(UPV, d.divideScalar(L)); g.scale.set(w, L, w); }; return g;
 }
 export function seething(el = 'fire', r = 24) { const h = mesh(HALO, heartMat(el)), o = mesh(HALO, haloMat(el, 0.6), 5); h.scale.setScalar(r); o.scale.setScalar(r * 2.6); return grp(h, o); }
+// (NOTES 551) all four elements in one ball: four streams of fire, ice, lightning and blood winding round each other, hot where they meet, with threads of light about it
+const starMat = () => once('star4', () => new THREE.ShaderMaterial({ uniforms: U({ uA0: V(EL.fire), uB0: V(EL.ice), uC0: V([0.68, 0.45, 1]), uD0: V(EL.blood) }), vertexShader: NV + 'varying vec3 vN; varying vec3 vW; varying vec3 vP; void main() { vP = position; float n = svn(position * 2.4 + vec3(uT * 4.0, -uT * 3.0, uT * 2.0)); vec4 w = modelMatrix * vec4(position * (0.84 + 0.32 * n), 1.0); vW = w.xyz; vN = mat3(modelMatrix) * position; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: N + RAMP + /* glsl */`uniform vec3 uA0, uB0, uC0, uD0; varying vec3 vN; varying vec3 vW; varying vec3 vP;
+    void main() { float f = max(0.0, dot(normalize(vN), normalize(cameraPosition - vW))), n = svn(vP * 3.1 + vec3(0.0, uT * 3.0, uT * 1.3)), a = fract((atan(vP.y, vP.x) + 2.3 * vP.z + (n - 0.5) * 1.9 + uT * 5.5) / 6.2831853) * 4.0, k = fract(a), i = floor(a);
+      vec3 c0 = i < 0.5 ? uA0 : i < 1.5 ? uB0 : i < 2.5 ? uC0 : uD0, c1 = i < 0.5 ? uB0 : i < 1.5 ? uC0 : i < 2.5 ? uD0 : uA0; float e = smoothstep(0.86, 0.94, k), seam = smoothstep(0.80, 0.90, k) * smoothstep(1.0, 0.92, k);
+      gl_FragColor = vec4(fire(mix(c0, c1, e), 0.26 + 0.42 * f + (n - 0.5) * 0.5 + seam * 0.75), 1.0); }` }));
+export function elementStar(r = 24) { const h = mesh(HALO, starMat()), a = mesh(HALO, threadMat('zap'), 6), b = mesh(HALO, threadMat('blood'), 6), o = mesh(HALO, haloMat('arc', 0.42), 5); h.scale.setScalar(r); a.scale.setScalar(r * 1.5); b.scale.setScalar(r * 1.75); b.rotation.set(1, 2, 0.5); o.scale.setScalar(r * 2.7); return grp(h, a, b, o); }
 SORTS.push(() => [groundFire()]);   // (the rest of the spells: game.js warmSpells, class by class)

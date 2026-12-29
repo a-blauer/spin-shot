@@ -158,7 +158,7 @@ export const SPELLS = [
     sym: S('<circle cx="12" cy="12" r="9.5"/>') + '<circle cx="12" cy="13.5" r="3.4"/><path d="M7.4 8.2a6 6 0 0 1 4-2.6" fill="none" stroke="var(--c,#fff)" stroke-width="2" stroke-linecap="round"/>' },
   { key: 'storm', name: 'Lightning Storm', rar: 2, cls: 'mage', kind: 'active', hex: '#8fc8ff', cd: [25, 25], s1: 'Creates a storm where you aim that strikes enemies with lightning. An enemy hit 3 times is stunned.', s2: '',
     sym: '<path d="M5.5 11a4 4 0 0 1-.3-8 5.4 5.4 0 0 1 10.3 1.3 3.4 3.4 0 0 1 .9 6.7z"/><path d="M8 12.5l-2 4.2h2.2L7 21.5l4-5.6H8.8l1.4-3.4zM15 12.5l-2 4.2h2.2L14 21.5l4-5.6h-2.2l1.4-3.4z"/>' },
-  { key: 'wildmagic', name: 'Wild Magic', rar: 4, cls: 'mage', kind: 'active', hex: '#ff7ad8', cd: [90, 90], s1: 'Ultimate. Fly into the air and fire missiles of every element from both hands.', s2: '',
+  { key: 'wildmagic', name: 'Wild Magic', rar: 4, cls: 'mage', kind: 'active', hex: '#ff7ad8', cd: [90, 90], s1: 'Ultimate. Fly up and fire exploding missiles of every element from both hands. It ends with one huge blast where you aim.', s2: '',
     sym: '<circle cx="5" cy="6" r="2.6"/><circle cx="19" cy="6" r="2.6"/><circle cx="12" cy="3.6" r="2"/>' + S('<path d="M6.5 21c0-4 1.5-7 5.5-7s5.5 3 5.5 7M12 14v-4M7 8.6l3 3M17 8.6l-3 3"/>') },
 ];
 export const SPELL = Object.fromEntries(SPELLS.map((sp, i) => [sp.key, Object.assign(sp, { i })]));

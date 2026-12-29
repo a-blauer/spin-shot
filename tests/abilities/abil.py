@@ -18,17 +18,18 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'])
         pg = await b.new_page(viewport={'width': 320, 'height': 180}); pg.set_default_timeout(600000); pg.on('pageerror', lambda e: print('[pe]', str(e)[:200], flush=True))
         await pg.goto(f'http://127.0.0.1:{s.server_address[1]}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__Meta', timeout=180000)
-        await pg.evaluate("async()=>{__Meta.setLevelPick(1);__beginRun();for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,200));if(__dmh.descent&&__dmh.descent.level&&__dmh.player.pos)break;}}"); await pg.wait_for_timeout(3000)
+        await pg.evaluate("async()=>{__Meta.setLevelPick(%d);__beginRun();for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,200));if(__dmh.descent&&__dmh.descent.level&&__dmh.player.pos)break;}}" % int(os.environ.get('LEVEL','1'))); await pg.wait_for_timeout(3000)
         await pg.evaluate(open(os.path.join(H, 'abil.js')).read()); print(await pg.evaluate('__abInit()'), flush=True)
         up = await pg.evaluate("!!__Meta.raiseUp")
         for c in A:
             if ONLY and c not in ONLY: continue
             for k, o in A[c].items():
+                if os.environ.get('KEYS') and k not in os.environ['KEYS'].split(','): continue
                 row = {}
                 for tag, rank in ([('r0', 0), ('r4', 9)] if up else [('was', 0)]):
                     dm, cd, he = 0, 0, 0
                     for seed in (11, 22, 33):
-                        q = {**o, 'seed': seed}; r = await pg.evaluate('([c,k,r,o])=>__abRun(c,k,"",r,o)', [c, k, rank, q]); d = r['dmg']; cd = r['cd']; he += r.get('heal', 0) / 3
+                        q = {**o, 'seed': seed}; r = await pg.evaluate('([c,k,r,o,f])=>__abRun(c,k,f,r,o)', [c, k, rank, q, os.environ.get('FORM', '')]); d = r['dmg']; cd = r['cd']; he += r.get('heal', 0) / 3
                         if o.get('fire') and o.get('on') != 'reload': z = await pg.evaluate('([c,k,r,o])=>__abRun(c,k,"",r,o)', [c, k, rank, {**q, 'cast': False}]); d -= z['dmg']
                         dm += d / 3
                     row[tag] = [round(dm), cd] + ([round(he, 1)] if o.get('hurt') else [])

@@ -367,8 +367,16 @@ export class Hud {
     g.fillStyle = BLOOD; g.beginPath(); g.arc(W / 2, H / 2, 3 * S, 0, Math.PI * 2); g.fill();
     g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 18 * S; g.beginPath(); g.arc(W / 2, H / 2, r - 9 * S, 0, Math.PI * 2); g.stroke();
   }
+  // (NOTES 551) High Noon: a clock round the crosshair, whose hours light up one by one until it is twelve. k: how far it is; fl: the moment it is
+  drawNoon(cx, cy, S, k, fl) {
+    const g = this.g, R = 62 * S * (1 + 0.10 * fl); g.save(); g.translate(cx, cy); g.lineCap = 'round';
+    for (const [w, c] of [[7 * S, 'rgba(34,18,4,0.55)'], [3.2 * S, `rgba(255,${Math.round(204 + 40 * fl)},${Math.round(84 + 130 * fl)},0.95)`]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.001, k)); g.stroke(); }
+    for (let i = 1; i <= 12; i++) { const a = i / 12 * Math.PI * 2, x = Math.sin(a), y = -Math.cos(a), on = k >= i / 12 - 0.004, q = i % 3 === 0, r0 = R - (q ? 17 : 12) * S, r1 = R - 6 * S; for (const [w, c] of [[(q ? 7.5 : 6) * S, 'rgba(34,18,4,0.55)'], [(q ? 4 : 2.8) * S, on ? '#ffe9a8' : 'rgba(255,214,110,0.32)']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(x * r0, y * r0); g.lineTo(x * r1, y * r1); g.stroke(); } }
+    g.restore();
+  }
   drawCrosshair(game, P, W, H, S) {
     const g = this.g, cx = W / 2, cy = H / 2;
+    if (P.noonK > 0) this.drawNoon(cx, cy, S, P.noonK, P.noonFl || 0);
     if (game.vm.scoped) return;
     const ads = game.vm.aimA;
     const spreadPx = Math.tan(P.spreadDeg() * Math.PI / 180) / Math.tan(P.fov * Math.PI / 360) * (W / 2);

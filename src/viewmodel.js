@@ -8,6 +8,7 @@ import { URot } from './mapkit.js';
 import { buildGun, dressGun, gunFeel } from './guns.js';
 import { gripHandParts, cupHandParts, fistParts, clawParts, overHandParts, leftGripParts, stockGrip, STD_GRIP, handMesh, handKey, ringSpots } from './hands.js';
 import { GunLife } from './gunlife.js';   // (NOTES 539)
+import { GoldGun } from './goldgun.js';
 import { paintHand, gloveBits, gloveOver, gloveMetal } from './gloves.js';
 import { ringGeo, fingerPlan } from './jewels3d.js';
 if (typeof window !== 'undefined') window.__fist = { fistParts, handMesh, handKey };   // tests: look at a hand on its own
@@ -187,7 +188,8 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
         if (uGrain > 1.5 && uGrain < 9.0) {   // (NOTES 283) a legendary gun. 2: black enamel with gold scrollwork and molten veins; 3: pearl ivory
           // with gold inlay lines; 4: polished gold that glints. A bright sheen sweeps the length of the gun every few seconds.
           vec3 q = vL * 0.9; vec3 gold = vec3(1.0, 0.8, 0.36) * (0.62 + 0.75 * b1);
-          if (uGrain > 3.5) { float sp2 = step(0.9965, h31(floor(vL * 1.6) + floor(uLegT * 5.0))); c += vec3(1.0, 0.95, 0.8) * sp2 * 1.4 + vec3(1.0, 0.6, 0.15) * (0.12 + 0.12 * sin(uLegT * 2.6)); }   // glints, and a slow warm pulse
+          if (uGrain > 4.5) { float a5 = sin(q.x * 3.3 + sin(q.y * 2.7 + q.z * 2.2) * 2.1), b5 = sin(q.z * 4.1 + sin(q.x * 1.7) * 1.8); c *= 1.0 - 0.20 * smoothstep(0.30, 0.04, abs(a5)) - 0.10 * smoothstep(0.24, 0.04, abs(b5)); c += vec3(1.0, 0.95, 0.8) * step(0.9975, h31(floor(vL * 1.6) + floor(uLegT * 5.0))) * 1.1; }   // (NOTES 551) 5: the Gunslinger's own revolver: gold with scrollwork cut into it
+          else if (uGrain > 3.5) { float sp2 = step(0.9965, h31(floor(vL * 1.6) + floor(uLegT * 5.0))); c += vec3(1.0, 0.95, 0.8) * sp2 * 1.4 + vec3(1.0, 0.6, 0.15) * (0.12 + 0.12 * sin(uLegT * 2.6)); }   // glints, and a slow warm pulse
           else if (uGrain > 2.5) { vec3 r = q * 1.4; float st = max(smoothstep(0.975, 0.995, abs(sin(r.x * 0.5 + r.y * 0.5))), smoothstep(0.975, 0.995, abs(sin(r.x * 0.5 - r.y * 0.5 + r.z * 0.3)))); c = mix(c, gold, st * 0.9);   // a fine gold lattice inlaid in the ivory
             float fr = pow(1.0 - max(dot(n, v), 0.0), 2.2); c += vec3(0.22, 0.16, 0.34) * fr * 0.9 + vec3(0.1, 0.2, 0.22) * fr * fr; }
           else { float a = sin(q.x * 0.9 + sin(q.y * 0.7 + q.z * 0.5) * 2.6), vine = smoothstep(0.1, 0.0, abs(a));
@@ -195,7 +197,7 @@ function gunMaterial(color, glow, metal, grain = 0, disp = null) {   // disp: a 
             c = mix(c, gold, max(vine, curl) * 0.95);
             float vein = smoothstep(0.06, 0.0, abs(sin(q.z * 1.3 + sin(q.x * 0.45 + uLegT * 0.5) * 2.0))) * (0.45 + 0.55 * sin(uLegT * 2.4 + q.x * 0.35));
             c += vec3(1.0, 0.42, 0.08) * max(0.0, vein) * 1.7; }
-          float sw = smoothstep(0.86, 1.0, sin(vL.x * 0.05 - uLegT * 1.6)); c += vec3(1.0, 0.93, 0.72) * sw * 0.45;
+          float sw = smoothstep(0.86, 1.0, sin(vL.x * 0.05 - uLegT * 1.6)); c += vec3(1.0, 0.93, 0.72) * sw * (uGrain > 4.5 ? 0.09 : 0.45);
         }
         float sp = pow(max(dot(n, normalize(L + v)), 0.0), mix(14.0, 48.0, metal));
         c += mix(base, vec3(1.0, 0.97, 0.9), 0.65) * smoothstep(0.52, 0.6, sp) * metal * 0.5 * occ;
@@ -908,7 +910,7 @@ export class ViewModel {
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); this.marm1.position.copy(from).addScaledVector(d, len * 0.5); this.marm1.quaternion.copy(q); this.marm1.scale.set(1, Math.max(1, len), 1);
       this.mcuff1.position.copy(to).addScaledVector(d, -0.7); this.mcuff1.quaternion.copy(q); }
     const F = this.mhand2, A = this.marm2, C = this.mcuff2; if (!A) return;
-    const both = !!this.wield && this.mg.visible, on = both && !this.castUp; A.visible = C.visible = F.visible = on;   // (NOTES 517) the left hand is off it while it throws or casts
+    const both = !!this.wield && this.mg.visible, on = both && !this.castUp && !this.goldUp; A.visible = C.visible = F.visible = on;   // (NOTES 517) the left hand is off it while it throws or casts
     if (this.mshaft) this.mshaft.position.y = -0.75 - (both ? this.mTwoDrop || 0 : 0);   // a quick one-handed swing holds it by the end, as before
     if (!on) return;
     this.mg.updateMatrixWorld(true);
@@ -998,35 +1000,38 @@ export class ViewModel {
   }
   // ---- Dual Wield (NOTES 157): the other gun comes up in the left hand, held the way the right holds its own, and kicks
   // on its own shots. The left hand leaves the main gun's fore grip to hold it.
-  // (NOTES 338) gold and secs: the Gunslinger's golden revolver, drawn in the left hand for a few seconds and put away again
-  dualOn(def, tier = 0, gold = false, secs = 0) {
-    if (this.offG && this.dualDef === def && !!this.dualGold === !!gold && !this.offOut) { if (secs > 0) this.offAuto = Math.max(this.offAuto || 0, secs); return; }
-    this.dualOff(true); this.dualGold = !!gold; this.offAuto = secs > 0 ? secs : 0;
-    let m; try { m = this.offM = ViewModel.displayModel(this.game, def, tier, null, gold, false, undefined, true); } catch (e) { return; }
+  dualOn(def, tier = 0) {
+    if (this.offG && this.dualDef === def && !this.offOut) return; this.dualOff(true); const B = this.offBuild(def, tier); if (!B) return;
+    this.offM = B.m; this.offArm = B.arm; this.offW = B.W; this.dualFeel = B.feel; this.offTip = B.tip; this.offFl = B.fl; this.offFS = B.FS; this.root.add(B.g); this.offG = B.g; this.dualDef = def; this.offT = 0; this.offOut = 0; this.offFlash = 0;
+  }
+  // a gun for the left hand: the model, a fist round its grip, the arm down out of the picture, where its muzzle is and a flash of its own. gold: the finish (goldgun.js)
+  offBuild(def, tier = 0, gold = false) {
+    let m; try { m = ViewModel.displayModel(this.game, def, tier, null, gold, false, undefined, true); } catch (e) { return null; }
     const g = new THREE.Group(), sk = Meta.skin(); g.add(m);
-    // a fist round the grip (hands.js), the cuff and the sleeve going down out of view
-    const ax = [-Math.sin(d2r(14)), 0, -Math.cos(d2r(14))], F = fistParts([-3.3, 0, -0.6], ax, 2.6, [1, 0, 0]);
-    // (NOTES 195) the same hand and the same arm as everywhere else: one skinned hand, the gnome's own sleeve, cuff and
-    // wrist band, the forearm carrying on from the hand toward an elbow down and to the left
-    const E0 = [-40, -10, -40], dE = [E0[0] - F.wrist[0], E0[1] - F.wrist[1], E0[2] - F.wrist[2]], lE = Math.hypot(dE[0], dE[1], dE[2]) || 1;
-    const ad = [F.arm[0] * 0.6 + dE[0] / lE * 0.4, F.arm[1] * 0.6 + dE[1] / lE * 0.4, F.arm[2] * 0.6 + dE[2] / lE * 0.4], la = Math.hypot(ad[0], ad[1], ad[2]) || 1, an = [ad[0] / la, ad[1] / la, ad[2] / la];
-    for (const q of handWear(handMesh(F.parts, 'offfist' + handKey(F.parts), { arm: { w: F.wrist, dir: an, reach: 0.5 } }))) g.add(new THREE.Mesh(q.geo, q.mat));
+    // (NOTES 551) a left hand round this gun's own grip, its finger on the trigger and its thumb along the side you see, as the right hand holds the other one. (It was a fist made for a bar, and the wrong way round: a right hand on the left.)
+    // (NOTES 195) one skinned hand, the gnome's own sleeve, cuff and wrist band, the forearm carrying on from the wrist to an elbow down and to the left
+    const H = m.userData.hold || {}, F = leftGripParts(H.gs || STD_GRIP, { x: 0, y: 0, z: 0 }, H.ts || null), dE = [-46 - F.wrist[0], -13.2 - F.wrist[1], -50 - F.wrist[2]], lE = Math.hypot(dE[0], dE[1], dE[2]) || 1, an = [dE[0] / lE, dE[1] / lE, dE[2] / lE];
+    for (const q of handWear(handMesh(F.parts, 'offgrip' + handKey(F.parts), { arm: { w: F.wrist, dir: an } }))) g.add(new THREE.Mesh(q.geo, q.mat)); handRings(g, F.parts, 1);
     const Wv = { X: F.wrist[0], Y: F.wrist[1], Z: F.wrist[2] }, Ev = { X: F.wrist[0] + an[0] * 60, Y: F.wrist[1] + an[1] * 60, Z: F.wrist[2] + an[2] * 60 };
-    const ga = this.offArm = new THREE.Group(); g.add(ga); this.offW = P3(Wv); this.dualFeel = gunFeel(this.game.data.weapons[def]);   // (NOTES 539) the forearm on a joint of its own at the wrist
+    const ga = new THREE.Group(), feel = gunFeel(this.game.data.weapons[def]); g.add(ga);   // (NOTES 539) the forearm on a joint of its own at the wrist
     if (!this.gnomeForearm(ga, -1, { X: Wv.X + an[0] * 0.2, Y: Wv.Y + an[1] * 0.2, Z: Wv.Z + an[2] * 0.2 }, Ev, 1)) {
       const W0 = P3(Wv), E = P3(Ev), d = E.clone().sub(W0), L = d.length();
       const sl = new THREE.Mesh(TAPER, vmMat(hex(sk.sleeve), 0)); sl.position.copy(W0).add(E).multiplyScalar(0.5); sl.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize()); sl.scale.set(9, L, 9); ga.add(sl);
     }
     // where its muzzle is: the front of the model
-    const bb = new THREE.Box3().setFromObject(m); this.offTip = new THREE.Object3D(); this.offTip.position.set(0, (bb.max.y + bb.min.y) / 2 + 2, bb.min.z); if (m.userData.hold && m.userData.hold.muzzle) this.offTip.position.copy(m.userData.hold.muzzle); g.add(this.offTip);
+    const bb = new THREE.Box3().setFromObject(m), tip = new THREE.Object3D(); tip.position.set(0, (bb.max.y + bb.min.y) / 2 + 2, bb.min.z); if (m.userData.hold && m.userData.hold.muzzle) tip.position.copy(m.userData.hold.muzzle); g.add(tip);
     // (NOTES 539) and a flash of its own at the end of the barrel
-    this.offFl = null; if (this.dualFeel.flash > 0) { const c = this.game.data.weapons[def].cls, t = c === 'Energy' || c === 'Wonder' ? hex(this.game.data.weapons[def].color).clone().lerp(new THREE.Color(1, 1, 1), 0.35) : new THREE.Color(1, 1, 1), F = this.offFl = [flashMesh('FX_Star', false), flashMesh('FX_Flame', false), flashMesh('FX_Glow', true)]; F[0].material = flashMat('star'); F[1].material = flashMat('flame'); for (const q of [F[0], F[1]]) q.material.uniforms.tint.value.set(t.r, t.g, t.b, 1); F[2].material.uniforms.tint.value.set(1, 0.7, 0.35, 0.6);
-      this.offFS = ['Shotgun', 'Sniper', 'Launcher'].includes(c) ? 21 : c === 'Pistol' ? 14 : 17; F[1].quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0))); F[1].position.set(0, 0, -this.offFS * 0.3); for (const q of F) { q.visible = false; this.offTip.add(q); } }
-    this.root.add(g); this.offG = g; this.dualDef = def; this.offT = 0; this.offOut = 0; this.offFlash = 0;
+    let fl = null, FS = 0; if (feel.flash > 0) { const c = this.game.data.weapons[def].cls, t = c === 'Energy' || c === 'Wonder' ? hex(this.game.data.weapons[def].color).clone().lerp(new THREE.Color(1, 1, 1), 0.35) : new THREE.Color(1, 1, 1), F = fl = [flashMesh('FX_Star', false), flashMesh('FX_Flame', false), flashMesh('FX_Glow', true)]; F[0].material = flashMat('star'); F[1].material = flashMat('flame'); for (const q of [F[0], F[1]]) q.material.uniforms.tint.value.set(t.r, t.g, t.b, 1); F[2].material.uniforms.tint.value.set(1, 0.7, 0.35, 0.6);
+      FS = ['Shotgun', 'Sniper', 'Launcher'].includes(c) ? 21 : c === 'Pistol' ? 14 : 17; F[1].quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0))); F[1].position.set(0, 0, -FS * 0.3); for (const q of F) { q.visible = false; tip.add(q); } }
+    return { g, m, arm: ga, W: P3(Wv), an: P3({ X: an[0], Y: an[1], Z: an[2] }), feel, tip, fl, FS };
   }
+  // (NOTES 551) the golden revolver: made with the arms (castFresh), kept, and drawn when it is asked for
+  goldMake() { if (this.gold && this.gold.arms === this.cArms) return this.gold; if (this.gold) this.gold.g.removeFromParent(); this.gold = null; const d = this.game.data.weapons.findIndex((w) => w.name === 'Saloon Six'), B = d < 0 ? null : this.offBuild(d, 0, 'noon'); if (!B) return null; this.root.add(B.g); this.gold = new GoldGun(this, B, (p, y, r) => quatVM(R(p, y, r))); this.gold.arms = this.cArms; return this.gold; }
+  goldDraw(how, at, n, gap) { this.castFresh(); const G = this.goldMake(); if (G) G.draw(how, at, n, gap); return G; }
+  get goldUp() { return !!this.gold && this.gold.up; }
   dualOff(now = false) { if (!this.offG) return; if (now) { this.offG.removeFromParent(); this.offG = null; this.dualDef = -1; return; } this.offOut = 1e-3; }
   offKick(k = 1) {
-    this.life.shot2(Math.min(3, Math.max(0.3, k)), this.dualFeel || this.feel, this.aimA); this.offFlash = 0.05; if (!this.offFl) return;
+    if (this.goldUp) return; this.life.shot2(Math.min(3, Math.max(0.3, k)), this.dualFeel || this.feel, this.aimA); this.offFlash = 0.05; if (!this.offFl) return;
     const [star, flame, glow] = this.offFl, S = this.offFS, f = this.dualFeel.flash, J = (0.8 + Math.random() * 0.5) * f; star.rotation.z = Math.random() * Math.PI * 2; star.material.uniforms.uT.value = flame.material.uniforms.uT.value = Math.random() * 60;
     star.scale.set(S * J * 1.05, S * J * 1.05, 1); flame.scale.set(S * 0.8 * J, S * 0.34 * J * (0.8 + Math.random() * 0.4), 1); glow.scale.set(S * 2.6 * f, S * 2.6 * f, 1);
   }
@@ -1034,11 +1039,10 @@ export class ViewModel {
   tickDual(dt) {
     const g = this.offG; if (!g) return;
     this.offT += dt; if (this.offOut) this.offOut += dt;
-    if (this.offAuto > 0) { this.offAuto -= dt; if (this.offAuto <= 0) { this.offAuto = 0; this.dualOff(); } }   // (NOTES 338) the golden revolver goes back in its holster
     const up = Math.min(1, this.offT / 0.25) * (this.offOut ? Math.max(0, 1 - this.offOut / 0.25) : 1), s = up * up * (3 - 2 * up);
     if (this.offOut && this.offOut > 0.25) { g.removeFromParent(); this.offG = null; this.dualDef = -1; return; }
-    const o = this.life.outL, r = this.life.outR, p = this.gun.position.clone().sub(P3({ X: r[0], Y: r[1], Z: r[2] })), busy = (this.castUp && this.cT < this.cDur - 0.13) || (this.jabUp && this.mT < this.mDur * 0.8); this.offLow = busy ? Math.min(1, (this.offLow || 0) + dt * 19) : Math.max(0, (this.offLow || 0) - dt * 6.5); const lo = this.offLow * this.offLow * (3 - 2 * this.offLow);   /* (NOTES 517) */
-    g.position.set(-p.x - 4 - 5 * lo + o[1], p.y - 22 * (1 - s) - 30 * lo + 0.5 + o[2], p.z - o[0]); g.scale.setScalar(this.dualGold ? 0.8 : 0.92);   /* (NOTES 338) the big golden revolver a little smaller */
+    const o = this.life.outL, r = this.life.outR, p = this.gun.position.clone().sub(P3({ X: r[0], Y: r[1], Z: r[2] })), busy = this.goldUp || this.leftBusy; this.offLow = busy ? Math.min(1, (this.offLow || 0) + dt * (this.goldUp ? 11 : 19)) : Math.max(0, (this.offLow || 0) - dt * 6.5); const lo = this.offLow * this.offLow * (3 - 2 * this.offLow);   /* (NOTES 517) */
+    g.position.set(-p.x - 4 - 5 * lo + o[1], p.y - 22 * (1 - s) - 30 * lo + 0.5 + o[2], p.z - o[0]); g.scale.setScalar(0.92);
     { const q = this.gun.quaternion.clone(); if (this.kickQ) q.multiply(this.kickQ); const l = quatVM(R(o[3], o[4], o[5])); g.quaternion.set(q.x, -q.y, -q.z, q.w).multiply(l);   // the main gun's hold, mirrored to the left; but its kick, its breath and its lean are its own (NOTES 539)
       if (this.offArm) { this.offArm.quaternion.copy(l).invert(); this.offArm.position.copy(this.offW).sub(this.offW.clone().applyQuaternion(this.offArm.quaternion)); } }   // the wrist gives, the forearm stays
     if (this.offFl) for (const q of this.offFl) q.visible = this.offFlash > 0; this.offFlash = Math.max(0, (this.offFlash || 0) - dt); g.visible = s > 0.02 && lo < 0.97 && !this.hidden;
@@ -1046,6 +1050,7 @@ export class ViewModel {
   // ---- (NOTES 517) You have one left arm, and there is always something for it: the gun's fore grip, the second gun, the haft of a blade, one half of Wild Magic. When it is
   // wanted for a throw or a spell, or for a quick blow, it leaves what it is doing, does that, and goes back; what was in it goes down out of sight meanwhile. The last thing
   // asked of it is the one it does. (It was a third arm that came out.)
+  get leftBusy() { return (this.castUp && this.cT < this.cDur - 0.13) || (this.jabUp && this.mT < this.mDur * 0.8); }
   get castUp() { return !!this.cM && this.cT < this.cDur && !this.hidden && !this.scoped && this.cK !== 'unload' && this.cK !== 'bstorm'; }   // it casts or throws
   get jabUp() { return !this.wield && this.mT !== undefined && this.mT < this.mDur && !this.hidden && !this.scoped; }                       // it strikes, with a gun in the other hand
   // ---- spell casts in first person (NOTES 139, made again in NOTES 425): the off arm comes up for the class's Q or F and
@@ -1085,16 +1090,21 @@ export class ViewModel {
   wildOn(hx) { this.castFresh(); this.wild = { t: 0, push: [0, 0], n: [0, 0], sent: [0, 0], col: [new THREE.Color(hx || 0xff7ad8), new THREE.Color(hx || 0xff7ad8)], S: [gst(26), gst(26)] }; this.cK = this.cM = null; }
   wildPush(s, rgb) { if (!this.wild) return; const i = s > 0 ? 1 : 0; this.wild.push[i] = 0.15; this.wild.n[i]++; this.wild.col[i].setRGB(rgb[0], rgb[1], rgb[2]); }
   wildHold(rgb) { const W = this.wild; if (!W) return; W.hold = 1; for (const c of W.col) c.setRGB(rgb[0], rgb[1], rgb[2]); }   // (NOTES 499) Prism Beams: both hands held out wide, so that the rays between them can be seen
+  // (NOTES 551) both hands come together round something that grows between them, for T seconds, and thrust it away
+  wildBig(rgb, T) { const W = this.wild; if (!W) return; W.big = { t: 0, T }; W.hold = 0; for (const c of W.col) c.setRGB(rgb[0], rgb[1], rgb[2]); }
   wildEnd() { if (this.wild) this.wild.out = 0; }
   tickWild(dt) {
     const W = this.wild; if (!W) return false; const sm = sstep, A = this.cArms;
     W.t += dt; if (W.out !== undefined) W.out += dt;
     const up = sm(0, 0.25, W.t) * (W.out !== undefined ? 1 - sm(0, 0.3, W.out) : 1);
     if ((W.out !== undefined && W.out > 0.3) || this.hidden) { this.wild = null; for (const a of A) a.root.visible = false; for (const X of this.cfx) { X.hide(); X.pts.visible = X.rune.visible = false; } this.cDip = 0; this.wildDown = 0; CASTC.value.setRGB(0, 0, 0); return false; }
+    let gk = 0, tk = 0; if (W.big) { const B = W.big; B.t += dt; gk = sm(0, 0.12, B.t) * (1 - sm(B.T + 0.16, B.T + 0.36, B.t)); tk = sm(B.T - 0.02, B.T + 0.06, B.t); if (B.t > B.T + 0.36) W.big = null; }
     this.wildDown = up; this.cDip = 0; const cast = this.castUp, jab = this.jabUp; W.rise = jab ? 0 : Math.min(1, (W.rise ?? 1) + dt * 5); if (cast) W.re = true;
+    const lerpN = (a, b, t) => a + (b - a) * t;
     for (let i = 0; i < 2; i++) { const a = A[i], S = W.S[i]; W.push[i] = Math.max(0, W.push[i] - dt);   // each hand: gathered in a claw by the shoulder, thrown out open, drawn back
       const mine = i === 0 && (cast || jab), th = glide(S, 0, W.push[i] > 0 ? 1 : 0, W.push[i] > 0 ? 46 : 20, W.push[i] > 0 ? 0.8 : 0.9, dt), alt = W.n[i] % 2 ? 1 : -1, sway = Math.sin(W.t * 4.6 + i * 2.4), low = 1 - up * (i ? 1 : sm(0, 1, W.rise)), e = Math.max(0, Math.min(1.15, th));
-      const l = (u, v) => u + (v - u) * e, P = W.hold ? new THREE.Vector3(-9.6 + sway * 0.18 + (Math.random() - 0.5) * 0.12, -5.8 + 0.3 * Math.cos(W.t * 3.8 + i) - 13 * low, -20.5) : new THREE.Vector3(l(-6.6, -4.4) + sway * 0.25, l(-4.6, -1.2 + 0.7 * alt) + 0.35 * Math.cos(W.t * 3.8 + i) - 13 * low, l(-15.5, -22.5)), f = W.hold ? new THREE.Vector3(-0.42, 0.9, 0.05) : new THREE.Vector3(l(0.32, 0.14), l(0.72, 0.98), l(-0.6, 0.1)), n = W.hold ? new THREE.Vector3(0.42, 0.12, -0.9) : new THREE.Vector3(l(0.5, 0.06), l(0.25, 0.08), l(0.55, -1)), sh = SHAPE.claw.map((v, k) => glide(S, 1 + k, v + (SHAPE.open[k] - v) * (W.hold ? 0.62 : Math.min(1, e * 1.2)), 44, 0.75, dt));
+      const l = (u, v) => u + (v - u) * e, P = W.hold ? new THREE.Vector3(-9.6 + sway * 0.18 + (Math.random() - 0.5) * 0.12, -5.8 + 0.3 * Math.cos(W.t * 3.8 + i) - 13 * low, -20.5) : new THREE.Vector3(l(-10.8, -8.0) + sway * 0.25, l(-6.6, -3.0 + 0.7 * alt) + 0.35 * Math.cos(W.t * 3.8 + i) - 13 * low, l(-16.5, -23.5)), f = W.hold ? new THREE.Vector3(-0.42, 0.9, 0.05) : new THREE.Vector3(l(0.32, 0.14), l(0.72, 0.98), l(-0.6, 0.1)), n = W.hold ? new THREE.Vector3(0.42, 0.12, -0.9) : new THREE.Vector3(l(0.5, 0.06), l(0.25, 0.08), l(0.55, -1)), sh = SHAPE.claw.map((v, k) => glide(S, 1 + k, v + (SHAPE.open[k] - v) * (W.hold ? 0.62 : Math.min(1, e * 1.2)), 44, 0.75, dt));
+      if (gk > 0) { const q = W.big ? Math.min(1, W.big.t / W.big.T) : 1, j = 0.16 * q * (1 - tk); P.lerp(new THREE.Vector3(lerpN(-7.2 - 1.2 * q, -5.0, tk) + (Math.random() - 0.5) * j, lerpN(-7.4, -3.6, tk) + (Math.random() - 0.5) * j - 13 * low, lerpN(-19.5, -26, tk)), gk); f.lerp(new THREE.Vector3(lerpN(0.34, 0.10, tk), lerpN(0.84, 0.97, tk), lerpN(-0.36, 0.14, tk)), gk); n.lerp(new THREE.Vector3(lerpN(0.9, 0.08, tk), lerpN(0.16, 0.10, tk), lerpN(-0.36, -1, tk)), gk); }
       if (!i) this.wildRow = [0, P.x, P.y, P.z, f.x, f.y, f.z, n.x, n.y, n.z, ...sh, 0, 0, 0, 0];   /* where it is, for a cast to begin from and to end in */
       if (mine) { if (jab && !cast) { a.root.visible = false; const X = this.cfx[0]; X.tick(dt, null, 0, 0, false); X.hide(); } continue; }
       a.root.visible = up > 0.01; a.set(P, f, n, sh, castElbow(P)); const root = i ? this.cMirror : this.scene; root.updateMatrixWorld(true); const at = a.palm.getWorldPosition(new THREE.Vector3()), N = n.normalize().clone(); if (i) N.x *= -1; at.addScaledVector(N, 1.1);
@@ -1143,7 +1153,7 @@ export class ViewModel {
   castHold() {
     if (this.wild) return this.wildRow ? this.wildRow.slice() : null;
     if (this.wield && this.mhand2 && this.mg && this.mg.visible) { const p = this.mhand2.getWorldPosition(new THREE.Vector3()); if (Math.abs(p.x) < 30 && p.y > -30) return [0, p.x, p.y, p.z, 0.72, 0.42, -0.55, 0.42, 0.88, 0.2, ...SHAPE.grip, 0, 0, 0, 0]; return null; }
-    if (!this.support || !this.supHand || (this.feel && this.feel.twin) || this.offG || this.game.player.reloading || (this.supCarry && this.supCarry.visible) || (this.cM && this.cM.gun)) return null;
+    if (!this.support || !this.supHand || (this.feel && this.feel.twin) || this.offG || this.goldUp || this.game.player.reloading || (this.supCarry && this.supCarry.visible) || (this.cM && this.cM.gun)) return null;
     const p = this.support.getWorldPosition(new THREE.Vector3()); if (Math.abs(p.x) > 30 || p.y < -30) return null; const r = [0, p.x - 0.5, p.y - 1.25, p.z + 0.3, 0.72, 0.42, -0.55, 0.42, 0.88, 0.2, ...SHAPE.grip, 0, 0, 0, 0]; return r;
   }
   // a hand that goes along the gun: its path is given from the gun's own middle line, from behind the sights to the muzzle
@@ -1152,20 +1162,7 @@ export class ViewModel {
     const a = this.gun.getWorldPosition(new THREE.Vector3()), Q = this.gun.getWorldQuaternion(new THREE.Quaternion()), m = this.muzzle ? this.muzzle.getWorldPosition(new THREE.Vector3()) : a.clone().add(new THREE.Vector3(-1, 1, -8)), u = this.cK === 'imbue' ? sstep(0.15, 0.6, t) : 0.3, L = Math.min(11, a.distanceTo(m));
     const up = m.clone().sub(a).applyQuaternion(Q.clone().invert()).y; P.add(new THREE.Vector3(-1.75, up, -L * (0.1 + 0.82 * u))).applyQuaternion(Q).add(a); f.applyQuaternion(Q); n.applyQuaternion(Q);
   }
-  // (NOTES 220) A spell's own gun: for a few seconds the hand holds this gun, in its gold finish, instead of the one you
-  // carry (the Gunslinger's Fan the Hammer and High Noon draw a golden revolver). It comes up with the usual draw, and
-  // when the time is out whatever you are really holding comes back the same way.
-  spellGun(name, secs) {
-    const d = this.game.data.weapons.findIndex((w) => w.name === name); if (d < 0) return;
-    const fresh = !(this.spellGunT > 0); this.spellGunT = Math.max(this.spellGunT || 0, secs);
-    if (fresh || this.weaponDef !== d) { this.goldGun = true; this.weaponDef = d; this.weaponTier = 0; this.pendingDef = undefined; this.build(); this.switchDur = 0.16; this.switchT = 0.08; this.swapped = true; }
-  }
-  tickSpellGun(dt) {
-    if (!(this.spellGunT > 0)) return; this.spellGunT -= dt; if (this.spellGunT > 0) return;
-    this.goldGun = false; const P = this.game.player, S = P && P.slot; if (S && S.def >= 0) this.setWeapon(S.def, Math.min(3, S.tier || 0), true);
-  }
   setWeapon(def, tier, animate) {
-    if (this.spellGunT > 0 && this.goldGun) { this.spellGunT = 0; this.goldGun = false; }   // a real swap ends it
     if (!this.game.data.weapons[def]) return;   // an empty slot has no model to show
     if (animate && this.parts.length) {
       this.switchDur = 0.3 + 0.1 * gunFeel(this.game.data.weapons[def]).weight;
@@ -1226,7 +1223,7 @@ export class ViewModel {
     const ts = (this.handFit && this.handFit.trig) || near(this.trigSpecs, (q) => Math.hypot(q.x - (gs.x + 6.2), q.z - (gs.z - 1.8))) || { x: gs.x + 6.2, z: gs.z - 1.8 };
     {   // where a third-person gnome takes hold of this gun (NOTES 171): the middle of the grip, and the support
       const rk = ((gs.rake || 14) * Math.PI) / 180, dn = (gs.len || 11.4) * 0.38;
-      this.holdSpec = { grip: P3(V(gs.x - Math.sin(rk) * dn, 0, gs.z - Math.cos(rk) * dn)), support: this.supportRest.clone() };
+      this.holdSpec = { grip: P3(V(gs.x - Math.sin(rk) * dn, 0, gs.z - Math.cos(rk) * dn)), support: this.supportRest.clone(), gs, ts: this.handFit && this.handFit.trigger === false ? null : ts };
     }
     const g = this.hand = this.scene_(V(0, 0, 0)), O = new THREE.Vector3();
     const RH = gripHandParts({ grip: gs, trig: ts, trigger: !(this.handFit && this.handFit.trigger === false) });
@@ -1402,7 +1399,7 @@ export class ViewModel {
       }
       this.autoCant = blocked ? [-50, 10, -14 - Math.max(0, ((spec.Muzzle && spec.Muzzle.Z) || 7.4) - 7.4)] : null; }
     if (!this.noMerge) { this.fillOcc(); this.mergeStatic(); }
-    if (this.scene) { const was = this.cArms; try { this.castFresh(); } catch (e) { console.error(e); } if (this.cArms !== was) this.castCold = true; }   // (NOTES 425) the casting arm is made with the gun, not at the first cast
+    if (this.scene) { const was = this.cArms; try { this.castFresh(); } catch (e) { console.error(e); } if (this.cArms !== was) this.castCold = true; const P = this.game.player; if (P && P.cls && P.cls.id === 'gunslinger') this.goldMake(); }   // (NOTES 425) the casting arm is made with the gun, not at the first cast
     this.lumpsDirty = (this.infLv || 0) >= 3;   // Infection's growths are fitted to the finished gun once it is up (update)
   }
   // What the off hand closes on: the gun's own extent across and up around the point S (gun coordinates), taken from
@@ -1487,17 +1484,18 @@ export class ViewModel {
   // Static copy of a weapon model (no hands, no flash) lit like the world: for wall-buy plaques.
   static skinClock(dt) { INF.uLegT.value += Math.max(0, Math.min(dt, 0.05)); }   // (NOTES 432) a skin's lights run on in the menus
   static displayModel(game, def, tier = 0, cores = null, gold = false, fine = false, finish, one = false) {   // finish: someone else's skin on it ('' for none); left out, your own
-    const vm = new ViewModel(game); vm.coresOverride = cores || []; vm.goldGun = !!gold; if (finish !== undefined) vm.finish = finish;   // (NOTES 338) the golden finish, for the Gunslinger's left-hand revolver
+    const vm = new ViewModel(game); vm.coresOverride = cores || []; vm.goldGun = typeof gold === 'string' ? gold : !!gold; if (finish !== undefined) vm.finish = finish;   // (NOTES 338) the golden finish, for the Gunslinger's left-hand revolver
     vm.weaponDef = def; vm.weaponTier = tier; vm.noMerge = true; vm.noHands = true;
     vm.build(); if (one && vm.A.twin) vm.A.twin.removeFromParent();   // (one: of a pair only the first, for the left hand of Dual Wield)
     vm.parts.forEach((o, i) => { o.userData.extra = i >= vm.gunPartCount; });
     if (vm.A.husk) vm.A.husk.visible = false; if (['revolver', 'sixer', 'ram'].includes(vm.feel.reload) && vm.A.mag) vm.A.mag.visible = false;   // no speedloader on a display piece
+    for (const k in vm.A) if (vm.A[k] && vm.A[k].isObject3D) vm.A[k].name = 'A_' + k;   /* (so that they can be found on the copy) */
     const g = vm.gun.clone(true);
     const drop = [];
     g.traverse((o) => { if (o !== g && o.userData.extra) drop.push(o); });
     for (const o of drop) o.removeFromParent();
     const pat = !gold && vm.finishId && vm.finishId !== 'gold';   // (NOTES 432)
-    if (fine || pat) { const F = fineDisplay(g, def + '|' + tier + '|' + (cores || []).join() + '|' + gold + (one ? '|1' : ''), !fine); if (vm.holdSpec) F.userData.hold = { grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone(), pistol: (game.data.weapons[def] || {}).cls === 'Pistol', twin: !!vm.feel.twin, muzzle: vm.muzzle ? vm.muzzle.userData.rest.clone() : null }; return F; }
+    if (fine || pat) { const F = fineDisplay(g, def + '|' + tier + '|' + (cores || []).join() + '|' + gold + (one ? '|1' : ''), !fine); if (vm.holdSpec) F.userData.hold = { gs: vm.holdSpec.gs, ts: vm.holdSpec.ts, grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone(), pistol: (game.data.weapons[def] || {}).cls === 'Pistol', twin: !!vm.feel.twin, muzzle: vm.muzzle ? vm.muzzle.userData.rest.clone() : null }; return F; }
     if (!one) g.traverse((o) => {   // (in the left hand it is lit as the one in the right is: as a thing in the world it was dull and purple beside it)
       if (!o.isMesh) return;
       const src = o.material;
@@ -1506,12 +1504,12 @@ export class ViewModel {
       o.material = worldMats.get(key);
     });
     g.position.set(0, 0, 0); g.quaternion.identity();
-    if (vm.holdSpec) g.userData.hold = { grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone(), pistol: (game.data.weapons[def] || {}).cls === 'Pistol', twin: !!vm.feel.twin, muzzle: vm.muzzle ? vm.muzzle.userData.rest.clone() : null };   // the hands' places, in the model's own space
+    if (vm.holdSpec) g.userData.hold = { gs: vm.holdSpec.gs, ts: vm.holdSpec.ts, grip: vm.holdSpec.grip.clone(), support: vm.holdSpec.support.clone(), pistol: (game.data.weapons[def] || {}).cls === 'Pistol', twin: !!vm.feel.twin, muzzle: vm.muzzle ? vm.muzzle.userData.rest.clone() : null };   // the hands' places, in the model's own space
     return g;
   }
 
   // ---------------------------------------------------------------- events
-  twinLeft(n) { return !!this.feel.twin && !this.offG && n % 2 === 0; }   // (with another gun in the left hand the pair is one)
+  twinLeft(n) { return !!this.feel.twin && !this.offG && !this.goldUp && n % 2 === 0; }   // (with another gun in the left hand the pair is one)
   // The whip's thong. At rest it is the coil on the model. On a lash the coil is hidden and one tapering tube takes its
   // place: it starts in the coil's exact shape, unrolls from the handle outward with a wave running down it, snaps
   // straight at the crack, then falls and rolls back into the coil.
@@ -1794,7 +1792,6 @@ export class ViewModel {
   // ---------------------------------------------------------------- per frame
   update(dt, In) {
     INF.uLegT.value += Math.max(0, Math.min(dt, 0.05));   // (NOTES 283)
-    this.tickSpellGun(dt);
     if (dt <= 0) return;
     dt = Math.min(dt, 0.05);
     this.time += dt;
@@ -2426,7 +2423,7 @@ export class ViewModel {
     // every corner in a path is rounded. When a reload ends or is broken off nothing snaps: what is left over fades out.
     this.followParts(dt, In, supPos, magOff, handOff);
     // (NOTES 539) the life in it: shots, breath, a lean into a step, a shift of the grip (gunlife.js)
-    const LF = this.life.tick(dt, f, { dual: this.offG && !f.twin ? this.dualFeel || f : null, vx: In.localVel.x, vz: -In.localVel.z, ground: In.grounded, aim: this.aimA, hose: (this.streamT = Math.max(0, (this.streamT || 0) - dt)) > 0, free: !In.reloading && this.switchT <= 0 && this.drawT > 0.9 && !this.castUp && !this.offG && (this.sprintA || 0) < 0.02 }), lr = LF.outR;
+    const LF = this.life.tick(dt, f, { dual: this.offG && !f.twin ? this.dualFeel || f : null, vx: In.localVel.x, vz: -In.localVel.z, ground: In.grounded, aim: this.aimA, hose: (this.streamT = Math.max(0, (this.streamT || 0) - dt)) > 0, free: !In.reloading && this.switchT <= 0 && this.drawT > 0.9 && !this.castUp && !this.offG && !this.goldUp && (this.sprintA || 0) < 0.02 }), lr = LF.outR;
     if (f.thrown) { const T = this.th || (this.th = [{ t: 9, c: 9 }, { t: 9, c: 9 }]); for (let h = 0; h < 2; h++) { T[h].t += dt; T[h].c += dt; this.thrownPose(T[h], h, h ? LF.outL : LF.outR); if (A[h ? 'boom2' : 'boom']) A[h ? 'boom2' : 'boom'].visible = !T[h].away; } }
     pos.X += lr[0]; pos.Y += lr[1]; pos.Z += lr[2]; rot.P += lr[3]; rot.Y += lr[4]; rot.R += lr[5];
     if (!In.reloading && !f.supOn && !f.twin && f.action !== 'crank') supPos.z += Math.max(-1.6, lr[0] * 0.3);   // the gun slides back a little through the hand that carries it
@@ -2436,8 +2433,10 @@ export class ViewModel {
     this.gun.position.copy(p3);
     { const dip = Math.max(this.mDip || 0, this.cDip || 0); if (dip > 0.001) { this.gun.position.y -= dip * 4; this.gun.position.x += dip * 3; } if (this.cShow > 0.001) { this.gun.position.x -= this.cShow * 3.4; this.gun.position.y += this.cShow * 2.6; this.gun.position.z -= this.cShow * 1.5; } }   /* (NOTES 425) held up to the hand that works on it */   // gun hand eases aside to make room
     { const q = this.stowK = Math.max(0, Math.min(1, (this.stowK || 0) + (this.game.player.held ? dt * 5 : -dt * 5))), k = q * q * (3 - 2 * q); if (k > 0.001) { this.gun.position.y -= k * 30; this.gun.position.x += k * 7; this.gun.rotation.x -= k * 0.7; } }   // (NOTES 515) something else in your hands: the gun is put away
+    { const on = this.goldUp, k = this.goldK = on ? Math.min(1, (this.goldK || 0) + dt * 11) : Math.max(0, (this.goldK || 0) - dt * 6), away = this.goldAway = Math.max(0, Math.min(1, (this.goldAway || 0) + (on && (In.reloading || f.action === 'crank') ? dt * 8 : -dt * 5))), a = away * away * (3 - 2 * away), e = k * k * (3 - 2 * k) * (1 - this.aimA);   // (NOTES 551) the golden revolver is in the left hand: there is nobody to load this one, so it is let down until there is
+      if (k > 0.001 || a > 0.001) { this.gun.position.y -= e * 1.6 + a * 32; this.gun.position.x += e * 1.8 + a * 6; this.gun.rotation.x -= a * 0.5; } }
     if (this.wildDown > 0.001) { this.gun.position.y -= this.wildDown * 26; this.gun.position.x += this.wildDown * 6; this.gun.rotation.x -= this.wildDown * 0.6; }   // Wild Magic: the gun is let down out of the way
-    if (this.support) this.support.visible = !(Math.max(this.mDip || 0, this.cHide ? 0 : this.cDip || 0, this.wildDown || 0, this.stowK || 0) > 0.15) && !this.cHide && !this.offG && !(this.feel && this.feel.adsNoHand && this.aimA > 0.85);   // looking down the Intervention's scope, the hand on its tall handguard would show through it   // the left hand is busy swinging
+    if (this.support) this.support.visible = !(Math.max(this.mDip || 0, this.cHide ? 0 : this.cDip || 0, this.wildDown || 0, this.stowK || 0) > 0.15) && !this.cHide && !this.offG && (this.goldK || 0) < 0.95 && !(this.feel && this.feel.adsNoHand && this.aimA > 0.85);   // looking down the Intervention's scope, the hand on its tall handguard would show through it   // the left hand is busy swinging
     // (NOTES 517) a magazine the left hand has in it goes with the hand, when that is wanted for something else in the middle of a reload
     if (this.MagRoot) { const off = !!(In.reloading && carry && this.supCarry && (this.castUp || this.jabUp)); if (off && this.MagRoot.visible) { this.MagRoot.visible = false; this.magAway = true; } else if (!off && this.magAway) { this.magAway = false; this.MagRoot.visible = !this.magHid; } }
     // UE pitch (nose up) -> rotation about view x; yaw (right) -> about -y; roll -> about -z
@@ -2458,7 +2457,7 @@ export class ViewModel {
     // what the reload's turn of the gun comes to, exactly (the three angles do not simply add): the off arm is turned back by it, so the forearm keeps coming from the body however far the gun is rolled (NOTES 177)
     const unRel = this.gun.quaternion.clone().invert().multiply(quatVM(R(P - rel.P, Y - rel.Y, Rr - rel.R)));
     if (this.cRoll) this.gun.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), this.cRoll));   // a cast turns the gun (NOTES 139)
-    this.tickDual(dt);
+    this.tickDual(dt); if (this.gold && this.gold.on) this.gold.tick(dt, this.leftBusy);
     if (this.inspect) { this.gun.position.copy(P3({ X: this.inspect[0], Y: this.inspect[1], Z: this.inspect[2] })); this.gun.quaternion.copy(quatVM(R(this.inspect[3], this.inspect[4], this.inspect[5]))); if (!this.inspectHands) { if (this.hand) this.hand.visible = false; if (this.support) this.support.visible = false; } }   // (inspectHands: a test hook that keeps the hands on to check grips from the side)
     (this.gunQ0 || (this.gunQ0 = new THREE.Quaternion())).copy(this.gun.quaternion);
     if (this.support) this.support.quaternion.copy(unRel);   // the forearm keeps coming from the body, however the gun is turned
@@ -2471,7 +2470,7 @@ export class ViewModel {
       const on = f.supOn && A[f.supOn];
       if (on && !In.reloading) supPos.add(on.position).sub(on.userData.rest);
       else if (on && In.reloading && f.charge === 'pump') supPos.add(on.position).sub(on.userData.rest);
-      this.support.position.copy(supPos); { const k = this.feel.twin && this.A.twin ? Math.max(this.mDip || 0, this.cDip || 0) : 0, d = this.twinDrop || 0; this.twinDrop = k > 0.4 ? Math.min(1, d + dt * 11) : Math.max(0, d - dt * 6); if (this.twinDrop > 0 && this.A.twin) { const q = this.twinDrop * this.twinDrop * (3 - 2 * this.twinDrop) * 46; this.support.position.y -= q; if (!In.reloading) this.A.twin.position.y = this.A.twin.userData.rest.y - q; } else if (d > 0 && !In.reloading) this.A.twin.position.y = this.A.twin.userData.rest.y; }   /* (NOTES 425) */
+      this.support.position.copy(supPos); { { const q = this.goldK || 0; if (q > 0 && !(this.feel.twin && this.A.twin)) this.support.position.y -= q * q * 40; } const k = this.feel.twin && this.A.twin ? Math.max(this.mDip || 0, this.cDip || 0, this.goldUp ? 1 : 0) : 0, d = this.twinDrop || 0; this.twinDrop = k > 0.4 ? Math.min(1, d + dt * 11) : Math.max(0, d - dt * 6); if (this.twinDrop > 0 && this.A.twin) { const q = this.twinDrop * this.twinDrop * (3 - 2 * this.twinDrop) * 46; this.support.position.y -= q; if (!In.reloading) this.A.twin.position.y = this.A.twin.userData.rest.y - q; } else if (d > 0 && !In.reloading) this.A.twin.position.y = this.A.twin.userData.rest.y; }   /* (NOTES 425) */
       if (this.supHand) this.supHand.quaternion.identity();
       if ((!on || In.reloading) && !(f.action === 'crank' && !In.reloading)) {   // (a fist on a crank goes round with the handle, unturned)
         // Off the grip the hand turns to take hold: cupped palm-up under the handguard at rest, it rolls palm-in to the

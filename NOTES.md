@@ -4909,3 +4909,25 @@ The player: "her attack animations are subpar at best and her actual model is pr
 - Measured, 549 -> 550: drawing 152 -> 106 calls and 403k -> 282k triangles while she sits, 189 -> 136 and 547k -> 490k when she walks; her own reckoning 0.36 -> 0.8 ms a step here (the body is bent on the CPU);
   loading 4.9 s both; clip 36 -> 22 places of 2,646; a bot beats her in 342 s (325 s before, same seed) with the same damage taken a minute (373 / 367).
 - Tools: `strip.py` / `strip2.py` (a move as a strip of frames), `lift.py` (what is seen as the loading screen lifts), `lateboss.py`, `moin.py`, `costpit.py`, `ms.sh`, `mm.sh`.
+
+## 551. The Gunslinger's golden revolver, the Mage's Wild Magic, and a real left hand (2026-12-28)
+User: "Fan the hammer and high noon need to look better- theyre not very satisfying. Also we need to make it that if the player has a gun in their left hand it lowers while the ability goes off so they dont have an
+additional hand"; "Mage Ult doesnt feel as impactful as it should. Its base damage is also quite low."; "Is the left hand gripping the gun backwards? I dont see his thumb where it should be. This might be the case on
+all guns the left hand is holding."
+- **Left hand** (`viewmodel.js offBuild`): a gun in the left hand was held by a fist made for a bar, thumb on the far side. Now `leftGripParts` with that gun's own grip and trigger: thumb along the side you see. Dual
+  Wield, golden revolver. (The gnome seen from outside had it right.)
+- **Golden revolver** (`goldgun.js`): Fan the Hammer and High Noon are shot with one of its own, in the left hand: twirled out of the holster, cylinder and hammer that move, a kick of its own, smoke, twirled back.
+  Whatever the left hand holds goes down first and comes up again after (support hand, twin gun, thrown pair, Dual Wield gun); a reload or a crank gun lets the right gun sink too. A grenade thrown meanwhile: the golden
+  gun leaves, never a third arm. `guns.js` finish 'noon', material grain 5 (gold with scrollwork).
+- **Fan the Hammer**: a solid golden line and a star at every hit, the last shot is larger and throws its enemy back. Damage as before.
+- **High Noon** (`noon.js`, `hud.js drawNoon`): a clock face over everyone it picks, one tick each; the hands run to twelve and so does a ring round the crosshair; the gun is held up with its cylinder running; at
+  twelve all are shot in half a second, each thrown back a little. Damage as before.
+- **Wild Magic** (`spellrun.js`, `WM`): the ground bursts in all four elements as you leave it (3x spell power, 480 units, throws back); bolts 0.6 -> 1.15x that burst and hurt who stands beside (45%, 140 units);
+  every eighth is a great one drawn up between both hands (3.6x, 250 units); at the end a star of all four elements (`spell_fx.js elementStar`) that goes off where you aim (9x, 460 units, throws back). The hands
+  stand farther apart: the middle is free. Prism Beams 0.55 -> 0.71x. Focused Magic +40% -> +25% (it was a third better than the rest). Higher Ground: the bursts are 60% larger (they all burst now).
+  Measured on the same standing crowd, no ranks / all ranks: 1,467 / 2,071 -> 5,814 / 7,871 for one use (Prism 5,274 / 7,742). Per second of cooldown 61 / 97: Gunner 51 / 97, Sniper 59 / 106, Bomber 60 / 121,
+  Gunslinger 77 / 153. A step costs the same (2.05 ms, 2.07 before).
+- **Sounds**: `sounds_v.py`, pack `pk_cast` (17: draw, shot x3, last, away, cylinder, noon bell, tick; Wild Magic up, bolt x3, draw, great, gather, end). `pack1.py` makes one pack without the others. Fetched with the
+  class's shaders (`SPELL_SND`).
+- A missile without `onHit` goes through whoever is in its way (`tickPj`): give it an empty one if only its end matters.
+- Tools: `ab.sh`/`ab.py` (stills of an ability), `castcost.py` (what a step costs while it runs), `yardprev.py` (the Training Yard's moving picture), `sndchk.py` (which sounds were asked for, and are they there).

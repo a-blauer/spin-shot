@@ -26,6 +26,7 @@ PACKS = {
              'RootOut_1 RootOut_2 RootPull RootRip RootRip_1 RootRip_2 FireDraw FireCracks FireCracks_1 FireBurst FireBurst_1 TopThrow TopHum TopHum_1 TopKnock TopKnock_1 TopKnock_2 SpikePop SpikePop_1 SpikePop_2 SpikeHit SpikeHit_1 SpikeHit_2 MoldLeap '
              'MoldSlam MoldSlam_1 MoldSlam_2 WhipUp WhipHit WhipHit_1 CoalUp CoalRoll CoalHit CoalHit_1 CoalHit_2 FloorUp FloorDown FloorGrab FloorPull RootsFly HeartCrack HeartBreak CapDown CopyGrow CopyHit CopyHit_1 CopyHit_2 CopyWhistle '
              'CopyChuff CopyChuff_1 CopyChuff_2 CopySwim CopySwim_1',
+    'cast': 'GoldDraw GoldShot GoldShot_1 GoldShot_2 GoldLast GoldAway GoldSpin NoonBell NoonTick WildUp WildBolt WildBolt_1 WildBolt_2 WildDraw WildBig WildGather WildEnd',
     'jaws': 'JawRoar JawSnap JawSnap_1 JawOpen VeinRun FangGold FangHit FangHit_1 RimClimb RimClimb_1 RimClimb_2',
 }
 os.makedirs(IN, exist_ok=True); at, files = {}, []

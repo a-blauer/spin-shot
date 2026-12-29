@@ -16,7 +16,7 @@ import { Guard } from './guard.js';
 import { World } from './world.js';
 import { Environment, base as envBase } from './env.js';
 import { Fx } from './fx.js';
-import { spellKit } from './spellrun.js';
+import { spellKit, SPELL_SND } from './spellrun.js';
 import { Eye } from './lod.js';
 import { Turf } from './grass.js';
 import { bodies3dInit, bodies3dBegin, bodies3dEnd, bodies3dStats, bodies3dAudit } from './body3d.js';
@@ -1142,7 +1142,7 @@ export class Game {
   }
   // (NOTES 499) the class you are has its spells' models made and their shaders built now, while nothing depends on it
   warmSpells(R, cam) {
-    const id = this.player && this.player.cls && this.player.cls.id; this.fx.cold = id; if (!id) return; const K = this.spellKits || (this.spellKits = {});
+    const id = this.player && this.player.cls && this.player.cls.id; this.fx.cold = id; if (!id) return; if (SPELL_SND[id] && this.audio.preload) this.audio.preload(SPELL_SND[id]); const K = this.spellKits || (this.spellKits = {});
     try { const k = K[id] || (K[id] = spellKit(id)); R.compile(k, cam, this.scene); if (!K.fx) { K.fx = 1; for (const q of this.fx.waves.L) { R.compile(q.w, cam, this.scene); R.compile(q.f, cam, this.scene); break; } R.compile(this.fx.waves.R[0].M, cam, this.scene); R.compile(this.fx.bolts.L[0].M, cam, this.scene); } } catch (e) { console.error(e); }
   }
   // the ground level a place's shadows are measured from: fixed per place, so it cannot change as the player climbs or jumps
