@@ -6,6 +6,7 @@
 // moves the body by it, draws what it is about to do on the floor, and sees to its own player when it lands. Nothing is
 // immune: the body always takes a share, and breaking the gold parts brings the thing down, open, for a few seconds of all of it.
 import * as THREE from 'three';
+import { shapeId } from './world.js';
 import { lin } from './data.js';
 import { toonMaterial } from './render.js';
 import { TERR, TU } from './fxmat.js';
@@ -109,6 +110,10 @@ export class Fight {
   more() { return this.g.net.role === 'host' ? this.g.net.ghosts.size : 0; }
   players() { const g = this.g, L = [{ id: this.me(), pos: g.player.pos, vel: g.player.vel, dead: g.player.dead }]; for (const [k, G] of g.net.ghosts) if (G && G.pos) L.push({ id: k, pos: G.pos, vel: G.vel, dead: !!G.dead }); return L; }
   up() { return this.players().filter((p) => !p.dead); }
+  // (NOTES 553) what the fight will need later on is made behind the loading screen (main.js loadLevel), not at the moment it is needed: madeAhead(…): shapes; soon(f): anything else
+  soon(f) { (this.soonQ = this.soonQ || []).push(f); }
+  spares(f) { this.soon(() => { const G = new THREE.Group(), L = f(G); (this.spare = this.spare || []).push(G, ...(Array.isArray(L) ? L.filter((o) => o && o.isObject3D && o.parent !== G) : [])); }); }   // what is drawn with a surface of its own that nothing else here has: drawn once with the rest (warm.js)
+  madeAhead(...L) { for (const p of L) for (const q of Array.isArray(p[0]) ? p : [p]) this.soon(() => shapeId(q[0], q[1])); }
   dispose() { if (!this.root) return; for (const m of this.marks) m.free(); this.g.scene.remove(this.root); this.root.traverse((o) => { if (o.geometry && !o.geometry.userData.keep && o.geometry !== FENCE && o.geometry !== SACG && o.geometry !== HULL) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); this.root = null; }
   // a number that follows another with weight: it starts late, overshoots a little and settles
   sp(k, want, hz, dt, damp = 0.72) { const S = this.spr[k] || (this.spr[k] = { x: want, v: 0 }), w = hz * TAU; let n = Math.max(1, Math.min(4, Math.ceil(dt / 0.012))); const h = dt / n; while (n--) { S.v += (w * w * (want - S.x) - 2 * damp * w * S.v) * h; S.x += S.v * h; } return S.x; }
@@ -152,12 +157,17 @@ export class Fight {
   cast(k, p = [], id = ++this.mid) { this.begin1(k, id, p); if (this.host && this.g.net.active) this.g.net.emit('rl', { b: ['m', k, id, p] }); }
   begin1(k, id, p) { const M = { k, id, p, t: 0, was: -1e-6, d: {}, v: this.tempo ? this.tempo(k) : 1 }; this.mv.push(M); const S = this[k + '0']; if (S) { this.vn = M.v; S.call(this, M); this.vn = 1; } }   // (NOTES 455) v: how fast it is played, by the act it is in
   on(M, at) { return M.was < at && M.t >= at; }   // true once, on the frame the move's clock passes it
+  // (NOTES 553) Where hit j of a move goes is settled when its own warning comes up, not when the move begins: who has run from one is followed by the next. at: when, on the move's clock; f: the
+  // numbers (the host works them out and tells the others). null until then
+  live(M, j, at, f) { const L = M.L || (M.L = []); if (L[j] || !this.host || M.t < at) return L[j] || null; const p = f(); if (!p) return null; L[j] = p.map((x) => Math.round(x * 1000) / 1000); if (this.g.net.active) this.g.net.emit('rl', { b: ['a', M.id, j, L[j]] }); return L[j]; }
+  // whom it keeps its eyes on: the one nearest to (x, y); it does not change its mind for a small difference
+  watch(x, y, stick = 350) { let b = 1e9, P = null; for (const p of this.up()) { const [u, v] = this.loc(p.pos), q = Math.hypot(u - x, v - y) - (p.id === this.eyeId ? stick : 0); if (q < b) { b = q; P = p; } } if (P) this.eyeId = P.id; return P; }
   later(t, fn) { this.q.push({ t, fn }); }
   has(k) { return this.mv.some((M) => M.k === k); }
   stop(...ks) { this.mv = this.mv.filter((M) => { if (ks.length && !ks.includes(M.k)) return true; if (M.d.mk) for (const m of [].concat(M.d.mk)) m.age = Math.max(m.age, m.life); return false; }); }
   // a thing all should see at once: a phase, a part breaking
   tell(k, a = 0) { this.told(k, a); if (this.host && this.g.net.active) this.g.net.emit('rl', { b: ['c', k, a] }); }
-  net(b) { if (this.host || !Array.isArray(b)) return; if (b[0] === 'm' && typeof this[b[1]] === 'function' && /^m_[a-z]+$/.test(b[1]) && Array.isArray(b[3])) this.begin1(b[1], b[2] | 0, b[3].slice(0, 24).map((x) => +x || 0)); else if (b[0] === 'c') { if (b[1] === 'ph') this.begun = true; this.told(String(b[1]), b[2]); } }
+  net(b) { if (this.host || !Array.isArray(b)) return; if (b[0] === 'm' && typeof this[b[1]] === 'function' && /^m_[a-z]+$/.test(b[1]) && Array.isArray(b[3])) this.begin1(b[1], b[2] | 0, b[3].slice(0, 24).map((x) => +x || 0)); else if (b[0] === 'a' && Array.isArray(b[3])) { const M = this.mv.find((q) => q.id === (b[1] | 0)); if (M) (M.L || (M.L = []))[b[2] & 63] = b[3].slice(0, 16).map((x) => +x || 0); } else if (b[0] === 'c') { if (b[1] === 'ph') this.begun = true; this.told(String(b[1]), b[2]); } }
 
   // balls of something thrown up over you, each on its own mark. p: x, y, x, y...   (from: this.rainFrom(); what: this.rainAs)
   m_rain0(M) { const p = M.p; M.d.b = []; for (let i = 0; i < p.length; i += 2) M.d.b.push([p[i], p[i + 1], 1.15 + i * 0.11]); this.roar(0.5, 1.3); }

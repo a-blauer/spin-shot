@@ -3,7 +3,7 @@ import { underfoot, wayOut } from './danger.js';
 import { modNote } from './modfit.js';
 import { Turret } from './turret.js';
 import { TitleBattle } from './title_battle.js';
-import { VILLAGE_IDX, ensureArena } from './map_descent.js';
+import { VILLAGE_IDX } from './map_descent.js';
 import { CLASSES, rollBuff, rollGunMod } from './classes.js';
 import { MELEE, rollMelee } from './melee.js';
 import { FEAT } from './data.js';
@@ -317,13 +317,20 @@ function showLegend(G) {
   if (game) { game.audio.play('S_Jackpot', 1, 1); game.audio.play('S_PowerUp', 0.8, 0.8); game.hitstop = Math.max(game.hitstop || 0, 0.15); game.hud.toast(G.gun ? `Legendary ${G.gun}: a new gun in your loadout` : `+${G.spores.toLocaleString()} spores`, '#ffb040'); }
   clearTimeout(legT); legT = setTimeout(() => legEl.classList.remove('on'), 7500);
 }
-if (TEST) window.__showLegend = (g) => showLegend(g);
+if (TEST) { window.__showLegend = (g) => showLegend(g); window.__modelThumb = (...a) => modelThumb(...a); }
+// (NOTES 553) the guns' pictures were made beforehand (tools/bake_guns.py -> ui/guns.json): each was drawn in the game, from the whole model, the first time it was wanted: forty times as you stood about in town, and in the middle of a fight when a gun was found
+let gunPics = null, gunAsk = false;
+function gunPicsAhead() { if (!gunAsk) { gunAsk = true; fetch('ui/guns.json').then((r) => r.json()).then((j) => { gunPics = j; }).catch(() => { gunPics = {}; }); } return !!gunPics; }
+const gunPic = (name) => ((TEST && window.__thumbFresh) || !gunPicsAhead() ? '' : gunPics[name] || '');
+setTimeout(gunPicsAhead, 1200);
+function thumbR() { if (!thR) { thR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); thR.setPixelRatio(1); thR.setSize(420, 230, false); thR.setClearColor(0x000000, 0); } return thR; }
 function modelThumb(kind, name, skin0) {
   const skin = kind !== 'gun' ? '' : skin0 === undefined ? Meta.gunSkin(name) : skin0, key = kind + ':' + name + (skin ? ':' + skin : ''); if (iconCache.has(key)) return iconCache.get(key);   // (NOTES 432) as you have it painted, unless a skin is asked for
+  if (kind === 'gun' && !skin) { const q = gunPic(name); if (q) { iconCache.set(key, q); return q; } }
   let url = '';
   try {
     const TW = 420, TH = 230;
-    if (!thR) { thR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); thR.setPixelRatio(1); thR.setSize(TW, TH, false); thR.setClearColor(0x000000, 0); }
+    thumbR();
     const sc = new THREE.Scene(), box = new THREE.Box3(); let obj;
     if (kind === 'gun') {
       const def = game.data.weapons.findIndex((w) => w.name === name); if (def < 0) throw new Error('no gun');
@@ -361,7 +368,7 @@ function tickBenchGun(dt) {
       G.cam = G.cam || new THREE.PerspectiveCamera(16, 2, 1, 4000); if (G.name.split('|')[0] !== gname) { G.yaw = 0; G.pitch = 0.16; G.t = 0; G.idle = 9; } G.name = name;   // a new skin on the same gun leaves it lying as it is
     }
     const pr = Math.min(devicePixelRatio || 1, 2) * UZ.z, W = Math.max(8, Math.min(1800, Math.round(cv.clientWidth * pr))), H = Math.max(8, Math.min(900, Math.round(cv.clientHeight * pr))); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    if (!thR) modelThumb('gun', gname); if (!thR) return;
+    if (!thumbR()) return;
     if (!G.drag) { G.idle += dt; if (G.idle > 4) { G.t += dt; const want = Math.sin(G.t * 0.45) * 0.42; G.yaw += (want - G.yaw) * Math.min(1, dt * 1.6); G.pitch += (0.16 - G.pitch) * Math.min(1, dt * 1.6); } }
     // big enough to fill the bench side-on, whatever its shape; it never grows past the frame as it turns
     const [x, y, z] = G.r, cam = G.cam, asp = W / H, t = Math.tan(8 * Math.PI / 180), half = Math.max((y * 1.02 + x * 0.25) * 1.16, Math.hypot(z, x * 0.6) * 1.1 / asp), D = half / t + x;
@@ -758,7 +765,7 @@ function renderLocker() {
   morph(locker, h);   // (NOTES 537) only what is different: the list used to be written anew at every click, and all its pictures with it
   lockerStats();
   { const N = locker.querySelector('#lnameIn'); if (N) { const keep = () => { const v = N.value.replace(/[^\w .\-']/g, '').slice(0, 16).trim(); try { localStorage.setItem('dmh-name', v || 'Player'); } catch (err) { /* private mode */ } if (!Net.active || Net.role) Net.name = v || 'Player'; };   // (NOTES 271) the name, here and in the lobby, the same one
-      N.addEventListener('input', keep); N.addEventListener('change', () => { keep(); Net.refreshPresence(); }); for (const ev of ['keydown', 'keyup', 'pointerdown']) N.addEventListener(ev, (e) => e.stopPropagation()); } }
+      N.oninput = keep; N.onchange = () => { keep(); Net.refreshPresence(); }; N.onkeydown = N.onkeyup = N.onpointerdown = (e) => e.stopPropagation(); } }   /* (NOTES 553) set, not added: the field stays when the page is drawn again, and each drawing hung another set on it */
   locker.querySelector('#lclose').onclick = (e) => { e.stopPropagation(); locker.style.display = 'none'; if (creating) { creating = false; Meta.setCreated(); if (game) { game.player.setBody(Meta.look()); goVillage(); } return; }   // first time: on into town (NOTES 137)
     Net.refreshPresence(); if (game && game.round === 0) game.player.setBody(Meta.look()); renderLobby(); if (vmode === 'wardrobe') { vmode = ''; panelOut(); } };
   locker.querySelectorAll('.wsl').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); wardSeen(); lockTry = null; lockPage = el.dataset.page; lockerLater(); lockLook(lockPage); lockNewT = 0; const sc = locker.querySelector('.lscroll'); if (sc) sc.scrollTop = 0; audio.play('S_UISelect', 0.4); renderLocker(); }; });
@@ -771,7 +778,7 @@ function renderLocker() {
     const say = () => { const v = +el.value, K = SHAPES.find((q) => q.id === el.dataset.shape), o = locker.querySelector(`#lsv-${K.id}`); if (o) o.textContent = K.zero === -1 ? (v > -10 ? `${(v + 10) * 5}%` : '') : v === 0 ? '' : `${v > 0 ? K.hi : K.lo} ${Math.abs(v) * 10}%`; };
     say();
     el.oninput = (e) => { e.stopPropagation(); Meta.setShape(el.dataset.shape, +el.value / 10); say(); lockDirty = true; lockerStats(); };
-    el.addEventListener('keydown', (e) => e.stopPropagation()); el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    el.onkeydown = el.onpointerdown = (e) => e.stopPropagation();
   });
   { const b = locker.querySelector('#lreset'); if (b) b.onclick = (e) => { e.stopPropagation(); Meta.setShapes(DEFAULT_SHAPE); lockerLater(); renderLocker(); }; }
   locker.querySelector('#lrand').onclick = (e) => {
@@ -1201,8 +1208,8 @@ function renderLobby() {
   const q = (id) => lobby.querySelector(id);
   q('#lbback').onclick = (e) => { e.stopPropagation(); closeLobby(); };
   const saveName = () => { const n = q('#lname'); if (n) { try { localStorage.setItem('dmh-name', n.value || 'Player'); } catch (err) { /* private mode */ } } return myName(); };
-  for (const id of ['#lname', '#lcode']) { const el = q(id); if (el) { el.addEventListener('keydown', (e) => e.stopPropagation()); el.addEventListener('keyup', (e) => e.stopPropagation()); if (focus === id.slice(1)) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } } }
-  if (q('#lname')) q('#lname').addEventListener('change', saveName);
+  for (const id of ['#lname', '#lcode']) { const el = q(id); if (el) { el.onkeydown = el.onkeyup = (e) => e.stopPropagation(); if (focus === id.slice(1)) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } } }
+  if (q('#lname')) q('#lname').onchange = saveName;
   if (q('#lbinvite')) q('#lbinvite').onclick = async (e) => { e.stopPropagation(); if (lobbyBusy) return; lobbyBusy = true; lobbyMsg = 'Opening your lobby...'; const n = saveName(); renderLobby(); try { await Net.host(n); lobbyMsg = ''; } catch (err) { lobbyMsg = 'Couldn’t open a lobby right now.'; } lobbyBusy = false; renderLobby(); };
   if (q('#lbjoin')) q('#lbjoin').onclick = async (e) => { e.stopPropagation(); if (lobbyBusy) return; lobbyBusy = true; const n = saveName(), code = q('#lcode').value; lobbyMsg = 'Joining...'; renderLobby(); try { await Net.join(code, n); lobbyMsg = ''; } catch (err) { lobbyMsg = err && err.message === 'code' ? 'Enter your friend’s lobby code.' : 'No lobby has that code.'; } lobbyBusy = false; renderLobby(); };
   if (q('#lbleave')) q('#lbleave').onclick = (e) => { e.stopPropagation(); Net.leave(); lobbyMsg = ''; renderLobby(); };
@@ -1244,29 +1251,30 @@ let hardOn = false;   // (NOTES 283) hard mode picked in the lobby
 let beginning = false;
 // (NOTES 534) a level behind its loading screen: it is set up (that has just been done), what the card needs is made, and everything is looked at once, all the way round, before the picture opens. Nothing goes on in it meanwhile
 let holdOn = false, loadN = 0;
-// (NOTES 535) in town, the level that comes next is made ready in quiet moments: its picture is fetched, it is built when no hand has moved for half a second (a fraction of a second's work, best done when nothing turns), then its programs one by one (warm.js)
+// (NOTES 535) in town, what comes next is made ready in quiet moments: the level's picture is fetched, and programs are made one by one (warm.js). (NOTES 553) Not the level itself: that was a fraction of a second's work once and is up to one and a half now, and each level picked on the map stopped the page for it, menu and all. It is built behind its loading screen
 let handT = 0; for (const e of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'keyup', 'touchmove']) addEventListener(e, () => { handT = performance.now(); }, { passive: true, capture: true });
 function ahead(dt) {
   const HI = Net.role === 'client' ? Net.hostRunInfo() : null, L = levelOf(HI && HI.lvl ? HI.lvl : Meta.levelPick()); if (!L) return; curtain.near(L.key);
-  if (performance.now() - handT > 500 && !keys.size && Math.hypot(game.player.vel.x, game.player.vel.z) < 20) ensureArena(L.arena);
   warmIdle(game, dt, L.arena);
 }
 // (NOTES 537) the menus' own things are made ready while you look at the title or stand about in town, one small job at a time: the rooms behind the pages, the pictures of the guns you own, the wardrobe's figure and its
 // pictures. The first time a menu opens it is all there; it used to be made at that moment, with the town still being drawn behind it
-let mJobs = null, mRest = 0.5, mKeep = [];
+let mJobs = null, mRest = 0.5, mKeep = [], lockAsked = false;
+// (NOTES 553) the figure's own card has programs of its own: asked for, and once they are there one picture is drawn, so the first page with a gnome on it does not stand still for them
+function lockAhead() { if (!lockR || !lockScene) return true; if (!lockAsked) { lockAsked = true; lockR.compile(lockScene, lockCam); return false; } if (!lockR.info.programs.every((p) => p.isReady())) return false; lockR.render(lockScene, lockCam); return true; }
 function menusAhead(dt) {
   if ((mRest -= dt) > 0 || !game || !game.built) return; const busy = mode === 'title' ? performance.now() - handT < 250 : performance.now() - handT < 400 || keys.size || Math.hypot(game.player.vel.x, game.player.vel.z) > 20; if (busy) { mRest = 0.1; return; }
   if (!mJobs) {
     const pic = (u) => () => { const im = new Image(); im.src = u; mKeep.push(im); if (im.decode) im.decode().catch(() => { /* not there */ }); }, gun = (n) => () => modelThumb('gun', n), L = Meta.loadout(), own = Meta.ownedGuns();
-    mJobs = [...L.map(gun), ...[...new Set(Object.values(GK_TABS)), 'map'].map((k) => pic(`ui/scene/${k}.webp`)), ensureLock, ...COS_SHEETS.map((q) => pic(q[0])), ...own.filter((n) => !L.includes(n)).map(gun)];
+    mJobs = [gunPicsAhead, ...L.map(gun), ...[...new Set(Object.values(GK_TABS)), 'map'].map((k) => pic(`ui/scene/${k}.webp`)), ensureLock, lockAhead, ...COS_SHEETS.map((q) => pic(q[0])), ...own.filter((n) => !L.includes(n)).map(gun)];
   }
-  const j = mJobs.shift(); if (!j) { mRest = 3; return; } mRest = mode === 'title' ? 0.35 : 0.2; try { j(); } catch (e) { console.warn('menus', e); }
+  const j = mJobs.shift(); if (!j) { mRest = 3; return; } mRest = mode === 'title' ? 0.35 : 0.2; try { if (j() === false) mJobs.unshift(j); } catch (e) { console.warn('menus', e); }
 }
 async function loadLevel() {
   if ((TEST && !window.__curtain) || !game || !game.descent || !LEVELS || RANGE) return; const my = ++loadN, G = game, P = G.player, t0 = performance.now(); holdOn = true; curtain.show(G.descent.level);
   try {
     curtain.set(0.22); await paint(); const idle = { fwd: 0, right: 0, sprint: false, slideHeld: false, fire: false, aim: false, lookX: 0, lookY: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
-    { const D = G.descent, Q = [...((D.rule && D.rule.soonQ) || [])], R = new Set(Object.values(D.roster || {}).flat().filter((i) => i >= 0)); if (D.rule && D.rule.soonQ) D.rule.soonQ.length = 0;   // (NOTES 542) what else would be made while you play: the level's own gnomes, and each sort of creature that comes here
+    { const D = G.descent, Q = [...((D.rule && D.rule.soonQ) || []), ...((D.raid && D.raid.soonQ) || [])], R = new Set(Object.values(D.roster || {}).flat().filter((i) => i >= 0)); for (const o of [D.rule, D.raid]) if (o && o.soonQ) o.soonQ.length = 0;   // (NOTES 542) what else would be made while you play: the level's own gnomes, and each sort of creature that comes here
       for (const i of R) Q.push(() => bodyAhead(ENEMY_CREATURES[i])); let tq = performance.now(); for (const f of Q) { try { f(); } catch (e) { console.warn('ahead', e); } if (performance.now() - tq > 50) { await paint(); if (my !== loadN) return; tq = performance.now(); } } }
     { const t1 = performance.now(); while (rigsBusy() && performance.now() - t1 < 20000) { await new Promise((q) => setTimeout(q, 40)); if (my !== loadN) return; } }   // (NOTES 550) every body the level has asked for
     if (G.env) G.env.at = true; for (let i = 0; i < 3; i++) G.step(1 / 60, { ...idle, choice: [0, 0, 0, 0] });
@@ -1323,7 +1331,7 @@ function tickLineup(dt) {
   const n = list.length, gap = 170, fresh = lineCv !== cv || lineN !== n; lineCv = cv; lineN = n;
   list.forEach((p, i) => {
     const look = p.look || Meta.lookStr(), C = lineChars[i];
-    if (!C || C.look !== look) { if (C) lineScene.remove(C.ch); const ch = atEase(parseLook(look), p.me ? undefined : 'Lawman'); lineScene.add(ch); lineChars[i] = { ch, look }; lineW = 1; }
+    if (!C || C.look !== look) { if (C) dropCharacter(C.ch); /* (NOTES 553) and its shapes with it: they were left on the card at each change of clothes */ const ch = atEase(parseLook(look), p.me ? undefined : 'Lawman'); lineScene.add(ch); lineChars[i] = { ch, look }; lineW = 1; }
     const ch = lineChars[i].ch; ch.position.set((i - (n - 1) / 2) * gap, 0, 0); ch.visible = true; lineChars[i].name = p.name; lineChars[i].me = p.me;
   });
   for (let i = n; i < lineChars.length; i++) if (lineChars[i]) lineChars[i].ch.visible = false;
@@ -1371,7 +1379,7 @@ function titleScene() {
 }
 let titleFight = null;
 addEventListener('mousemove', (e) => { TitleBattle.mouse[0] = (e.clientX / Math.max(1, innerWidth)) * 2 - 1; TitleBattle.mouse[1] = (e.clientY / Math.max(1, innerHeight)) * 2 - 1; });   // the title's camera drifts a little with the pointer
-function endTitleFight() { if (!titleFight) return; try { titleFight.stop(); } catch (e) { /* gone anyway */ } titleFight = null; if (game && game.village && game.village.on) game.world.showChunk(VILLAGE_IDX); }
+function endTitleFight() { if (!titleFight) return; try { titleFight.stop(); } catch (e) { /* gone anyway */ } titleFight = null; window.__titleFight = null; /* (NOTES 553) it kept the whole first game alive for good */ if (game && game.village && game.village.on) game.world.showChunk(VILLAGE_IDX); }
 function titleCam(dt) {
   if (titleFight && titleFight.on) {
     titleT += dt; const T = window.__titleT !== undefined ? window.__titleT : titleT;
@@ -1402,10 +1410,10 @@ function renderParty() {
   else h += `<div class="ppcode"><span>Lobby code</span><b>${e2(Net.code)}</b></div><div class="pplist">${Net.lobbyList().map((q) => `<div><b>${e2(q.name)}</b><i>${q.host ? 'Host' : ''}${q.me ? (q.host ? ', you' : 'You') : ''}</i></div>`).join('')}</div><div class="pprow"><button id="ppleave">${Net.role === 'host' ? 'CLOSE LOBBY' : 'LEAVE LOBBY'}</button><span>${Net.role === 'host' ? 'Friends type this code under Play with friends and press JOIN.' : 'You go down with the host.'}</span></div>`;
   if (partyMsg) h += `<p class="pmsg">${e2(partyMsg)}</p>`;
   morph(el, h);   // (NOTES 537)
-  const q = (s) => el.querySelector(s), stop = (x) => { if (!x) return; for (const ev of ['keydown', 'keyup']) x.addEventListener(ev, (e) => e.stopPropagation()); };
+  const q = (s) => el.querySelector(s), stop = (x) => { if (x) x.onkeydown = x.onkeyup = (e) => e.stopPropagation(); };
   stop(q('#ppname')); stop(q('#ppcode'));
   const nm = () => { const n = q('#ppname'); if (n) { try { localStorage.setItem('dmh-name', n.value || 'Player'); } catch (err) { /* private mode */ } } return myName(); };
-  if (q('#ppname')) q('#ppname').addEventListener('change', nm);
+  if (q('#ppname')) q('#ppname').onchange = nm;
   if (q('#ppinvite')) q('#ppinvite').onclick = async (e) => { e.stopPropagation(); if (partyBusy) return; partyBusy = true; partyMsg = 'Opening your lobby...'; const n = nm(); renderParty(); try { await Net.host(n); partyMsg = ''; } catch (err) { partyMsg = 'Could not open a lobby right now.'; } partyBusy = false; renderParty(); };
   if (q('#ppjoin')) q('#ppjoin').onclick = async (e) => { e.stopPropagation(); if (partyBusy) return; partyBusy = true; const n = nm(), code = q('#ppcode').value; partyMsg = 'Joining...'; renderParty(); try { await Net.join(code, n); partyMsg = 'Joined. You go down with the host.'; } catch (err) { partyMsg = err && err.message === 'code' ? 'Enter the lobby code your friend sees.' : 'No lobby found with that code.'; } partyBusy = false; renderParty(); };
   if (q('#ppleave')) q('#ppleave').onclick = (e) => { e.stopPropagation(); Net.leave(); partyMsg = ''; renderParty(); };
@@ -1557,7 +1565,7 @@ function disposeGame(G) {
     if (m.uniforms) for (const u of Object.values(m.uniforms)) { const v = u && u.value; if (v && v.isTexture) kill(v); else if (Array.isArray(v)) v.forEach((x) => x && x.isTexture && kill(x)); }
     kill(m); };
   for (const sc of [G.scene, G.vm && G.vm.scene]) { if (!sc) continue;
-    sc.traverse((o) => { kill(o.geometry); if (Array.isArray(o.material)) o.material.forEach(mat); else mat(o.material); if (o.isInstancedMesh || o.isBatchedMesh) kill(o); if (o.skeleton) kill(o.skeleton); });
+    const walk = (o) => { if (o.userData.kept) return; /* (NOTES 553) goes along into the next town (village.js) */ kill(o.geometry); if (Array.isArray(o.material)) o.material.forEach(mat); else mat(o.material); if (o.isInstancedMesh || o.isBatchedMesh) kill(o); if (o.skeleton) kill(o.skeleton); for (const c of o.children) walk(c); }; walk(sc);
     if (sc.background && sc.background.isTexture) kill(sc.background); if (sc.environment && sc.environment.isTexture) kill(sc.environment); }
   const B = G.bloom; if (B) { for (const t of [B.A, B.B, B.C, B.D, B.E]) kill(t); for (const m of [B.bright, B.blur, B.mix, B.copy]) mat(m); kill(B.quad && B.quad.geometry); }
   if (G.turf) G.turf.dispose(); if (B && B.F) kill(B.F);
@@ -1574,7 +1582,7 @@ async function restartRun(toMenu) {
   const DSC = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent'));
   if (MAPS[DSC].pack) await loadCreaturePack(MAPS[DSC].pack);
   progress(0.4); await paint();
-  const oldGame = game;
+  const oldGame = game; try { const D0 = oldGame && oldGame.descent; if (D0 && D0.rule) { D0.rule.dispose(); D0.rule = null; } } catch (e) { console.warn('level', e); }   // (NOTES 553) the level puts its own things away: one that had hung something on the map, which all games share, was kept in memory for good, and the whole game with it
   game = new Game(renderer, audio, hud, DSC);
   game.settings = Object.assign(game.settings, settings); game.onLegend = showLegend; game.gunThumb = (n) => modelThumb('gun', n);
   game.onLoad = async (p) => { progress(0.4 + 0.58 * p); await paint(); };

@@ -51,9 +51,10 @@ const HELLO = {   // (NOTES 308) plain: who they are and what they do
   roulette: ['Red or black? Place your bets.'], blackjack: ['Twenty-one. Take a seat.'], dice: ['Over or under? Place your bet.'],
 };
 
+const FOLK_KEPT = new Map(), SIGNS_KEPT = []; let towns = 0;
 export class Village {
   constructor(game) {
-    this.g = game; this.on = false; this.built = false; this.people = []; this.uses = []; this.t = 0;
+    this.nth = ++towns; this.g = game; this.on = false; this.built = false; this.people = []; this.uses = []; this.t = 0;
     this.A = ARENAS[VILLAGE_IDX];
     this.rng = { on: false, slots: [], meter: new Meter(), seen: new Map(), saved: null };   // (NOTES 323) the Firing Range
   }
@@ -87,14 +88,19 @@ export class Village {
     for (const p of this.people) p.root.visible = false; for (const I of this.uses) { I.enabled = false; I.group.visible = false; } for (const M of this.signs || []) M.visible = false; if (this.life) this.life.show(false); if (this.rigs) this.rigs.visible = false;
     g.vm.hidden = false; if (this.mark) this.mark.visible = false;
   }
+  // (NOTES 553) one of the townsfolk, dressed, posed and drawn together. It takes a tenth of a second and more, there are some thirty of them, and the town is made anew each time you come home: they are kept, and move from the town that was into the one that is
+  folk(L, pose) {
+    const k = JSON.stringify([L, pose]); let Q = FOLK_KEPT.get(k); if (!Q) FOLK_KEPT.set(k, Q = []); let root = Q.find((o) => o.userData.town !== this.nth); if (root) { root.removeFromParent(); root.userData.town = this.nth; return root; }
+    root = buildCharacter(L, { hands: VillageLife.hands(pose) }); if (root.userData.rig && root.userData.rig.gun) root.userData.rig.gun.visible = false;
+    compactCharacter(root, true);   // (NOTES 210) ninety draw calls a villager down to about fifteen
+    VillageLife.pose(root, pose);   // (NOTES 415) and then to three or four: a gnome who only stands needs no joints
+    root.userData.town = this.nth; root.userData.kept = true; Q.push(root); return root;
+  }
   // ---- the people and the things to use
   build() {
     const g = this.g; this.built = true;
     const person = (key, [x, y, yaw], L, name, pose = {}) => {
-      const root = buildCharacter(L, { hands: VillageLife.hands(pose) }), [wx, wy] = this.w(x, y); root.position.set(wx, 0, wy); root.rotation.y = yaw + Math.PI;
-      if (root.userData.rig && root.userData.rig.gun) root.userData.rig.gun.visible = false;
-      compactCharacter(root, true);   // (NOTES 210) ninety draw calls a villager down to about fifteen
-      VillageLife.pose(root, pose);   // (NOTES 415) and then to three or four: a gnome who only stands needs no joints
+      const root = this.folk(L, pose), [wx, wy] = this.w(x, y); root.position.set(wx, 0, wy); root.rotation.set(0, yaw + Math.PI, 0); root.scale.setScalar(1); root.visible = true;
       g.scene.add(root); const p = { key, root, name, yaw0: yaw, yaw, at: [wx, wy], t: Math.random() * 10, said: 0, need: '' }; this.people.push(p); return p;
     };
     for (const k of ['shop', 'gunshop', 'trainer', 'lectern', 'gate', 'records', 'mods']) { const p = person(k, (VSPOTS[k] || VSPOTS.gunshop).npc, PEOPLE[k].look, PEOPLE[k].name); p.need = PEOPLE[k].need || ''; }
@@ -130,7 +136,7 @@ export class Village {
     buildPortal(gate, 1, 0xffcd5a, false);
     // the painted signs, once the village's lettering has loaded
     this.signs = [];
-    signFontsReady().then(() => { for (const S of VSPOTS.signs) { const [x, y] = this.w(S.at[0], S.at[1]), M = makeSign(S.kind, S.o, new THREE.Vector3(x, S.at[2], y), new THREE.Vector3(S.face[0], 0, S.face[1]), S.h, S.glow || 0); M.visible = this.on; g.scene.add(M); this.signs.push(M); } });
+    signFontsReady().then(() => VSPOTS.signs.forEach((S, i) => { let M = SIGNS_KEPT[i]; if (!M) { const [x, y] = this.w(S.at[0], S.at[1]); M = SIGNS_KEPT[i] = makeSign(S.kind, S.o, new THREE.Vector3(x, S.at[2], y), new THREE.Vector3(S.face[0], 0, S.face[1]), S.h, S.glow || 0); M.userData.kept = true; } M.removeFromParent(); M.visible = this.on; g.scene.add(M); this.signs.push(M); if (this.on && M.userData.redraw) M.userData.redraw(); }));   // (NOTES 553) painted once and taken along from town to town, as the folk are: it took a second each time you came home
     this.gate = gate;
     if (FEAT.casino) this.rigs = new CasinoRigs(this);
     for (const I of this.uses) { I.enabled = false; I.group.visible = false; }

@@ -68,7 +68,7 @@ export class GraftSisters extends Fight {
   matOf(g) { if (g.userData.grain) return this.matB || (this.matB = toonMaterial({ vcol: true, double: true, ...lookOf(g.userData.shape), grain: 1 })); return g.userData.leaf ? this.matL || (this.matL = toonMaterial({ vcol: true, double: true, surface: true, leaf: true })) : this.mat0; }
   mesh(pair, par, mat = null) { const g = shp(pair), m = new THREE.Mesh(g, mat || this.matOf(g)); par.add(m); return m; }
   build() {
-    const S = this.root; this.mat0 = toonMaterial({ vcol: true, double: true, rim: true, cut: 1 }); this.matG = toonMaterial({ vcol: true, double: true, glow: 1.35 }); this.mat0.userData.keep = this.matG.userData.keep = true;
+    this.madeAhead(K.handPalm(), [360, 400, 390, 340, 300].map((l) => K.handFinger(l)), K.openRose(300), K.bud()); this.spares((q) => { this.mesh(K.greatBough(), q); this.mesh(whiteHead(), q); }); const S = this.root; this.mat0 = toonMaterial({ vcol: true, double: true, rim: true, cut: 1 }); this.matG = toonMaterial({ vcol: true, double: true, glow: 1.35 }); this.mat0.userData.keep = this.matG.userData.keep = true;
     this.si = [0, 1].map((k) => { const Q = new GraftSister(S, k, () => 0); Q.fan = (q) => this.stand(k, q); Q.step = (q) => this.stepped(Q, q); return Q; });
     this.strands = new Roots(S, K.strand(), 9, this.mat0); this.snap = new Array(9).fill(1);
     this.cord = new Roots(S, K.cord(), 3, this.mat0); this.cordG = new Roots(S, K.cordGlow(), 1, this.matG); this.cord.m.visible = this.cordG.m.visible = false;

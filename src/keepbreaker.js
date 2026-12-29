@@ -45,7 +45,7 @@ export class Keepbreaker extends Fight {
   // ---------------------------------------------------------------- what it is
   piece(pair, parent, x = 0, y = 0, z = 0, mat = null) { const g = PRIM.GEOS[shapeId(pair[0], pair[1])], w = lookOf(pair[0]).wall; g.userData.keep = true; const m = new THREE.Mesh(g, mat || (w ? this.matW[w] : this.mat0)); m.position.set(x, z, y); parent.add(m); return m; }   // places are the shapes' own: x, y ahead, z up
   build() {
-    const S = this.root; this.mat0 = toonMaterial({ vcol: true, double: true }); this.matG = toonMaterial({ vcol: true, double: true, glow: 1.35 }); this.mat0.userData.keep = this.matG.userData.keep = true; this.matW = [null, 1, 2].map((w) => { if (!w) return null; const m = toonMaterial({ vcol: true, double: true, wall: w }); m.userData.keep = true; return m; });   // (NOTES 522) what is built of squared stone, drawn as the castle's own walls are
+    this.madeAhead([0, 1, 2, 3, 4, 5].map((i) => G_.gChunk(i))); const S = this.root; this.mat0 = toonMaterial({ vcol: true, double: true }); this.matG = toonMaterial({ vcol: true, double: true, glow: 1.35 }); this.mat0.userData.keep = this.matG.userData.keep = true; this.matW = [null, 1, 2].map((w) => { if (!w) return null; const m = toonMaterial({ vcol: true, double: true, wall: w }); m.userData.keep = true; return m; });   // (NOTES 522) what is built of squared stone, drawn as the castle's own walls are
    
     const grp = (par) => { const q = new THREE.Group(); q.rotation.order = 'YXZ'; par.add(q); return q; };
     this.pel = grp(S); this.pel.scale.setScalar(Z); this.chest = grp(this.pel); this.chest.position.set(0, J.waist[1] - J.pel[1], 0); this.head = grp(this.chest); this.head.position.set(0, J.neck[1] - J.waist[1], J.neck[2]);

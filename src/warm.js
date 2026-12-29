@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { fadeOf, toonMaterial } from './render.js';
 import { SORTS } from './sorts.js';
+import { SunShadow } from './shadow.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const done = (R, m) => { const p = R.properties.get(m).currentProgram; return !p || p.isReady(); };
@@ -35,18 +36,36 @@ THREE.ShaderMaterial.prototype.dispose = function () {
 };
 
 // ---- behind the loading screen: everything that stands in this level, seen or not
+// (NOTES 553) Made is not yet drawn. On Windows the card finishes a program only when something is first drawn with it, and a thing's corners and pictures are sent to it only then: the first of every sort of creature, mark and
+// flash held the game up in the middle of a fight, two programs in three. So one of every sort is drawn once behind the loading screen, small, into a corner of the picture's own target, for nobody to see
+const STAGE = new THREE.Scene(), nop = () => {}, fw = new THREE.Vector3(); STAGE.matrixAutoUpdate = STAGE.matrixWorldAutoUpdate = false; STAGE.updateMatrixWorld = nop;
+function drawOnce(game, list, cam = game.camera, scene = game.scene) {
+  const R = game.renderer, B = game.bloom; if (!list.length || !(B && B.on)) return 0; const back = [], T = R.getRenderTarget(), ac = R.autoClear, C = cam.clone(); C.matrixAutoUpdate = false; C.matrixWorld.copy(cam.matrixWorld); C.matrixWorldInverse.copy(cam.matrixWorldInverse); C.matrixWorldAutoUpdate = false; C.layers.enableAll(); fw.setFromMatrixColumn(cam.matrixWorld, 2).multiplyScalar(-400).add(new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld));
+  const own = (o) => { const g = o.geometry, P = g && g.attributes && g.attributes.position; if (!P || !P.count || (o.isInstancedMesh && !(o.instanceMatrix && o.instanceMatrix.count)) || o.isBatchedMesh) return null;
+    if (g.isInstancedBufferGeometry && !g.instanceCount) { g.instanceCount = 1; back.push(() => { g.instanceCount = 0; }); } if (!g.drawRange.count) { const a = g.drawRange.start; g.setDrawRange(0, Infinity); back.push(() => g.setDrawRange(a, 0)); }
+    if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere ? g.boundingSphere.radius : 0, k = r > 0 && isFinite(r) ? 90 / r : 1, m = new THREE.Matrix4().makeScale(k, k, k).setPosition(fw), v = (value) => ({ value, writable: true, configurable: true });
+    return Object.create(o, { visible: v(true), parent: v(null), children: v([]), frustumCulled: v(false), layers: v(new THREE.Layers()), matrixWorld: v(m), modelViewMatrix: v(new THREE.Matrix4()), normalMatrix: v(new THREE.Matrix3()), matrixAutoUpdate: v(false), matrixWorldAutoUpdate: v(false), onBeforeRender: v(nop), onAfterRender: v(nop), ...(o.isInstancedMesh ? { count: v(1) } : {}) }); };
+  STAGE.fog = scene.fog; STAGE.environment = scene.environment; STAGE.children = list.map(own).filter(Boolean); const n = STAGE.children.length;
+  B.size(R); const A = B.A, vp = A.viewport.clone(), sc = A.scissor.clone(), st = A.scissorTest; A.viewport.set(0, 0, 48, 48); A.scissor.set(0, 0, 48, 48); A.scissorTest = true; R.setRenderTarget(A); R.autoClear = false;
+  try { R.clearDepth(); R.render(STAGE, C); } catch (e) { console.warn('once', e); } finally { for (const f of back) f(); STAGE.children = []; A.viewport.copy(vp); A.scissor.copy(sc); A.scissorTest = st; R.setRenderTarget(T); R.autoClear = ac; }
+  return n;
+}
+// until the card has done all it was told
+const told = async (R, most = 12000) => { const gl = R.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t = performance.now(); gl.flush(); while (f && performance.now() - t < most) { const s = gl.clientWaitSync(f, 0, 0); if (s !== gl.TIMEOUT_EXPIRED) break; await wait(12); } if (f) gl.deleteSync(f); };
+
 export async function warmLevel(game, tell = () => {}) {
-  const R = game.renderer, t0 = performance.now(), M = ask(game, sorts([...inScene(game, game.descent.arena), ...spares()])), V = game.vm; if (V && V.scene) M.push(...ask(game, sorts((() => { const L = []; V.scene.traverse((o) => L.push(o)); return L; })()), V.camera, V.scene));
-  const all = M.length || 1; let left = M; while (left.length && performance.now() - t0 < 25000) { left = left.filter((m) => !done(R, m)); tell(1 - left.length / all); if (left.length) await wait(30); }
-  return { n: all, ms: performance.now() - t0 };
+  const R = game.renderer, t0 = performance.now(), D = game.descent, W = sorts([...inScene(game, D.arena), ...spares(), ...all([...((D.rule && D.rule.spare) || []), ...((D.raid && D.raid.spare) || [])])]), M = ask(game, W), V = game.vm, H = []; if (V && V.scene) { V.scene.traverse((o) => H.push(o)); M.push(...ask(game, sorts(H), V.camera, V.scene)); }
+  const total = M.length || 1; let left = M; while (left.length && performance.now() - t0 < 25000) { left = left.filter((m) => !done(R, m)); tell(1 - left.length / total); if (left.length) await wait(30); }
+  const t1 = performance.now(); let once = 0; for (let i = 0; i < W.length; i += 60) { once += drawOnce(game, W.slice(i, i + 60)); await wait(0); } if (V && V.scene) once += drawOnce(game, sorts(H), V.camera, V.scene); SunShadow.first(R); await told(R);
+  return { n: total, once, ms: performance.now() - t0, draw: performance.now() - t1 };
 }
 
 // ---- in the town: one at a time, the picked level first
-let busy = [], rest = 3, queue = null, for_ = -1, had = 0; const seen = new Set();
+let busy = [], made = null, rest = 3, queue = null, for_ = -1, had = 0; const seen = new Set();
 export function warmIdle(game, dt, arena) {
   const R = game.renderer; if ((rest -= dt) > 0 || !R.extensions.has('KHR_parallel_shader_compile')) return;
-  if (busy.length) { busy = busy.filter((m) => !done(R, m)); if (busy.length) { rest = 0.1; return; } }
+  if (busy.length) { busy = busy.filter((m) => !done(R, m)); if (busy.length) { rest = 0.1; return; } if (made) drawOnce(game, [made]); made = null; rest = 0.05; return; }   // (NOTES 553) and drawn with, here, where nothing is going on: most of it need not be waited for behind the first loading screen
   const A = game.world.chunkMeshes || []; if (!queue || for_ !== arena || A.length !== had) { for_ = arena; had = A.length; const o = (m) => (m.userData.chunk === arena ? -1 : m.userData.chunk); queue = sorts([...A.slice().sort((a, b) => o(a) - o(b)), ...spare], new Set()).filter((q) => !seen.has(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : ''))); }
-  const q = queue.shift(); if (!q) { const n = spare.length; if (more()) { queue = sorts(spare.slice(n)); rest = 0.05; return; } rest = 4; return; } seen.add(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : '')); busy = ask(game, [q]); rest = 0.14;
+  const q = queue.shift(); if (!q) { const n = spare.length; if (more()) { queue = sorts(spare.slice(n)); rest = 0.05; return; } rest = 4; return; } seen.add(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : '')); busy = ask(game, [q]); made = q; rest = 0.14;
 }
 if (typeof window !== 'undefined') window.__fadeOf = fadeOf;   // (for tests/review/late_use.py)

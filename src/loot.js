@@ -92,4 +92,4 @@ function pop(L, name, line, pic, wide = false, bg = '') {
 }
 
 if (typeof window !== 'undefined') { window.__lootGrant = grantLoot; }
-SORTS.push(() => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return [new THREE.Mesh(GEO, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.25, depthWrite: false }))]; });
+SORTS.push(() => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return [new THREE.Mesh(GEO, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.25, depthWrite: false }))]; }, () => [lootMesh({ kind: 'jewel', it: { b: Object.keys(JEWEL)[0] } })]);   /* (NOTES 553) and the sheet of jewelry itself: 1,664 dots square, sent when the first piece dropped */

@@ -166,7 +166,8 @@ function paintScore(again) {
 }
 export function makeSign(kind, o, at, face, h, glow = 0) {
   let tex0 = null; const P = kind === 'score' ? paintScore(() => { if (tex0) tex0.needsUpdate = true; }) : paint(kind, o), tex = new THREE.CanvasTexture(P.canvas); tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 8;
-  if (P.normal) return makeBoard(P, tex, o, at, face, h);
+  const letGo = (t) => { t.onUpdate = () => { t.image = null; t.onUpdate = null; }; };   // (NOTES 553) once it is on the card the painting itself is not needed: four megabytes each
+  if (P.normal) { const M = makeBoard(P, tex, o, at, face, h); if (!P.draw && !P.redraw) { letGo(tex); letGo(M.userData.nt); } M.userData.nt = null; return M; }
   const mat = new THREE.ShaderMaterial({
     uniforms: { map: { value: tex }, fogColor: G.fogColor, fogParams: G.fogParams, uGlow: { value: glow }, uLit: G.litTint },
     vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -184,7 +185,7 @@ export function makeSign(kind, o, at, face, h, glow = 0) {
     const wood = new THREE.MeshBasicMaterial({ color: 0x4a2e16 }), slab = new THREE.Mesh(geo, wood); slab.position.z = -T * 1.25 - 0.6; grp.add(slab);
     grp.userData.depth = T;
   } else { const rear = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.985, h * 0.97), back); rear.rotation.y = Math.PI; rear.position.z = -1.5; grp.add(rear); }
-  tex0 = tex; if (P.redraw) grp.userData.redraw = () => { if (P.redraw()) tex.needsUpdate = true; };
+  if (!P.draw && !P.redraw) letGo(tex); tex0 = tex; if (P.redraw) grp.userData.redraw = () => { if (P.redraw()) tex.needsUpdate = true; };
   grp.position.copy(at); grp.rotation.y = Math.atan2(face.x, face.z);
   let t = 0, ph = 0;
   grp.userData.tick = P.draw ? (dt) => { t += dt; if (t > 0.16) { t = 0; ph = (ph + 1) % 3; P.draw(ph); tex.needsUpdate = true; } } : null;
@@ -237,6 +238,6 @@ function makeBoard(P, tex, o, at, face, h) {
   grp.userData.tick = hang ? (dt) => { t += dt; swing.rotation.x = Math.sin(t * 1.3 + ph) * 0.028 + Math.sin(t * 0.47 + ph * 2) * 0.012; } : null;
   grp.userData.depth = Td;
   if (hang) { swing.userData.apart = true; bakeStatic(swing); } bakeStatic(grp);   // some twenty-five pieces a sign, three or four draws
-  return grp;
+  grp.userData.nt = nt; return grp;
 }
 if (typeof window !== 'undefined') { window.__paintFancy = paintFancy; window.__makeSign = makeSign; }   // tests draw the signs flat

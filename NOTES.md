@@ -4941,3 +4941,24 @@ User: "Also for jewelry- instead of having a power rating number lets put some i
   and in the summary, on the card when you pick one up or one levels up, on the recap, and under "Found here" on a level's page.
 - The power number is gone everywhere. `jewelPower` still decides inside which piece comes off when there is no room; the sheet says which one ("Replaces the Rosehip Band.").
 - The Endless button on a level's page was purple: now brown, green when it is on.
+
+## 553. Menus that got slower, and standstills in levels (2026-12-29)
+User: "navigating menus seems to get laggier over time- and im getting major hitches on certain levels- is something causing this?"
+**Why the menus got slower**
+- Each level picked on the map built the whole level inside the menu (`main.js ahead()` called `ensureArena`): 0.1-1.5 s each here; the map page stood still 4 s in all the first time, 2 s every later time. Gone;
+  levels are built behind the loading screen, as they were anyway.
+- Old games stayed in memory: the title's battle held the first game for good (`window.__titleFight`), `hud_play.js kitFor` the one before, and levels 21 and 23 hung a piece on the shared map that held theirs. After three
+  levels the page held 2,280 MB, now 1,440. `restartRun` disposes the old level's rule first. `tests/review/keep.py DIST KEYS` finds what holds an old game, from a heap snapshot: none now.
+- Every redraw of a page added its listeners again to fields that stayed (inputs): set with `on…=` now.
+- Going home: the 23 folk and 14 signs are kept from town to town (`FOLK_KEPT`, `SIGNS_KEPT`, `userData.kept`): 7.1 s of work -> 2 s, now behind the curtain mostly.
+**Standstills in levels**
+- The card compiles a program when a thing is first DRAWN with it, not when it is made. On King's Road 45 of 118 programs had been drawn with before the fight; the rest stood still for a moment each, whenever such a thing
+  came up. `warm.js drawOnce`: behind the loading screen one of every sort of surface is drawn once into a 48x48 corner; the level's pieces, the boss's, hands, guns, effects, shadow. Now 0 programs are drawn with for the
+  first time in a fight, on all 25 levels (`tests/review/firstdraw.py DIST all`).
+- What a fight needs later is made behind the loading screen: `rule.soon(f)`, `Fight.soon/madeAhead/spares`: the Hive Mind's eight rescued gnomes (a stop of 547 ms), chunks, hands, spikes, coals, the mine's plug.
+- The guns' pictures are made beforehand (`tools/bake_guns.py DIST` -> `public/ui/guns.json`, name: data URL): each was drawn from its model when first wanted, forty as you stood in town, one as a gun was found (120 ms).
+  Cutting them out of one sheet in the game cost as much (a canvas read back). **Run it again for a new or changed gun.** A gun with a skin is still drawn in the game; `thumbR()` gives the renderer that does it.
+- `cplank|` was the name of two shapes (cistern and cinder): whichever level came first gave the other its plank. **Names of shapes are global.**
+- Tools (`tests/review/`): `longtasks.py` (every moment the page stands still in town, menus, levels, as a player, and why), `lvmem.py`/`procmem.py` (memory level after level), `keep.py`, `lsnc.py` (listeners), `firstdraw.py`,
+  `pagepic.py` (stills of the menu's pages), `whole.py DIST KEYS SECS` (a helped bot plays whole levels; DRAW=1: pictures and the loading screen too), `loaderr.py` (does every loading screen come to its end), `twotowns.py`.
+

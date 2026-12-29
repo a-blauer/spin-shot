@@ -18,6 +18,7 @@ const ROCK = [[0.5, 0.36, 0.29], [0.4, 0.28, 0.23], [0.86, 0.5, 0.26], [0.3, 0.6
 export class Powder {
   constructor(Ru) {
     this.R = Ru; const kg = P.keg(); this.K = new THREE.InstancedMesh(PRIM.GEOS[shapeId(kg[0], kg[1])], toonMaterial({ vcol: true, double: true, instanced: true }), 48); this.K.count = 0; this.K.frustumCulled = false; this.K.geometry.userData.keep = true; Ru.root.add(this.K); this.bits = [];
+    for (let l = 0; l < 3; l++) for (let i = 0; i < 9; i++) Ru.soon(() => { const q = P.plugBit(l, i); shapeId(q[0], q[1]); });   // (NOTES 553) the pieces it bursts into: made behind the loading screen, not as it blows
     this.B = BAYS.map((Q, i) => {
       const H = new THREE.Group(); H.position.copy(Ru.abs(Q.x, Q.y, 0)); H.quaternion.copy(R(0, Q.yaw, 0).quat3()); Ru.root.add(H);
       const rock = [0, 1, 2].map((l) => { const [x, y] = Q.at(0, LAY * (l + 0.5)); return { m: Ru.piece(P.plug(l), H), d: Ru.solid(x, y, LAY / 2, BW, P.BH + 60), open: Ru.shut(x, y, BW, LAY / 2, Q.yaw), gone: false }; });

@@ -31,17 +31,7 @@ export const SunShadow = {
     return () => { for (const [m, g] of back) if (g) m.geometry = g; else m.visible = true; };
   },
   on: false, top: 760, base: 0, frame: 0, mat: null, hid: [], casc: null,
-  update(R, scene, camera) {
-    if (!this.on) { if (G.lx.value.y !== 0) G.lx.value.y = 0; this.str = 0; this.still = 0; return; }
-    // (NOTES 204) The sun eases to a place's own angle over the first moments there (env.js blends the air), and the
-    // shadows used to be seen sliding across the ground with it. They now stay out until the sun has stood still for a
-    // quarter of a second and the place's ground level is known, then come up softly over about half a second.
-    { const sunNow = G.sunDir.value, now = performance.now(), dt = Math.min(0.1, (now - (this.tLast || now)) / 1000); this.tLast = now;
-      if (!this.sunPrev) this.sunPrev = sunNow.clone();
-      const moved = this.sunPrev.angleTo(sunNow) > 0.0006 || this.basePrev !== this.base; this.sunPrev.copy(sunNow); this.basePrev = this.base;
-      if (moved) { this.still = 0; this.str = 0; if (this.casc) for (const c of this.casc) c.drawn = false; } else this.still = (this.still || 0) + dt;
-      this.str = this.still > 0.25 ? Math.min(1, (this.str || 0) + dt * 2) : 0; }
-    if (!this.casc) {
+  make() {
       this.casc = CASC.map((c) => { const rt = new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: true }); rt.depthTexture = new THREE.DepthTexture(SIZE, SIZE); rt.depthTexture.type = THREE.UnsignedIntType;
         return Object.assign({ rt, cam: new THREE.OrthographicCamera(-c.span, c.span, c.span, -c.span, 10, DIST * 2), drawn: false }, c); });
       this.cam = this.casc[0].cam;
@@ -53,7 +43,23 @@ export const SunShadow = {
           #endif
           vec4 w = modelMatrix * p; vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }`,
         fragmentShader: 'uniform float uTop; varying float vY; void main() { if (vY > uTop) discard; gl_FragColor = vec4(1.0); }' });
-    }
+  },
+  // (NOTES 553) both of its programs drawn with once, behind the loading screen (warm.js)
+  first(R) {
+    if (this.was1) return; this.was1 = true; if (!this.casc) this.make(); const g = new THREE.PlaneGeometry(10, 10), S = new THREE.Scene(), c = this.casc[0], T = R.getRenderTarget(), i = new THREE.InstancedMesh(g, this.mat, 1); i.setMatrixAt(0, new THREE.Matrix4()); const m = new THREE.Mesh(g, this.mat); m.frustumCulled = i.frustumCulled = false; S.add(m, i);
+    R.setRenderTarget(c.rt); R.render(S, c.cam); R.setRenderTarget(T); c.drawn = false; g.dispose(); i.dispose();
+  },
+  update(R, scene, camera) {
+    if (!this.on) { if (G.lx.value.y !== 0) G.lx.value.y = 0; this.str = 0; this.still = 0; return; }
+    // (NOTES 204) The sun eases to a place's own angle over the first moments there (env.js blends the air), and the
+    // shadows used to be seen sliding across the ground with it. They now stay out until the sun has stood still for a
+    // quarter of a second and the place's ground level is known, then come up softly over about half a second.
+    { const sunNow = G.sunDir.value, now = performance.now(), dt = Math.min(0.1, (now - (this.tLast || now)) / 1000); this.tLast = now;
+      if (!this.sunPrev) this.sunPrev = sunNow.clone();
+      const moved = this.sunPrev.angleTo(sunNow) > 0.0006 || this.basePrev !== this.base; this.sunPrev.copy(sunNow); this.basePrev = this.base;
+      if (moved) { this.still = 0; this.str = 0; if (this.casc) for (const c of this.casc) c.drawn = false; } else this.still = (this.still || 0) + dt;
+      this.str = this.still > 0.25 ? Math.min(1, (this.str || 0) + dt * 2) : 0; }
+    if (!this.casc) this.make();
     const qk = (this.q || 0) >= 1 ? 2 : 1;   /* (NOTES 210) a notch down in quality: each map is redrawn half as often */
     const f = this.frame++, todo = this.still > 0.2 ? this.casc.filter((c) => !c.drawn || f % (c.every * qk) === c.phase % (c.every * qk)) : []; if (!todo.length) { G.lx.value.y = this.ready && this.casc.every((c) => c.drawn) ? this.str * (this.max === undefined ? 1 : this.max) : 0; return; }
     const sun = G.sunDir.value; this.mat.uniforms.uTop.value = this.base + this.top;   // nothing above this height casts, measured in the world, not along the sun's slant
