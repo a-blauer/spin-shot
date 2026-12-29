@@ -46,6 +46,12 @@ class Ghost {
     let m = null; if (W) { try { m = game.vm.constructor.displayModel(game, this.wdef, 0, null, false, false, this.wskin || ''); } catch (e) { m = null; } }
     fitHeld(this.char, m);   // held in both hands: grip in the right, fore-end in the left (NOTES 171)
   }
+  // (NOTES 562) a boomerang that is in the air is not in his hand as well. h: 0 the right one, 1 the left
+  pairOut(h, until) { (this.pairT || (this.pairT = [0, 0]))[h] = until; }
+  pairShow(game) {
+    const T = this.pairT, R = this.char && this.char.userData.rig, W = this.wdef >= 0 ? game.data.weapons[this.wdef] : null; if (!T || !R || !R.held || !W || W.name !== 'Come-Back Kid') { this.pairT = null; return; }
+    [['A_boom', 'A_mag'], ['A_twin']].forEach((L, h) => { const o = L.map((n) => R.held.model.getObjectByName(n)).find((q) => q); if (o) o.visible = T[h] <= game.time; }); if (T[0] <= game.time && T[1] <= game.time) this.pairT = null;
+  }
 }
 
 if (typeof window !== "undefined") window.__Ghost = Ghost;   // for the teammate-model stills
@@ -216,7 +222,7 @@ export const Net = {
     for (const G of this.ghosts.values()) {
       if (!G.fresh) continue;
       const town = !!(g.village && g.village.on); if (!G.group || G.skin !== G.wantSkin || G.builtName !== G.name || !!G.inTown !== town) { G.inTown = town; G.build(g.scene, G.wantSkin); }
-      if (!town && G.gunFor !== G.wdef + ':' + (G.wskin || '')) G.fitGun(g);
+      if (!town && G.gunFor !== G.wdef + ':' + (G.wskin || '')) G.fitGun(g); if (G.pairT) G.pairShow(g);
       const prev = G.pos.clone(); G.pos.lerp(G.to, Math.min(1, dt * 12)); const st = g.seatFor ? g.seatFor(G) : null; if (st) { G.pos.copy(st); prev.copy(st); } G.seated = !!st;   /* (NOTES 511) sitting on something that carries it: where that is on this screen */ G.vel.copy(G.pos).sub(prev).divideScalar(Math.max(dt, 1e-3));
       G.forward.set(Math.sin(G.yaw), 0, Math.cos(G.yaw));
       G.group.visible = !G.dead || G.down; G.group.position.set(G.pos.x, G.pos.y - (G.down ? 70 : 95), G.pos.z); G.group.rotation.y = G.yaw + Math.PI;

@@ -135,7 +135,8 @@ export class Projectiles {
   }
   // (NOTES 541) a teammate's boomerang: the flight it has on his own screen, as near as it can be told from here. Out in a curve, on from one creature to the next, and back to where he threw it
   ghostBoom(P, dt) {
-    const B = P.gb, G = this.game; if (!B.sp) Object.assign(B, { sp: P.vel.length(), from: P.pos.clone(), went: 0, ph: 0, n: 0, t: 0, a: 0, off: 0, E: null });
+    const B = P.gb, G = this.game; if (!B.sp) { let own = null, bd = 320; if (G.net && G.net.ghosts) for (const O of G.net.ghosts.values()) { const d = O.pos.distanceTo(P.pos); if (d < bd) { bd = d; own = O; } } Object.assign(B, { own, sp: P.vel.length(), from: P.pos.clone(), went: 0, ph: 0, n: 0, t: 0, a: 0, off: 0, E: null }); }
+    if (B.own && B.own.pairOut) B.own.pairOut(B.sd < 0 ? 1 : 0, G.time + 0.12);
     B.t += dt; B.a += dt * 25; const step = B.sp * dt;
     if (B.ph === 0) { B.went += step; B.off = B.sd * Math.sin(Math.PI * Math.min(1, B.went / B.D)) * Math.min(170, B.D * 0.17); if (B.went > B.D + 90) B.ph = 2; } else B.off *= Math.exp(-9 * dt);
     if (B.ph === 1) { if (!B.E || B.E.dead || B.t > 0.7) B.ph = 2; else P.vel.copy(B.E.pos).sub(P.pos).setLength(B.sp * 1.1); }

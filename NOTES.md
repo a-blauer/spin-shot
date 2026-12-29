@@ -5046,3 +5046,8 @@ User: "We need to deeply analyze the elemental system to make sure there isnt a 
 ## 561. Five programs made again on every visit (2026-12-29)
 - Going into a level a third time (and every time after) had the graphics card make five programs again that it already had, and keep both: a longer loading screen, and memory that never came back (about 40 MB a visit here; 10 MB a program with the software renderer). `warm.js` keeps the first thrown-away surface of each pair of shaders for good, but that surface was thrown away a second time later on, and that freed it after all. Now it is held for good (`STAY`), and for each renderer by itself.
 - Measured (`tests/review/progleak.py DIST KEYS`, as a player goes, with the menus in between): web, pit, abbey, web, pit, abbey: 0 programs made on the second visits. The graphics process over six visits to level 7: 2,073 -> 2,086 MB (was 2,064 -> 2,190 over four).
+
+## 562. Two things teammates saw wrong (2026-12-29)
+- **Level 25**: a friend who went over the edge came back through the air by himself on everyone else's screen; only he had the dragon under him. Now the dragon goes to him there too (`rules_jaws.js mate`): who is over the edge is told from where he is (`over`, the same test as for yourself), nothing new is sent.
+- **Come-Back Kid**: on the others' screens both boomerangs stayed in his hands while one was in the air. The one that is thrown is gone from his hand until it is back (`net.js pairOut/pairShow`, called by `entities.js ghostBoom`).
+- Tools: `coop_jaws.py 25`, `coop_boom.py LEVEL` (two machines, pictures from the host's eyes; the renderer is only switched on for the picture).

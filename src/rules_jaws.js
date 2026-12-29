@@ -44,7 +44,7 @@ export class Jaws extends LevelRule {
     // claws on the bone, where one is on its way over
     if ((this.clT = (this.clT || 0) - dt) <= 0) { this.clT = 0.24; let c = null, cd = 2700; for (const E of g.enemies) { const y = E.pos.y, up = y - (E._jy ?? y); E._jy = y; if (up < 30 || y > 420) continue; const d = E.pos.distanceTo(me.pos); if (d < cd) { const [a1, b1] = this.loc(E.pos); if (Math.abs(depth(a1, b1)) < 340) { cd = d; c = E; } } } if (c && Math.random() < 0.6) this.loud('S_RimClimb', c.pos, 0.7, 1); }
     // over the edge
-    if (!this.lift && g.phase === 'Round' && !me.dead && !me.downed) { const [x, y] = this.loc(me.pos), f = me.pos.y - HALF, d = depth(x, y); if (!(Math.abs(x) < 900 && y < YB + 200 && y > YB - 800) && ((d < -130 && f < 60 && !me.grounded) || d < -420)) this.fetch(me); }
+    if (!this.lift && g.phase === 'Round' && !me.dead && !me.downed) { if (this.over(me)) this.fetch(me); }
   }
 
   // ================================================================ over her jaw, in at her eyes, up her neck
@@ -78,15 +78,15 @@ export class Jaws extends LevelRule {
   // ================================================================ the little dragon
   wayIn() { return { t: 0, T: 7.4, C: new THREE.CatmullRomCurve3([[1200, 13500, 3300], [900, 8200, 2300], [2300, 5200, 1500], [3300, 2400, 1250], [3500, -900, 1250], [1700, -3000, 1350], [-1900, -3000, 1350], [-3500, -900, 1250], [-3300, 2200, 1300], [-1800, 5000, 1800], [-1500, 8600, 2900], [-5200, 13500, 3600]].map(([x, y, z]) => this.w(x, y, z)), false, 'centripetal') }; }
   dragon(dt, time) {
-    const S = this.D_, d = this.dr, W = d.want, F = this.lift; S.t += dt; Object.assign(W, { air: 1, flap: 0.6, glide: 0.2, crouch: 0, rear: 0, jaw: 0.1, lid: 0, brow: 0, frill: 0.5, spread: 0, puff: 0, shake: 0, coil: 0, turn: 0, v: 0, lie: 0 }); let p, v;
-    if (F && F.t > 0) { p = F.c.getPoint(F.e); v = F.c.getTangent(clamp(F.e, 0.01, 0.99)); const a = Math.min(1, F.t / 0.35), at = p.clone().add(V3(0, -HALF - 6, 0)).sub(F.off || (F.off = V3(0, 250, 0))), s0 = F.o0 || (F.o0 = at.clone().add(V3(v.x * -900, -500, v.z * -900))); p = s0.clone().lerp(at, 1 - (1 - a) ** 2); W.flap = 1; W.glide = 0; S.way = null; S.a0 = null; }
+    const S = this.D_, d = this.dr, W = d.want, F = this.lift && this.lift.t > 0 ? this.lift : this.mate(dt); S.t += dt; Object.assign(W, { air: 1, flap: 0.6, glide: 0.2, crouch: 0, rear: 0, jaw: 0.1, lid: 0, brow: 0, frill: 0.5, spread: 0, puff: 0, shake: 0, coil: 0, turn: 0, v: 0, lie: 0 }); let p, v;
+    if (F) { if (F.Q) { p = F.Q.pos.clone(); v = F.v.clone(); } else { p = F.c.getPoint(F.e); v = F.c.getTangent(clamp(F.e, 0.01, 0.99)); } const a = Math.min(1, F.t / 0.35), at = p.clone().add(V3(0, -HALF - 6, 0)).sub(F.off || (F.off = V3(0, 250, 0))), s0 = F.o0 || (F.o0 = at.clone().add(V3(v.x * -900, -500, v.z * -900))); p = s0.clone().lerp(at, 1 - (1 - a) ** 2); W.flap = 1; W.glide = 0; S.way = null; S.a0 = null; }
     else if (S.way) { const w = S.way; w.t += dt; const u = clamp(w.t / w.T, 0, 1); p = w.C.getPointAt(u); v = w.C.getTangentAt(clamp(u, 0.002, 0.998)); W.flap = u < 0.12 ? 0.3 : 0.55; W.glide = u < 0.12 ? 0.8 : 0.3; CANDLES.forEach(([x, y], i) => { if (this.cd.want[i]) return; const c = this.w(x, y, 1300); if (Math.hypot(c.x - p.x, c.z - p.z) < 1650 && ((c.x - p.x) * v.x + (c.z - p.z) * v.z) > -200) { this.cd.light(i); S.br = { to: c, t: 0, dur: 0.42 }; this.loud('S_FireUp', c, 0.7, 1.5); } }); if (u >= 1) S.way = null; }
     else { // round and round outside, before the moon and back behind the hill
       const T = 46, a = (S.a0 ??= Math.atan2(d.pos.z - this.A.c[1] - 2000, d.pos.x - this.A.c[0])) + (S.r = (S.r || 0) + dt) / T * TAU, R = 12800 + 900 * Math.sin(S.r * 0.21), z = 3300 + 700 * Math.sin(S.r * 0.33); p = this.w(Math.cos(a) * R, 2000 + Math.sin(a) * R, z); const p2 = this.w(Math.cos(a + 0.02) * R, 2000 + Math.sin(a + 0.02) * R, z + 14 * Math.cos(S.r * 0.33)); v = p2.sub(p).normalize(); W.flap = 0.35 + 0.3 * Math.max(0, Math.sin(S.r * 0.9)); W.glide = 1 - W.flap; W.bank = -0.35;
       if ((S.bt = (S.bt ?? 9) - dt) <= 0 && Math.sin(a) > -0.2) { S.bt = rnd(9, 16); const q = this.w(Math.cos(a + 0.09) * 9300, 2000 + Math.sin(a + 0.09) * 9300, 0); const [x, y] = this.loc(q); q.y = this.gh(x, y) + 40; S.br = { to: q, t: 0, dur: 1.1 }; } }
-    if (d.pos.lengthSq() < 1 || (F && F.t > 0)) d.pos.copy(p); else d.pos.lerp(p, S.way ? 1 : Math.min(1, dt * 2.2)); const y1 = Math.atan2(v.x, v.z), da = ang(y1 - d.yaw); d.yaw += da * Math.min(1, dt * 7); if (W.bank === undefined || !(!S.way && !F)) W.bank = clamp(-da * 2.6, -0.9, 0.9); W.pitch = clamp(v.y * 0.8, -0.6, 0.6);
+    if (d.pos.lengthSq() < 1 || F) d.pos.copy(p); else d.pos.lerp(p, S.way ? 1 : Math.min(1, dt * 2.2)); const y1 = Math.atan2(v.x, v.z), da = ang(y1 - d.yaw); d.yaw += da * Math.min(1, dt * 7); if (W.bank === undefined || !(!S.way && !F)) W.bank = clamp(-da * 2.6, -0.9, 0.9); W.pitch = clamp(v.y * 0.8, -0.6, 0.6);
     if (S.br) { const b = S.br; b.t += dt; W.jaw = 0.9; W.brow = 1; const h = d.pos, a = ang(Math.atan2(b.to.x - h.x, b.to.z - h.z) - d.yaw); W.gx = clamp(a, -1.4, 1.4); W.up = clamp(Math.atan2(b.to.y - h.y - 200, Math.hypot(b.to.x - h.x, b.to.z - h.z)), -1, 1); if (d.rig && b.t > 0.10) breath(this.g, d.mouth(V3()), b.to, 3, dt); if (!b.snd && b.t > 0.1) { b.snd = true; this.loud('S_DrakeFire', d.pos, 1, 0.9); } if (b.t > b.dur) S.br = null; } else { W.gx = 0; W.up = 0; }
-    d.pose(dt); if (F && F.t > 0) d.seat(F.off).sub(d.pos); if (W.flap > 0.3) { const f = d.fp; if ((S.fp0 || 0) > f) this.loud('S_DrakeWing', d.pos, 0.8 * W.flap, 0.9); S.fp0 = f; } void time;
+    d.pose(dt); if (F) d.seat(F.off).sub(d.pos); if (W.flap > 0.3) { const f = d.fp; if ((S.fp0 || 0) > f) this.loud('S_DrakeWing', d.pos, 0.8 * W.flap, 0.9); S.fp0 = f; } void time;
   }
   // you went over the edge: he has you
   fetch(Q) {
@@ -94,7 +94,16 @@ export class Jaws extends LevelRule {
     this.lift = { t: 0, e: 0, dur: 2.0, from, to, c: new THREE.CatmullRomCurve3([from, low, mid.clone().lerp(low, 0.45), mid, to.clone().add(V3(0, 420, 0))], false, 'centripetal') }; g.carry = this.carry_; Q.vel.set(0, 0, 0); Q.invuln = Math.max(Q.invuln || 0, 2.4); const m = Q.maxHealth || 100; if (!g.godMode) Q.health = Math.max(Math.min(Q.health, m * 0.12), Q.health - m * 0.2); Q.hurtFlash = Math.min(1, (Q.hurtFlash || 0) + 0.5); g.audio.play('S_Hurt', 0.8, 1); g.audio.play('S_DrakeCry', 1, 1); Q.addShake(0.5); g.tip('jawFall', 'If you fall, the little dragon brings you back, but you lose 20% of your health.');
   }
   fly(Q, dt) {
-    const F = this.lift; if (!F) { this.g.carry = null; return false; } F.t += dt; const u = clamp(F.t / F.dur, 0, 1); F.e = u * u * (3 - 2 * u); Q.pos.copy(F.c.getPoint(F.e)); Q.vel.set(0, 0, 0); Q.grounded = false; Q.timeSinceJump = 0.3; Q.sliding = Q.wallRunning = false; Q.dashT = 0; Q.invuln = Math.max(Q.invuln || 0, 0.5); if (u >= 1) { this.lift = null; this.g.carry = null; Q.vel.set(0, -60, 0); Q.launchedT = 0; Q.airJumps = 0; const S = this.D_; S.way = { t: 0, T: 3.2, C: new THREE.CatmullRomCurve3([this.dr.pos.clone(), this.dr.pos.clone().add(V3(0, 500, 300)), this.w(this.loc(this.dr.pos)[0] * 0.6, 7600, 2600), this.w(-3000, 12800, 3300)], false, 'centripetal') }; } return true;
+    const F = this.lift; if (!F) { this.g.carry = null; return false; } F.t += dt; const u = clamp(F.t / F.dur, 0, 1); F.e = u * u * (3 - 2 * u); Q.pos.copy(F.c.getPoint(F.e)); Q.vel.set(0, 0, 0); Q.grounded = false; Q.timeSinceJump = 0.3; Q.sliding = Q.wallRunning = false; Q.dashT = 0; Q.invuln = Math.max(Q.invuln || 0, 0.5); if (u >= 1) { this.lift = null; this.g.carry = null; Q.vel.set(0, -60, 0); Q.launchedT = 0; Q.airJumps = 0; this.dragonOff(); } return true;
+  }
+  dragonOff() { const p = this.dr.pos; this.D_.way = { t: 0, T: 3.2, C: new THREE.CatmullRomCurve3([p.clone(), p.clone().add(V3(0, 500, 300)), this.w(this.loc(p)[0] * 0.6, 7600, 2600), this.w(-3000, 12800, 3300)], false, 'centripetal') }; }
+  over(P) { const [x, y] = this.loc(P.pos), f = P.pos.y - HALF, d = depth(x, y); return !(Math.abs(x) < 900 && y < YB + 200 && y > YB - 800) && ((d < -130 && f < 60 && !P.grounded) || d < -420); }
+  // (NOTES 562) a friend went over the edge: his own game has the dragon bring him back, and on this screen he came through the air by himself. Now the dragon goes to where he is, for as long as it takes
+  mate(dt) {
+    let M = this.pal; const L = this.g.net && this.g.net.ghosts ? [...this.g.net.ghosts.values()] : []; this.palOff = Math.max(0, (this.palOff || 0) - dt);
+    if (!M) { if (this.palOff > 0) return null; const Q = L.find((q) => q && q.pos && !q.dead && !q.downed && this.over(q)); if (!Q) return null; M = this.pal = { Q, t: 0, v: V3(0, 1, 0), was: Q.pos.clone() }; this.loud('S_DrakeCry', Q.pos, 1, 1); }
+    M.t += dt; const w = M.Q.pos.clone().sub(M.was); M.was.copy(M.Q.pos); if (w.length() > 1) { M.v.lerp(w.normalize(), Math.min(1, dt * 9)); if (M.v.lengthSq() < 0.01) M.v.set(0, 1, 0); M.v.normalize(); }
+    if (M.t < 2.25 && !M.Q.dead && L.includes(M.Q)) return M; this.pal = null; this.palOff = 0.8; this.dragonOff(); return null;
   }
 
   // ================================================================ what the player is told
