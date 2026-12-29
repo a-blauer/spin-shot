@@ -4931,3 +4931,13 @@ all guns the left hand is holding."
   class's shaders (`SPELL_SND`).
 - A missile without `onHit` goes through whoever is in its way (`tickPj`): give it an empty one if only its end matters.
 - Tools: `ab.sh`/`ab.py` (stills of an ability), `castcost.py` (what a step costs while it runs), `yardprev.py` (the Training Yard's moving picture), `sndchk.py` (which sounds were asked for, and are they there).
+
+## 552. Jewelry shows what it does, not a number (2026-12-28)
+User: "Also for jewelry- instead of having a power rating number lets put some intuitive symbols that display what the jewelry piece gives so its easy to recognize what it does at a glance".
+- `jewel_signs.js`: a small plate for every thing a piece gives. A plain thing is one picture (heart = max health, helmet = armor, blue shield = shield, boot = speed ...); a rule is "when this, then that": two pictures
+  with an arrow (skull > round: kills put ammo back; swap > round: swapping to an empty gun loads it). The colour is that of what you get: red health, grey armor, blue shield, green movement, brass guns and ammo,
+  teal spells, orange damage, gold crit, brown the rest. 47 pictures, 24 x 24, readable at 16. `jewelRows(it)` gives the lines with their keys; a new stat or rule on a piece needs an entry in `SIGN`.
+- Where: every tile in the jewelry box and the shop, over the fingers and under the ears (what sets a piece apart first, then health, armor, shield; `room` = how many pictures fit), in front of every line on the sheet
+  and in the summary, on the card when you pick one up or one levels up, on the recap, and under "Found here" on a level's page.
+- The power number is gone everywhere. `jewelPower` still decides inside which piece comes off when there is no room; the sheet says which one ("Replaces the Rosehip Band.").
+- The Endless button on a level's page was purple: now brown, green when it is on.

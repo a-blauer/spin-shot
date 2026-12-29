@@ -8,6 +8,7 @@ import { modOf, XPB } from './mods.js';
 import { DATA, RARITY_HEX } from './data.js';
 import { JEWEL, TIERS, JW_MAX, JW_RANK, jewelLines, jewelName, jewelPic, jewelCell } from './jewels.js';
 import { injectJewelCss } from './jeweler_ui.js';
+import { jewelSigns } from './jewel_signs.js';
 import { SORTS } from './sorts.js';
 
 // what each kind looks like and what its card says
@@ -81,11 +82,11 @@ function pop(L, name, line, pic, wide = false, bg = '') {
   if (!box) { box = document.createElement('div'); box.id = 'lootpop'; document.body.appendChild(box); }
   const hue = lootHue(L) || '#f4e4be', el = document.createElement('div');
   el.className = 'lp'; el.style.setProperty('--hue', hue);
-  if (L.kind === 'jewel') injectJewelCss(); el.innerHTML = `${L.kind === 'jewel' ? jewelPic(L.it.b) : `<img src="${bg ? BLANK : pic || lootPic(L)}" alt="">`}<div><b></b><span></span></div>`;
+  if (L.kind === 'jewel') injectJewelCss(); el.innerHTML = `${L.kind === 'jewel' ? jewelPic(L.it.b) : `<img src="${bg ? BLANK : pic || lootPic(L)}" alt="">`}<div><b></b>${L.kind === 'jewel' ? jewelSigns(L.it, 'lps') : ''}<span class="ln"></span></div>`;
   if (wide) { el.classList.add('wide'); el.querySelector('img').style.cssText = 'width:190px;height:104px;object-fit:contain;padding:4px;box-sizing:border-box;border-radius:12px;background:radial-gradient(circle at 50% 45%, #f0dcae, #c9a668)'; }
   else if (bg) el.querySelector('img').style.cssText = `width:104px;height:104px;border-radius:12px;background:${bg}, radial-gradient(circle at 50% 45%, #f0dcae, #c9a668)`;
   else if (pic) el.querySelector('img').style.cssText = 'width:92px;height:110px;background:radial-gradient(circle at 50% 45%, rgba(90,66,80,0.9), rgba(30,20,13,0.2) 72%)';   // big enough to see what it is
-  el.querySelector('b').textContent = name; el.querySelector('span').textContent = line;
+  el.querySelector('b').textContent = name; el.querySelector('span.ln').textContent = line;
   box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();
   setTimeout(() => el.classList.add('out'), wide ? 6000 : 3500); setTimeout(() => el.remove(), wide ? 6500 : 4000);
 }

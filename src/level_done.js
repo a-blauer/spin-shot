@@ -2,7 +2,8 @@
 // what it opened in town, the spores it paid, the mods found (with their pictures), and the way home. It shows itself
 // while a level stands won and goes when you leave (main.js: Enter, or the button).
 import { jewelPic, jewelName, jewelLines, JEWEL, TIERS, JW_MAX } from './jewels.js';
-import { injectJewelCss, jewelBadge } from './jeweler_ui.js';
+import { injectJewelCss } from './jeweler_ui.js';
+import { jewelSigns } from './jewel_signs.js';
 import { cosItem } from './cosmetics.js';
 import { Meta, UNLOCK_NAMES } from './meta.js';
 import { RARITY_HEX } from './data.js';
@@ -51,7 +52,7 @@ const CSS = `
 #lvdone .gc small { font: 700 14px/1.3 "Nunito", sans-serif; color: #d8ccb0; margin-top: 3px; }
 #lvdone .gc.gn { width: 236px; box-shadow: inset 0 0 0 3px #ffcf4a, 0 4px 14px rgba(255,190,60,.28); } #lvdone .gc.gn img { width: 212px; height: 116px; border-radius: 10px; background: radial-gradient(circle at 50% 45%, #f0dcae, #c9a668); padding: 6px; box-sizing: border-box; margin-bottom: 7px; } #lvdone .gc.gn b { color: #ffcf4a; font-size: 19px; }
 #lvdone .gc.jw { box-shadow: inset 0 0 0 2px var(--t), 0 4px 9px rgba(0,0,0,.35); }
-#lvdone .gc.jw b { color: var(--t); }
+#lvdone .gc.jw b { color: var(--t); } #lvdone .gc.jw .jsr { margin: 0 0 6px; } #lvdone .gc.jw .jsg { --h: 25px; }
 #lvdone h3.lvu { margin-top: 14px; } #lvdone .ups { display: flex; flex-wrap: wrap; gap: 8px; } #lvdone .up { display: flex; align-items: center; gap: 8px; padding: 5px 13px 5px 6px; border-radius: 12px; background: rgba(16,24,10,.5); box-shadow: inset 0 0 0 2px var(--t); } #lvdone .up .jwpic { width: 46px; height: 46px; flex: none; } #lvdone .up b { display: block; font: 900 15px/1.1 "Fraunces", serif; color: var(--t); } #lvdone .up small { font: 800 14px/1.2 "Nunito", sans-serif; color: #f4e7c8; } #lvdone .up em { display: inline-block; width: 0; height: 0; border: 5px solid transparent; border-left: 7px solid #a4ec5a; margin: 0 -2px 0 3px; }
 #lvdone .bed { max-height: calc(60 * var(--vh)); overflow: auto; }
 #lvdone .foot { display: flex; justify-content: flex-end; }
@@ -100,7 +101,7 @@ function build(game) {
   const C = [], N = [], card = (cls, pic, name, sub, st = '') => C.push(`<div class="gc ${cls}"${st}>${pic}<b>${name}</b><small>${sub}</small></div>`), im = (src) => (src ? `<img src="${src}" alt="">` : '');
   for (const n of P.gunsRun || []) { let img = ''; try { img = game.gunThumb ? game.gunThumb(n) : ''; } catch (e) { /* none */ } const r = gunRar(n); card('gn', im(img), escH(n), r === 'Common' ? 'New gun' : `New ${r} gun`, r === 'Common' ? '' : ` style="--rc:${RARITY_HEX[r]}"`); }
   for (const k of P.cosRun || []) { const [sl, id] = k.split(':'), I = cosItem(sl, id) || {}; const bg = window.__cosBg ? window.__cosBg(sl, id) : ''; card('cl', bg ? `<i class="cp" style="background:${bg}"></i>` : '', escH(I.name || id), SLOT_NAME[sl] || ''); }
-  if ((P.jwRun || []).length) { injectJewelCss(); for (const it of P.jwRun) C.push(`<div class="gc jw" style="--t:${TIERS[JEWEL[it.b].t].hex}">${jewelPic(it.b)}<b>${escH(jewelName(it))}</b>${jewelBadge(it)}<small>New ${JEWEL[it.b].k === 'neck' ? 'earring' : 'ring'}<br>${jewelLines(it).join('<br>')}</small></div>`); }
+  if ((P.jwRun || []).length) { injectJewelCss(); for (const it of P.jwRun) C.push(`<div class="gc jw" style="--t:${TIERS[JEWEL[it.b].t].hex}">${jewelPic(it.b)}${jewelSigns(it)}<b>${escH(jewelName(it))}</b><small>New ${JEWEL[it.b].k === 'neck' ? 'earring' : 'ring'}<br>${jewelLines(it).join('<br>')}</small></div>`); }
   for (const M of mods) card('md', modArt(M.id), escH(M.name), 'New mod');
   for (const t of [3, 2, 1]) { const n = (P.xpbRun || []).filter((x) => x === t).length; if (n) card('it', itemPic('xp' + t, 72), `${n} ${XPB[t].name}${n > 1 ? 's' : ''}`, `${XPB[t].xp} XP${n > 1 ? ' each' : ''}`); }
   if (P.bindRun) card('it', itemPic('binding', 72), `${P.bindRun} Myconid Binding${P.bindRun > 1 ? 's' : ''}`, 'For the Mods tab'); if (P.shardRun) card('it', itemPic('shard', 72), `${P.shardRun} Psiloshard${P.shardRun > 1 ? 's' : ''}`, 'Rare find');

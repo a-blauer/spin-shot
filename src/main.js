@@ -12,6 +12,7 @@ import { preloadGunSounds } from './gunsound.js';
 import { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, compactCharacter, dropCharacter } from './character.js';
 import { loadJewels, fingerPlan } from './jewels3d.js';
 import { levelJewels, jewelPic, JEWEL, jewelLines, TIERS } from './jewels.js';
+import { jewelSigns } from './jewel_signs.js';
 import { cosDropPool } from './cos_drops.js';
 import { gunsLeft, gunsAll, gunsShut } from './gun_drops.js';
 import { XPB, BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_AT, modCostOf, GUN_MAX, GUN_XP } from './mods.js';
@@ -1102,7 +1103,7 @@ function renderLobby() {
     // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
     { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && !cur.behemoth), guns = (AG && AG.guns) || [], ball = AG && AG.xpb, nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
       const JL = cur.behemoth ? [] : levelJewels(cur.n);
-      const row = (img, name, sub, got) => `<div class="lgrow ${got ? 'got' : ''}">${img}<div><b>${esc2(name)}</b>${sub ? `<span>${esc2(sub)}</span>` : ''}</div>${got ? '<i class="ok">✓</i>' : ''}</div>`;
+      const row = (img, name, sub, got, signs = '') => `<div class="lgrow ${got ? 'got' : ''}">${img}<div><b>${esc2(name)}</b>${signs}${sub ? `<span>${esc2(sub)}</span>` : ''}</div>${got ? '<i class="ok">✓</i>' : ''}</div>`;
       h += '<section class="lvgive">';
       // first clear
       h += `<div class="lgcard first"><h4>${cleared ? 'Unlocked by clearing this level' : 'Clear this level to unlock'}</h4>`;
@@ -1115,7 +1116,7 @@ function renderLobby() {
       h += '</div>';
       // found more often here
       if (JL.length) { h += '<div class="lgcard here"><h4>Found here</h4>';
-      for (const Q of JL) h += row(jewelPic(Q.id, 'lgitem'), Q.name, `${TIERS[Q.t].name} ${Q.k === 'neck' ? 'earring' : 'ring'}, drops more often here`, !!Meta.jewelOf(Q.id));
+      for (const Q of JL) h += row(jewelPic(Q.id, 'lgitem'), Q.name, `${TIERS[Q.t].name} ${Q.k === 'neck' ? 'earring' : 'ring'}, drops more often here`, !!Meta.jewelOf(Q.id), jewelSigns({ b: Q.id }, 'lgs'));
       h += '</div>'; }
       // every run
       h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'sometimes, mostly from elites and bosses', false)}${row('<img class="lgitem" src="ui/items/xp1.webp" alt="">', 'XP balls', cur.power >= 8 ? '100, 300 or 750 XP for a gun, class or jewelry' : '100 or 300 XP for a gun, class or jewelry', false)}${(() => { const all = cosDropPool(), n = all.filter((k) => Meta.cosOwned(...k.split(':'))).length; return row('<span class="lgic cl">❖</span>', 'Clothes', n < all.length ? `a rare drop, ${n} of ${all.length} found` : 'you’ve found all of them', n >= all.length); })()}${(() => { const n = gunsLeft().length, all = gunsAll(), sh = gunsShut(), got = all - n - sh.length; return row(`<img class="lggun" style="filter:brightness(0) opacity(.55)" src="${modelThumb('gun', gunsLeft()[0] || 'Copperhead')}" alt="">`, 'A new gun', n ? `a very rare drop, ${got} of ${all} found` : sh.length ? `${got} of ${all} found, the next drops from mastery level ${Math.min(...sh.map(gunMl))}` : 'you’ve found every gun', !n && !sh.length); })()}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
