@@ -15,7 +15,8 @@ import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { loadRig, Rigged } from './rigged.js';
 import { bend, frame, ik } from './limbs.js';
-import { V3, clamp, lerp, flat, ground, facing, say, near, blow, stride, nextGid, AMBER, fresh, foe, ahead, toward, face, drawn, drawRate } from './bosskit.js';
+import { V3, clamp, lerp, flat, ground, facing, say, near, blow, stride, nextGid, AMBER, fresh, foe, ahead, toward, face, drawn, drawRate, veer } from './bosskit.js';
+import { Alive } from './alive.js';
 import * as P2 from './props_reed.js';
 
 const D2R = Math.PI / 180, M4 = () => new THREE.Matrix4(), JAW0 = 0.5, TW = 0.24;
@@ -86,7 +87,9 @@ const POLE_A = [0.9, 0.4, -0.22], POLE_L = [0.6, 0.6, 0.5];
 // ------------------------------------------------------------------ the pose, and where it puts every bone
 export class Toad {
   // B: whoever has him: { time, walk, stride, hurtT }
-  constructor(B) { this.B = B; this.isToad = true; this.cur = {}; for (const c of CH) this.cur[c] = REST[PAIR[c] || c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.3; this.bm = BONES.map(() => M4()); this.ready = false; this.hat = { a: 0, v: 0 }; this.blink = 2; this.look = null; this.lastUp = 0; bindMats(); this.loc = {}; }
+  constructor(B) { this.B = B; this.isToad = true; this.cur = {}; for (const c of CH) this.cur[c] = REST[PAIR[c] || c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.3; this.bm = BONES.map(() => M4()); this.ready = false; this.hat = { a: 0, v: 0 }; this.blink = 2; this.look = null; this.lastUp = 0; bindMats(); this.loc = {};
+    // (NOTES 555) he shakes a little when he comes to rest, as a bag of water does; and his head comes round after you as far as a toad's can
+    this.alive = new Alive({ tr: [3.1, 0.5, 1.4], ch: [3.1, 0.55, 1.3], hd: [2.7, 0.5, 1.1], sq: [2.7, 0.34, 1.2, 0], sac: [2.6, 0.4, 1, 0] }, { h: 120, z: 40, yaw: 38, up: 24, down: 24, f: 2, off: { lash: 0, lash2: 0, gulp: 0.2, spit: 0.8, croak: 0.6, enter: 0, roar: 0.2, stuck: 0, slide: 0.4, die: 0 } }); }
   set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; }
   // sat there: breathing, his throat going, a look about; or, when he must, on his way on all fours
   base(c) {
@@ -101,6 +104,7 @@ export class Toad {
   }
   tick(dt) {
     const B = this.B; this.mix = Math.min(1, this.mix + dt / 0.14); const k = EASE.s(this.mix), C = this.cur; for (const c of CH) { const s = this.sample(c); if (this.from && k < 1) for (let j = 0; j < s.length; j++) s[j] = lerp(this.from[c][j], s[j], k); C[c] = s; }
+    this.alive.springs(C, dt, this.n); this.alive.look(this, dt, [C.tr, C.ch], C.hd);
     // in the air: a true arc, and his feet stay where they pushed off from for as long as his legs reach
     { let u = -1; if (this.n === 'leap') u = (this.t - LEAP_UP) / LEAP_T; else if (this.n === 'enter') u = (this.t - 0.82) / 1.08; if (this.n === 'enter') { const v = clamp(u, 0, 1); C.rt[1] = -PERCH[0] * (1 - v); C.rt[2] = Math.max(0, PERCH[1] * (1 - v) + 4 * 190 * v * (1 - v)); } else if (this.n === 'leap') C.rt[2] = u > 0 && u < 1 ? LEAP_H * 4 * u * (1 - u) : 0; if (u > 0 && u < 0.12) for (const f of ['fl', 'fr']) C[f][1] -= Math.min(60, C.rt[2] - this.lastUp) * (1 - u / 0.12); if (u <= 0) this.lastUp = C.rt[2]; }
     const h = Math.max(0, B.hurtT || 0); C.tr[0] -= h * 4; C.hd[0] -= h * 6; C.sq[0] *= 1 - h * 0.03; this.ready = false; void dt;
@@ -205,6 +209,7 @@ export const TOAD_MOVES = {
     const L = near(E), P = L[S.n % Math.max(1, L.length)] || G.player;
     if (!S.on) { face(E, flat(C.To), 3000); if (t > LEAP_UP - 0.14) { S.on = true; S.a = E.pos.clone(); landing(E, S, P, land - t); G.audio.playAt('S_Groan1', E.pos, 1, 0.9); } else { E.stop(); return; } }
     if (!S.mk) { landing(E, S, P, land - t, 1 - Math.exp(-dt * 7)); face(E, S.d, 4000); if (t >= land - warn) { S.mk = true; blow(E, S.b, 415, land - t, 1.15, AMBER, 0, SPLASH); } }
+    if (S.mk) face(E, flat(C.To), 3000);   // (NOTES 555) where he comes down is settled: on the way there he turns to where you are now, and he does not land with his back to you
     if (t > LEAP_UP && !S.up) { S.up = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, 0.6); splash(E, E.pos, 1.8); } const u = clamp((t - LEAP_UP) / LEAP_T, 0, 1); if (u > 0 && u < 1) { carry(E, lerp(S.a.x, S.b.x, u), lerp(S.a.z, S.b.z, u)); E.airUp = true; } else setDown(E);
     if (u >= 1 && !S.hit) { S.hit = true; const p = E.feet(); G.audio.playAt('S_Slam', p, 1.4, 0.45); G.shakeAt(p, 1100); const R = rule(E); if (R && R.landed) R.landed(E); for (let i = 0; i < 2 + ph; i++) stool(E, L[i % Math.max(1, L.length)] || P, i, 0.85, 175, i ? frandRange(200, 480) : 0); }
     if (S.n < S.most - 1 && t > land + 0.3) { S.n++; S.st = T - 0.06; S.on = S.up = S.hit = S.mk = false; return; } if (t > land + 0.6) { if (Math.hypot(C.To.x, C.To.z) < 720 && Math.random() < 0.55) { E.ownNext = 'ToadFlop'; E.bossTimer = 0.05; } C.done(); }
@@ -246,7 +251,7 @@ export const TOAD_MOVES = {
   // three of his own down his throat, and back out at you
   ToadGulp(E, dt, C, S) {
     const T = E.bossT, G = E.game, ph = E.phase || 1; E.stop(); if (!S.on) { S.on = true; S.i = 0; S.n = 0; S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 3000); }
-    if (!S.spit) { E.act = { n: 'gulp', t: T }; const Y = [-32, 27, -8]; if (S.i < 3 && T > 0.3 + S.i * 0.42) { const a = Y[S.i++] * D2R, d = V3(S.d.x * Math.cos(a) + S.d.z * Math.sin(a), 0, S.d.z * Math.cos(a) - S.d.x * Math.sin(a)); G.audio.playAt('S_SwingBig', E.pos, 0.9, 1.7); let q = 0; for (const K of G.enemies) { if (q > 1 || K.dead || K === E || K.isBoss || K.ai === 'Flyer') continue; const x = K.pos.x - E.pos.x, z = K.pos.z - E.pos.z, f = x * d.x + z * d.z; if (f > 40 && f < 980 && Math.abs(x * d.z - z * d.x) < 190) { q++; S.n++; K.lastHitExplosive = true; K.noPay = true; K.takeHit(1e9, K.pos, d.clone().negate(), false); } } G.audio.playAt('S_Gib', E.pos, 0.8, 0.7); } if (T > 1.5) { S.spit = T; S.k = 0; } return; }
+    if (!S.spit) { S.d = veer(S.d, C.To, dt * 1.1); E.aimAt = E.pos.clone().addScaledVector(S.d, 3000); E.act = { n: 'gulp', t: T }; const Y = [-32, 27, -8]; if (S.i < 3 && T > 0.3 + S.i * 0.42) { const a = Y[S.i++] * D2R, d = V3(S.d.x * Math.cos(a) + S.d.z * Math.sin(a), 0, S.d.z * Math.cos(a) - S.d.x * Math.sin(a)); G.audio.playAt('S_SwingBig', E.pos, 0.9, 1.7); let q = 0; for (const K of G.enemies) { if (q > 1 || K.dead || K === E || K.isBoss || K.ai === 'Flyer') continue; const x = K.pos.x - E.pos.x, z = K.pos.z - E.pos.z, f = x * d.x + z * d.z; if (f > 40 && f < 980 && Math.abs(x * d.z - z * d.x) < 190) { q++; S.n++; K.lastHitExplosive = true; K.noPay = true; K.takeHit(1e9, K.pos, d.clone().negate(), false); } } G.audio.playAt('S_Gib', E.pos, 0.8, 0.7); } if (T > 1.5) { S.spit = T; S.k = 0; } return; }
     const q = T - S.spit, n = Math.min(5, 3 + ph); E.act = { n: 'spit', t: q }; if (S.k < n && q > 0.27 + S.k * 0.3) { const L = near(E), P = L[S.k % Math.max(1, L.length)] || G.player, v = P.vel || V3(), i = S.k++, at = ground(E, V3(P.pos.x + v.x * (i % 2 ? 0.78 : 0.5) + frandRange(-60, 60), 0, P.pos.z + v.z * (i % 2 ? 0.78 : 0.5) + frandRange(-60, 60))), from = E.feet().addScaledVector(S.d, 270).add(V3(0, 300, 0)), tm = 0.85; G.audio.playAt('S_Spit', from, 1.2, 0.5); G.projectiles.spawn({ hostile: true, pos: from, vel: V3((at.x - from.x) / tm, (at.y + 30 - from.y) / tm + 0.5 * 1500 * tm, (at.z - from.z) / tm), gravity: 1500, damage: 0, splash: 0, life: tm + 0.05, kind: 'Orb', color: [0.5, 0.62, 0.26], radius: 46 }); blow(E, at, 235, tm, 0.85, GREEN, 0, 6); void i; }
     if (!S.turn && q > 0.2) { S.turn = true; } S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 3000); if (q > 2.1) C.done();
   },

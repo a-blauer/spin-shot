@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { stone, stoneMat } from './stone.js';
 import { addBlight, madeHere } from './blight.js';
 import { V3, clamp, lerp, fresh } from './bosskit.js';
+import { Alive } from './alive.js';
 import { Gait, Loose } from './giltwalk.js';
 import { A, REST, MOOD, CH, FEET, EASE } from './giltposes.js';
 
@@ -24,7 +25,9 @@ const SH = [V3(-39, 100, 1), V3(39, 100, 1)], EL = [V3(-40, 73, 1), V3(40, 73, 1
 
 export class Gilded {
   // B: whoever has him: { time, hurtT, feet, yaw3 }
-  constructor(B) { this.B = B; this.isGilt = true; this.Q = { swing: { cut1: [0.55, 0.86], cut2: [0.27, 0.6], slam: [0.55, 0.68], hurl: [0.4, 1.25], stroke: [0.5, 0.78], breach: [0, 1] }, tip: [168, 70] }; this.cur = {}; for (const c of CH) this.cur[c] = REST[c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.46; this.bm = BONES.map(() => M4()); this.pm = Array.from({ length: PLATES }, () => M4()); this.off = new Set(); this.gait = new Gait(S3); this.crown = new Loose(2.7, 0.16, 15); this.mood = 0; this.bare = 0; this.sits = false; this.mal = true; this.look = null; this.malW = null;   /* his hammer, when it is out of his hands: where it is in the world (kingworks.js) */ this.ready = false; this.span = 900; this.jig = 0; this.lk = 0; this.stepped = null; }
+  constructor(B) { this.B = B; this.isGilt = true; this.Q = { swing: { cut1: [0.55, 0.86], cut2: [0.27, 0.6], slam: [0.55, 0.68], hurl: [0.4, 1.25], stroke: [0.5, 0.78], breach: [0, 1] }, tip: [168, 70] }; this.cur = {}; for (const c of CH) this.cur[c] = REST[c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.46; this.bm = BONES.map(() => M4()); this.pm = Array.from({ length: PLATES }, () => M4()); this.off = new Set(); this.gait = new Gait(S3); this.crown = new Loose(2.7, 0.16, 15); this.mood = 0; this.bare = 0; this.sits = false; this.mal = true; this.look = null; this.malW = null;   /* his hammer, when it is out of his hands: where it is in the world (kingworks.js) */ this.ready = false; this.span = 900; this.jig = 0; this.lk = 0; this.stepped = null;
+    // (NOTES 555) his eyes stay on you through his blows as well, and all that gold comes after him
+    this.alive = new Alive({ bd: [3.8, 0.56, 1.4, 6], tr: [3.8, 0.55, 1.4], hd: [3, 0.5, 1.1] }, { h: 126, z: 12, yaw: 74, up: 26, down: 36, f: 2.4, off: { dive: 0, swim: 0, breach: 0.2, rise: 0.6, gives: 0, off: 0.3, roar: 0.3, bald: 0.2, enter: 0, still: 0, sit: 0, die: 0 } }); }
   set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.from.bd[4] -= 360 * Math.round(this.from.bd[4] / 360); this.from.ml[3] -= 360 * Math.round(this.from.ml[3] / 360); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; const t = this.t; if (n === 'hurl') this.mal = t < 1.24; else if (n === 'fetch') this.mal = t >= 0.8; else if (n) this.mal = true; }
   // on his way, or standing: what is under everything else he does
   base(c) {
@@ -51,7 +54,8 @@ export class Gilded {
     // what hits him rings: he shakes, stiff, and stops
     { const q = Math.max(0, B.hurtT || 0); this.jig += dt * 60; const s = Math.sin(this.jig); C.tr[2] += s * q * 3.4; C.hd[2] -= s * q * 5; C.bd[5] += s * q * 1.2; }
     // his eyes are on you, whatever the rest of him does: his head comes round, not all at once
-    if (this.look && (!A[this.n] || this.n === 'still' || this.n === 'sit') && !this.lock) { const f = B.feet; if (f) { const a = Math.atan2(this.look.x - f.x, this.look.z - f.z) - y, st = this.n === 'still' || this.n === 'sit', to = clamp(Math.atan2(Math.sin(a), Math.cos(a)) / D2R, st ? -100 : -62, st ? 100 : 62); this.hy = this.hy === undefined ? to : this.hy + clamp(to - this.hy, -dt * 420, dt * 420); this.lk = Math.min(1, this.lk + dt * 5); const w = st ? 1 : EASE.s(this.lk); C.hd[1] = lerp(C.hd[1], this.hy - (st ? 0 : C.bd[4] + C.tr[1]), w); } } else { this.lk = 0; if (this.held_ !== undefined) C.hd[1] = this.held_; else this.hy = undefined; }
+    this.alive.springs(C, dt, this.n); if (this.n !== 'still' && this.n !== 'sit' && !this.lock && this.held_ === undefined) { this.alive.look(this, dt, [[C.bd[3], C.bd[4], C.bd[5]], C.tr], C.hd); this.lk = 0; this.hy = undefined; }
+    else if (this.look && !this.lock) { const f = B.feet; if (f) { const a = Math.atan2(this.look.x - f.x, this.look.z - f.z) - y, st = this.n === 'still' || this.n === 'sit', to = clamp(Math.atan2(Math.sin(a), Math.cos(a)) / D2R, st ? -100 : -62, st ? 100 : 62); this.hy = this.hy === undefined ? to : this.hy + clamp(to - this.hy, -dt * 420, dt * 420); this.lk = Math.min(1, this.lk + dt * 5); const w = st ? 1 : EASE.s(this.lk); C.hd[1] = lerp(C.hd[1], this.hy - (st ? 0 : C.bd[4] + C.tr[1]), w); } } else { this.lk = 0; if (this.held_ !== undefined) C.hd[1] = this.held_; else this.hy = undefined; }
     // his crown is only set on: it is always a little late
     if (this.n !== 'still' && this.n !== 'sit') { C.ht[0] += this.crown.y; C.ht[1] += this.crown.x; C.ht[2] -= this.crown.z; }
     this.ready = false; this.solve(); { const h = V3(0, 150, 0).applyMatrix4(this.bm[2]), c = Math.cos(y), s = Math.sin(y), w = V3(F.x / S3 + h.x * c + h.z * s, (F.y || 0) / S3 + h.y, F.z / S3 - h.x * s + h.z * c); this.crown.tick(dt, w, 0.5); const q = this.crown; void q; }

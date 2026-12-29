@@ -24,6 +24,8 @@ export const ahead = (E, P, t, k = 0.75, max = 720) => { const v = P.vel || V3()
 export const toward = (E, P, t, k) => flat(ahead(E, P, t, k).sub(E.pos));
 export const turnBy = (d, a) => { const b = Math.atan2(d.x, d.z) + a; return V3(Math.sin(b), 0, Math.cos(b)); };
 export const yawOf = (d) => Math.atan2(d.z, d.x);
+// (NOTES 555) a direction turned toward another, by m at most: he comes round after you with something in his hands
+export const veer = (d, w, m) => { const a = Math.atan2(d.x, d.z), q = Math.atan2(w.x, w.z) - a, b = a + clamp(Math.atan2(Math.sin(q), Math.cos(q)), -m, m); return V3(Math.sin(b), 0, Math.cos(b)); };
 export const face = (E, d, r = 1600) => { E.aimAt = E.pos.clone().addScaledVector(d, r); };
 // a marked place of any shape (floorlooks.js inside(): kind 1 a lane, 2 a wedge)
 export const mark = (E, at, r, delay, k, gid = 0, look = 1, sh = null, col = AMBER) => { const H = E.game.hazards.marker(ground(E, at), E.attackDamage * k, r, Math.max(0.05, delay), col, look, sh); if (H) { H.label = E.boss.name; if (gid) H.gid = gid; } return H; };

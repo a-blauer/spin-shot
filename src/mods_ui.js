@@ -60,7 +60,7 @@ const CSS = `
 #mb .sig.off b { color: #cbb79d; }
 #mb .sig .lk { flex: none; margin-top: 1px; }
 #mb .sig .rd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; font: 700 13px "Nunito", sans-serif; color: #ab8054; } #mb .sig .rd i { font-style: normal; padding: 1px 7px; border-radius: 8px; background: color-mix(in srgb, var(--h) 30%, #fff8e8); color: #35281a; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h) 70%, transparent); }
-#mb .sig.hy { background: linear-gradient(180deg, rgba(160,120,255,.22), rgba(100,70,180,.12)); box-shadow: inset 0 0 0 1.5px rgba(192,168,255,.55); border-radius: 12px; align-items: center; } #mb .sig.hy b { color: #d8c8ff; }
+#mb .sig.hy { background: linear-gradient(180deg, rgba(236,150,60,.22), rgba(150,84,24,.14)); box-shadow: inset 0 0 0 1.5px rgba(255,190,110,.55); border-radius: 12px; align-items: center; } #mb .sig.hy b { color: #ffd6a0; }
 #mb .sig.hy .pair { display: flex; flex: none; } #mb .sig.hy .pair .modart { width: 40px; height: 40px; }
 #mb .it.sub { margin-left: 18px; grid-template-columns: 56px 1fr; } #mb .it b em.cu { font: 800 11px "Nunito", sans-serif;  margin-left: 6px; padding: 0 5px; border-radius: 6px; background: rgba(138,255,193,.16); color: #8affc1; vertical-align: middle; }
 #mb .it small em.cu { font-style: normal; margin-left: 6px; padding: 0 5px; border-radius: 6px; background: rgba(138,255,193,.16); color: #8affc1; font-weight: 800; }
@@ -101,12 +101,12 @@ const CSS = `
 #mb .tag .own .n.many { background: var(--h); color: #281e13; box-shadow: 0 1px 0 rgba(0,0,0,.35); }
 #mb .tag .own .pips { display: inline-flex; gap: 3px; } #mb .tag .own .pips i { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px #6a4f34; } #mb .tag .own .pips i.u { background: #6a4f34; }
 /* (NOTES 260) the keystone socket */
-#mb .krow { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 18px 14px 20px 12px; background: linear-gradient(90deg, rgba(60,36,80,.55), rgba(20,14,26,.5)); box-shadow: inset 0 0 0 2px rgba(217,168,255,.45); color: #d8c8e8; font-size: 14px; line-height: 1.3; }
-#mb .krow b { display: block; font: 800 17px "Fraunces", serif; color: #ead8ff; }
+#mb .krow { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 18px 14px 20px 12px; background: linear-gradient(90deg, rgba(104,66,24,.6), rgba(30,20,9,.5)); box-shadow: inset 0 0 0 2px rgba(242,187,60,.45); color: #ead9b4; font-size: 14px; line-height: 1.3; }
+#mb .krow b { display: block; font: 800 17px "Fraunces", serif; color: #ffe2a6; }
 #mb .krow .modart { width: 64px; height: 64px; flex: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,.6)); }
 #mb .krow.full { cursor: pointer; position: relative; box-shadow: inset 0 0 0 2px var(--h), 0 0 16px color-mix(in srgb, var(--h) 35%, transparent); } #mb .krow.full:hover { filter: brightness(1.1); }
 #mb .krow .off { position: absolute; top: 8px; right: 10px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.55); color: #f2e8d5; font: 700 15px/20px "Nunito", sans-serif; text-align: center; }
-#mb .krow .kplus { font: 400 34px "Fraunces", serif; color: rgba(217,168,255,.6); width: 64px; text-align: center; }
+#mb .krow .kplus { font: 400 34px "Fraunces", serif; color: rgba(242,187,60,.65); width: 64px; text-align: center; }
 #mb .krow.lock { filter: saturate(.4); opacity: .85; } #mb .krow.lock svg { flex: none; }
 #mb .krow .kbad { display: block; margin-top: 4px; color: #ffb4a0; font-weight: 700; }
 #mb .tag.key .win { background: radial-gradient(circle at 50% 50%, #3c2d1e, #15100b); }

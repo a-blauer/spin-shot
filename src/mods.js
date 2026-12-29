@@ -22,13 +22,13 @@ const ALL_MODS = [
   { id: 'fire', name: 'Fire', stat: 'ElemFire', base: 0.07, per: 0.03, el: 'fire', text: 'chance on hit to set enemies on fire' },
   { id: 'ice', name: 'Frost', stat: 'ElemIce', base: 0.07, per: 0.03, el: 'ice', text: 'chance on hit to chill and slow enemies' },
   { id: 'blood', name: 'Blood', stat: 'ElemBlood', base: 0.07, per: 0.03, el: 'blood', text: 'chance on hit to make enemies bleed' },
-  { id: 'shock', name: 'Shock', stat: 'ElemShock', base: 0.07, per: 0.03, el: 'shock', text: 'chance on hit for lightning to jump between enemies' },
+  { id: 'shock', name: 'Shock', stat: 'ElemShock', base: 0.07, per: 0.03, el: 'shock', text: 'chance on hit for lightning to jump between enemies. A lone enemy is hit again instead' },
   // (NOTES 164) Weaken: a chance on hit (scaled by fire rate like the elements) to weaken the enemy against magic. It
   // stacks up to WEAK_MAX; the next spell to hit it uses every stack for WEAK_PER more damage each.
   { id: 'weaken', name: 'Weaken', stat: 'Weaken', base: 0.08, per: 0.03, weak: true, text: 'chance on hit to weaken an enemy (up to 10 stacks). Your next spell hit uses the stacks up and deals 10% more damage for each' },
   { id: 'eldmg', name: 'Elemental Damage', stat: 'ElementDamage', per: 0.1, text: 'damage from fire, frost, bleeding, lightning and reactions' },
   // (NOTES 261) payoffs: each one rewards a gun that already puts its element on enemies (in the Element drawer)
-  { id: 'kindle', name: 'Kindling', stat: 'BurnDamage', per: 0.1, fam: 'Element', text: 'damage to burning enemies' },
+  { id: 'kindle', name: 'Kindling', stat: 'BurnDamage', per: 0.07, fam: 'Element', text: 'damage to burning enemies' },
   { id: 'brittle', name: 'Brittle', stat: 'BrittleCrit', per: 0.04, fam: 'Element', text: 'crit chance against chilled enemies' },
   { id: 'hemo', name: 'Hemorrhage', stat: 'BleedPower', per: 0.1, fam: 'Element', text: 'bleed damage' },
   { id: 'overload', name: 'Overload', stats: [['ShockJumps', 0, 0.2], ['ShockPower', 0, 0.05]], fam: 'Element', line: (v, lv) => `Lightning jumps to ${Math.round(0.2 * lv * 10) / 10} more enemies and deals ${Math.round(5 * lv)}% more damage` },
@@ -122,7 +122,8 @@ export const keyChance = (E) => (E.isBoss ? 0.15 : E.champion ? 0.1 : E.elite ? 
 // how much a gun's element chance is scaled by: 2.5 shots a second is x1; slower guns more (up to x3), faster less (to x0.1).
 // Beams and flames hit many times a second and already count each hit a quarter (player.fire procCoef).
 export const ELEM_STAT = { fire: 'ElemFire', ice: 'ElemIce', blood: 'ElemBlood', shock: 'ElemShock' };
-export const elemScale = (W) => { if (!W) return 1; const r = (W.rate || 1) * (W.mode === 'Beam' || W.mode === 'Flame' || W.cont ? 0.25 : 1); return Math.max(0.1, Math.min(3, 2.5 / r)); };
+// (NOTES 557) With its reloads counted in: a gun of one shot and a long reload fires far less often than its rate says.
+export const elemScale = (W) => { if (!W) return 1; const k = W.mode === 'Beam' || W.mode === 'Flame' || W.cont ? 0.25 : 1, r = k / (1 / (W.rate || 1) + (W.reload || 0) / Math.max(1, W.mag || 1)); return Math.max(0.1, Math.min(3, 2.5 / r)); };
 export const WEAK_MAX = 10, WEAK_PER = 0.1, WEAK_LAST = 8;   // Weaken: most stacks, extra spell damage per stack, seconds a stack lasts without a new one
 export const elemChance = (id, lv, W) => { const M = modOf(id); return M && (M.el || M.weak) ? Math.min(1, ((M.base || 0) + M.per * lv) * elemScale(W)) : 0; };
 // ---- gun levels (NOTES 116): kills with a gun level it up, to 30. Levels open its mod slots; level 30 opens its special.

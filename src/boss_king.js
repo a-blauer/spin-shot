@@ -5,7 +5,7 @@
 //   dr where the off hand is   cr the crown [off his head 0..1, x, y, z, turned, tipped]   ht how big the heart is   rt[2] how high he hangs
 import * as THREE from 'three';
 import { frandRange, lin } from './data.js';
-import { V3, clamp, flat, ground, say, near, blow, stride, nextGid, AMBER, foe, ahead, toward, yawOf, face, mark, room, drawn, drawRate } from './bosskit.js';
+import { V3, clamp, flat, ground, say, near, blow, stride, nextGid, AMBER, foe, ahead, toward, yawOf, face, mark, room, drawn, drawRate, veer } from './bosskit.js';
 
 const D2R = Math.PI / 180, PI = Math.PI;
 const GRIP = [66, 124, 42, 0, -84, 0];   // the sceptre carried upright, like a staff
@@ -49,6 +49,7 @@ const HK = {
 const _e = new THREE.Euler(), _t = new THREE.Matrix4(), _h = new THREE.Matrix4(), _p = V3(), _p2 = V3(), _s = V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), HOME = {};
 const rest = (P) => HOME[P.role] || (HOME[P.role] = V3(P.rest[0], P.rest[1], P.rz || 0));
 export const KING = {
+  spr: { tr: [3.6, 0.55, 1.4], hd: [3.0, 0.5, 1], rt: [3.4, 0.6, 1.4, 1] }, eye: { yaw: 74, up: 34, down: 40, off: { enter: 0, whirl: 0, sink: 0, slide: 0, rise: 0.7, lights: 0.6, drop: 0.5, roar: 0.4, stuck: 0.2, die: 0 } },
   A: HK, arm: [46, 58], hand: [0, 0, 0], tip: [152, 60], free: (n) => n !== 'whirl', swing: { strike: [0.84, 1.03], swing: [0.56, 1.42], whirl: [0.66, 2.7], rise: [0.34, 1.6] },
   S: { tr: [3, 0, 0], hd: [0, 0, 0], dr: [-62, 114, 30], ky: GRIP, rt: [0, 0, 26], cr: [0, 0, 262, 4, 0, 0], ht: [1] },
   // at rest he hangs and stirs; going, he leans into it and the arms come after
@@ -125,18 +126,22 @@ export const KING_MOVES = {
     }
     const z = T - S.up; E.act = { n: 'rise', t: z }; if (z < 0.36 && S.go2 > 20) stride(E, S.d, S.go2 / 0.36); if (!S.a && z > 0.42) { S.a = true; G.audio.playAt('S_SwingBig', E.pos, 1.3, 0.75); G.audio.playAt('S_Fit', E.pos, 0.8, 0.8); G.shakeAt(E.pos, 700); G.fx.dust(E.feet(), [0.6, 0.54, 0.45], 330); }
     if (!S.b && z > 0.66) { S.b = true; const P = foe(E), p = ahead(E, P, 0.5, 0.75); S.d = flat(p.clone().sub(E.pos)); face(E, S.d); S.go3 = room(E, S.d, clamp(Math.hypot(p.x - E.pos.x, p.z - E.pos.z) - 390, 0, 420)); mark(E, E.pos.clone().addScaledVector(S.d, S.go3), 540, 0.5, 0.85, nextGid(), 31, { kind: 2, half: 1.28, yaw: yawOf(S.d), dir: 1 }); } if (z > 0.7 && z < 1.14 && S.go3 > 20) stride(E, S.d, S.go3 / 0.44); else if (z >= 0.36) E.stop(); if (!S.c && z > 1.12) { S.c = true; G.audio.playAt('S_SwingBig', E.pos, 1.2, 0.95); }
+    if (S.c && z > 1.3) E.aimAt = null;   // both blows are out: he comes round to you
     if (ph > 2 && S.n < 1 && z > 1.62) { S.n++; S.st = T; S.go = S.up = S.on = S.th = S.a = S.b = S.c = null; return; } if (z > 2.0) C.done();
   },
   // the crown, out along the floor and home round one side. While it is gone there is nothing on his head
   KingCrown(E, dt, C, S) {
     const T = E.bossT, G = E.game, k = E.bodyScale; if (!S.side) { S.side = Math.random() < 0.5 ? 1 : -1; S.st = 0; S.n = 0; } const t = T - S.st; E.act = { n: S.side > 0 ? 'crownR' : 'crownL', t }; E.stop();
-    const at = (q) => { const [x, , z] = crownAt(q, S.side), y = crownAt(q, S.side)[1]; return V3(E.pos.x + (S.d.x * z + S.d.z * x) * k, y * k, E.pos.z + (S.d.z * z - S.d.x * x) * k); };
+    const at = (q, d = S.d, side = S.side) => { const [x, y, z] = crownAt(q, side); return V3(E.pos.x + (d.x * z + d.z * x) * k, y * k, E.pos.z + (d.z * z - d.x * x) * k); }, TURN = 2.2;
     if (!S.on) { S.on = true; S.h = [new Set(), new Set()]; G.audio.playAt('S_Unfit', E.pos, 1, 0.7); } if (!S.mk) { S.d = toward(E, foe(E), C0 - t + 0.28, 0.8); face(E, S.d, 2000); }
-    if (!S.mk && t > 0.42) { S.mk = true; for (let i = 0; i < 5; i++) { const q = C0 + 0.05 + i * 0.12; blow(E, at(q), 110, q - t, 0, GOLD); } for (let i = 0; i < 7; i++) { const q = C1 + 0.12 + i * 0.105; blow(E, at(q), 110, q - t, 0, GOLD); } }
+    if (!S.mk && t > 0.42) { S.mk = true; for (let i = 0; i < 5; i++) { const q = C0 + 0.05 + i * 0.12; blow(E, at(q), 110, q - t, 0, GOLD); } }
+    // (NOTES 555) its way home is settled when it turns, out there: round whichever side goes over where you will be, and he comes round with it. It was settled before he had thrown it
+    if (!S.hm && t > C1 - 0.12) { S.hm = true; const P = foe(E), v = P.vel || V3(); let b = 1e9; for (const s of [S.side, -S.side]) for (let i = -6; i <= 6; i++) { const w = veer(S.d, turned(S.d, i * 0.16), 1); let m = 1e9; for (let q = C1 + 0.15; q < C2 - 0.25; q += 0.08) { const p = at(q, veer(S.d, w, (q - t) * TURN), s), u = (q - t) * 0.75; m = Math.min(m, Math.hypot(p.x - P.pos.x - v.x * u, p.z - P.pos.z - v.z * u)); } m += Math.abs(i) * 9 + (s === S.side ? 0 : 25); if (m < b) { b = m; S.w2 = w; S.s2 = s; } } S.side = S.s2; for (let i = 0; i < 7; i++) { const q = C1 + 0.12 + i * 0.105; blow(E, at(q, veer(S.d, S.w2, (q - t) * TURN)), 110, q - t, 0, GOLD); } }
+    if (S.hm && t < C2) { S.d = veer(S.d, S.w2, dt * TURN); face(E, S.d, 2000); }
     if (!S.go && t > C0 - 0.06) { S.go = true; G.audio.playAt('S_Dash', E.pos, 1.2, 0.8); }
     if (t > C0 && t < C2 - 0.2) { const p = at(t), H = S.h[t < C1 ? 0 : 1]; if ((S.w = (S.w || 0) - dt) <= 0) { S.w = 0.12; G.audio.playAt('S_Blade', p, 0.6, 1.1); } if (Math.random() < dt * 30) G.fx.sparks(V3(p.x, E.feet().y + 40, p.z), V3(0, 1, 0), [1, 0.8, 0.4], 2);
       for (const P of near(E)) { if (H.has(P)) continue; if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 175 && P.pos.y - 90 < E.feet().y + 230) { H.add(P); shove(E, P, 0.85, flat(P.pos.clone().sub(p)), 520, 320); } } }
-    if (!S.home && t > C2 + 0.2) { S.home = true; G.audio.playAt('S_Fit', E.pos, 1.2, 0.8); if ((E.phase || 1) > 2 && !S.n) { S.n = 1; S.st = T + 0.05 - 0; S.side = -S.side; S.on = S.mk = S.go = S.home = false; return; } } if (t > C2 + 0.6) C.done();
+    if (!S.home && t > C2 + 0.2) { S.home = true; G.audio.playAt('S_Fit', E.pos, 1.2, 0.8); if ((E.phase || 1) > 2 && !S.n) { S.n = 1; S.st = T + 0.05 - 0; S.side = -S.side; S.on = S.mk = S.go = S.home = S.hm = false; return; } } if (t > C2 + 0.6) C.done();
   },
   // light, thrown in fans: the next one comes between where the last ones went
   KingLights(E, dt, C, S) {

@@ -7,7 +7,7 @@ const CSS = `
 #vpanel .vp-card.uk-cab { --acc: #9fd060; width: min(1220px, calc(92 * var(--vw))); height: min(790px, calc(88 * var(--vh))); border: 0; border-radius: 22px; overflow: visible; padding: 0;
   background: linear-gradient(180deg, #4b3622, #38271a);
   box-shadow: 0 0 0 4px #1e150c, 0 26px 60px rgba(0,0,0,.7); }
-#vpanel .vp-card.k-shop { --acc: #e8a0c0; } #vpanel .vp-card.k-gunshop { --acc: #ff9a4a; } #vpanel .vp-card.k-lectern { --acc: #c0a0ff; } #vpanel .vp-card.k-trainer { --acc: #7fd3ff; } #vpanel .vp-card.k-records { --acc: #ffd24d; }
+#vpanel .vp-card.k-shop { --acc: #e8a0c0; } #vpanel .vp-card.k-gunshop { --acc: #ff9a4a; } #vpanel .vp-card.k-lectern { --acc: #ffb765; } #vpanel .vp-card.k-trainer { --acc: #7fd3ff; } #vpanel .vp-card.k-records { --acc: #ffd24d; }
 #vpanel .vp-card.uk-cab .vp-head { border-bottom: 0; background: none; padding: 22px 26px 12px; }
 #vpanel .vp-card.uk-cab .vp-head .uk-sign h1 { font-size: 32px; }
 #vpanel .vp-card.uk-cab .vp-head .uk-sign small { max-width: 640px; white-space: normal; font-size: 14px; }
@@ -128,7 +128,7 @@ const CSS = `
 #vpanel .lxhero { display: flex; align-items: center; gap: 16px; } #vpanel .lxhero img { width: 260px; filter: drop-shadow(0 8px 8px rgba(0,0,0,.55)); }
 #vpanel .lxhero h3 { margin: 0; font: 900 30px "Fraunces", serif; color: #f4e7c8; } #vpanel .lxhero p { margin: 2px 0 0; color: #c8c098; }
 #vpanel .lxbox { padding: 12px 16px 14px; border-radius: 14px; background: #46562c; box-shadow: 0 3px 0 rgba(18,12,6,.55); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-#vpanel .lxbox h4 { margin: 0; font: 700 14px "Nunito", sans-serif;  color: #c8b0ff; }
+#vpanel .lxbox h4 { margin: 0; font: 700 14px "Nunito", sans-serif;  color: #ffd09a; }
 #vpanel .lxbox p { margin: 0; font-size: 15px; line-height: 1.4; } #vpanel .lxbox .dim { color: #b8a888; } #vpanel .lxbox .ok { color: #b8e070; }
 #vpanel .lxbox .vp-btn { font-size: 18px; padding: 8px 18px; display: inline-flex; align-items: center; gap: 6px; }
 #vpanel .lxmods { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -138,14 +138,14 @@ const CSS = `
 #vpanel .lxm .modart { width: 68px; height: 68px; display: block; margin: 0 auto; } #vpanel .lxm b { font: 700 13px "Fraunces", serif; }
 /* (NOTES 363) psiloshards in a gun: five sockets on the Lectern's gun page */
 #vpanel .pssock { display: flex; gap: 8px; margin: 4px 0 8px; } #vpanel .pss { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, rgba(0,0,0,.25), rgba(0,0,0,.5)); box-shadow: inset 0 0 0 2px rgba(200,180,140,.25), inset 0 3px 6px rgba(0,0,0,.6); }
-#vpanel .pss.on { background: radial-gradient(circle at 50% 45%, rgba(190,150,255,.45), rgba(60,30,110,.6)); box-shadow: inset 0 0 0 2px #b88cff, 0 0 14px rgba(170,120,255,.45); }
+#vpanel .pss.on { background: radial-gradient(circle at 50% 45%, rgba(110,224,190,.45), rgba(16,64,54,.6)); box-shadow: inset 0 0 0 2px #6fdcb8, 0 0 14px rgba(90,210,170,.4); }
 #vpanel .psbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 #vpanel .lxm.psc { width: 112px; display: flex; flex-direction: column; align-items: center; gap: 2px; } #vpanel .lxm.psc span { font: 600 12px "Nunito", sans-serif; color: #c8c098; } #vpanel .lxm.psc .pair { display: flex; } #vpanel .lxm.psc .pair .modart { width: 50px; height: 50px; }
-#vpanel .lxm.psc.gr { background: linear-gradient(180deg, rgba(120,70,200,.4), rgba(50,25,90,.4)); box-shadow: inset 0 0 0 1.5px rgba(190,150,255,.65), 0 0 12px rgba(170,120,255,.3); } #vpanel .lxm.psc.gr span { color: #e0ccff; font-weight: 700; }
+#vpanel .lxm.psc.gr { background: linear-gradient(180deg, rgba(34,128,104,.42), rgba(12,54,44,.42)); box-shadow: inset 0 0 0 1.5px rgba(120,226,194,.6), 0 0 12px rgba(90,210,170,.25); } #vpanel .lxm.psc.gr span { color: #c4f6e4; font-weight: 700; }
 #vpanel .lxm.psc.on { box-shadow: 0 0 0 2.5px var(--h), 0 0 14px color-mix(in srgb, var(--h) 45%, transparent); }
 #vpanel .lxhy { display: flex; align-items: center; gap: 14px; } #vpanel .lxhy .pair { display: flex; align-items: center; } #vpanel .lxhy .pair .modart { width: 76px; height: 76px; }
-#vpanel .lxhy .pair i { font: 900 26px "Fraunces", serif; color: #c8b0ff; font-style: normal; margin: 0 -4px; }
-#vpanel .lxhy b { display: block; font: 900 19px "Fraunces", serif; color: #f4e7c8; } #vpanel .lxhy span { color: #c8b0ff; font-size: 14px; }
+#vpanel .lxhy .pair i { font: 900 26px "Fraunces", serif; color: #ffd09a; font-style: normal; margin: 0 -4px; }
+#vpanel .lxhy b { display: block; font: 900 19px "Fraunces", serif; color: #f4e7c8; } #vpanel .lxhy span { color: #ffd09a; font-size: 14px; }
 @media (max-width: 900px) { #vpanel .vp-card.uk-cab { width: calc(100 * var(--vw)); height: calc(100 * var(--vh)); border-radius: 0; } #vpanel .vp-card.uk-cab .vp-body { margin: 0 6px 6px; } }
 /* the Training Yard: talent trees (NOTES 129) */
 #vpanel .ty { display: grid; grid-template-columns: 270px 1fr; flex: 1; width: 100%; height: 100%; min-height: 0; color: #f0e4c4; }

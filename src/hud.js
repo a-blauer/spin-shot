@@ -245,7 +245,7 @@ export class Hud {
       this.drawPrompt(game, P, W, H, S);
       this.drawHelp(game, W, H, S, dt);
       if (P.menu) this.drawMenu(game, P, W, H, S);
-      else if (P.showInventory) this.drawInventory(game, P, W, H, S);
+      else if (P.showInventory && !(game.descent && game.descent.level && !game.range)) this.drawInventory(game, P, W, H, S);   // (NOTES 556) in a level it is a window (tabscreen.js)
     }
     const busy = !!P.menu || P.showInventory || mode === 'craft' || mode === 'paused';
     this.drawBanners(dt, W, H, S, busy || !!game.victory, busy); this.drawLevelUps(dt, W, H, S, busy || !!game.victory || P.dead);

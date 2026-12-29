@@ -484,7 +484,8 @@ export class Body3D extends Puppet {
     if (T) { const dx = T.x - feet.x, dz = T.z - feet.z; if (dx * dx + dz * dz > 1) want = Math.atan2(dx, dz); }
     let d = want - this.yaw3; d = Math.atan2(Math.sin(d), Math.cos(d));
     if (this.actor && !this.dying) this.actor.tick(dt);
-    const step = (S && S.stagger ? 1.2 : this.dying ? 0 : 6.5) * (this.actor ? this.actor.turn : 1) * dt; this.yaw3 += Math.max(-step, Math.min(step, d));
+    const step = (S && S.stagger ? 1.2 : this.dying ? 0 : 6.5) * (this.actor ? this.actor.turn * (this.actor.spins && this.actor.spins(this.actor.n) ? 3.4 : 1.15) : 1) * dt;
+    if (this.actor && dt > 0) { const m = step / dt; this.turnV = (this.turnV || 0) + (Math.max(-m, Math.min(m, d * 9)) - (this.turnV || 0)) * (1 - Math.exp(-dt * 13)); this.yaw3 += this.turnV * dt; }   /* (NOTES 555) a boss gets under way and comes to rest as something heavy does; it turned like a hand on a clock */ else this.yaw3 += Math.max(-step, Math.min(step, d));
     // the flat extras that ride on the body (auras, modifier gear, shadows) sit in the plane it faces
     this.toCam.set(Math.sin(this.yaw3), 0, Math.cos(this.yaw3)); this.right.set(Math.cos(this.yaw3), 0, -Math.sin(this.yaw3));
     const sp = Math.hypot(S.vel.x, S.vel.z);

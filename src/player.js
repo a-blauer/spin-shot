@@ -18,6 +18,8 @@ import { upOf, upVal } from './ability_ups.js';
 import { VARIANTS } from './variants.js';
 import { grantLoot, gunRar, aGun, jewelUp } from './loot.js';
 import { IMBUE } from './spells.js';
+// (NOTES 557) what a reaction is worth, in hits: the same whichever of its elements came last
+const REACT = 0.45, TRIO = 1.35;   // TRIO: three elements take three of the gun's places, so what they make together is worth more
 import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, payOf, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, xpBallFrom, XPB, fullBall, keyChance, KEY_MODS, gunDamage, pickMod } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
 import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
@@ -321,9 +323,9 @@ export class Player {
     // (NOTES 437) Imbue: the gun has an element for a while, on most of its hits, and its elements hit harder
     if (this.imbue && this.imbue.el && !this.wield) { this.stats[STAT[ELEM_STAT[this.imbue.el]]] += IMBUE.chance * this.up('3', 'el'); this.stats[STAT.ElementDamage] += IMBUE.dmg + this.imbue.k - 1; if (this.imbue.el === 'ice') this.stats[STAT.BrittleCrit] += IMBUE.crit; }
     // element mods (NOTES 116): the element's on-hit effect, at the mod's chance scaled by this gun's fire rate
-    this.modEl = {};
+    this.modEl = {}; this.modEk = {};   // modEk: what the element is worth on every hit, before the chance is fitted to the gun's rate (NOTES 557)
     { const W = this.slot && this.slot.def >= 0 && !this.wield ? DATA.weapons[this.slot.def] : null;
-      if (W) for (const k of ELEMENTS) { const c = this.stats[STAT[ELEM_STAT[k]]]; if (c > 0) { const u = elemIndex(k); this.modEl[k] = Math.min(1, c * elemScale(W) * (this.keyId === 'k_sat' ? 1.75 : 1)); eff.set(u, (eff.get(u) || 0) + 1); } }
+      if (W) for (const k of ELEMENTS) { const c = this.stats[STAT[ELEM_STAT[k]]]; if (c > 0) { const u = elemIndex(k), c1 = c * (this.keyId === 'k_sat' ? 1.75 : 1); this.modEk[k] = c1; this.modEl[k] = Math.min(1, c1 * elemScale(W)); eff.set(u, (eff.get(u) || 0) + 1); } }
       this.weakCh = W ? Math.min(1, (this.stats[STAT.Weaken] || 0) * elemScale(W)) : 0; }   // Weaken (NOTES 164): its chance, scaled by fire rate like the elements
     if (this.game.vm) { const els = Object.keys(this.modEl); if (this.game.descent && this.slot && this.slot.tunes && !this.wield) for (const u of this.slot.tunes) { const E = elemOf(u); if (E && !els.includes(E.key)) els.push(E.key); } this.game.vm.elems = els; }   // the gun shows its element when it fires (viewmodel)
     for (const u of this.bladeCores || []) { const T = BLADE[DATA.upgrades[u].name]; if (T) for (const [k, v] of T[0]) this.stats[STAT[k]] += v; }
@@ -1313,13 +1315,13 @@ export class Player {
   // ---- fused elemental parts (the Compressor's Fusion). d: the hit's worth for this part.
   fuseProc(kind, d, T, alive, at) {
     const G = this.game, near = (c, r, skip) => G.enemies.filter((E) => E !== skip && !E.dead && !E.emerging && E.pos.distanceTo(c) < r).sort((a, b) => a.pos.distanceTo(c) - b.pos.distanceTo(c));
-    const c = alive ? T.pos.clone() : at.clone(), zap = (from, E, col) => { G.fx.arc(from.clone().add(V3(0, 60, 0)), E.pos.clone().add(V3(0, 60, 0)), col); this.dealDamage(E, d * 0.6, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, col); };
+    const c = alive ? T.pos.clone() : at.clone(), zap = (from, E, col) => { G.fx.arc(from.clone().add(V3(0, 60, 0)), E.pos.clone().add(V3(0, 60, 0)), col); this.flatNow = this.flat; this.dealDamage(E, d * 0.6, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, col); };
     // (NOTES 251) Effect Range and Effect Duration on the gun that set it off: every reaction's reach and area grow with
     // the first, and its clouds, vents and delayed bursts last longer with the second (burn and slow already did)
     const KR = 1 + Math.max(0, this.stat('ExplosionRadius')), KD = 1 + Math.max(0, this.stat('EffectDuration'));
     (this.fzones || (this.fzones = []));
     // a zone near one of the same kind feeds it instead of stacking another on top: one storm, not a ceiling of them
-    const addZone = (Z) => { const o = this.fzones.find((q) => q.kind === Z.kind && Math.hypot(q.at.x - Z.at.x, q.at.z - Z.at.z) < q.r * 0.8); if (o) { o.t = Math.max(o.t, Z.t); o.d = Math.max(o.d, Z.d); if (Z.burn) o.burn = true; } else if (this.fzones.length < 4) this.fzones.push(Z); };
+    const addZone = (Z) => { Z.flat = this.flat; const o = this.fzones.find((q) => q.kind === Z.kind && Math.hypot(q.at.x - Z.at.x, q.at.z - Z.at.z) < q.r * 0.8); if (o) { o.t = Math.max(o.t, Z.t); o.d = Math.max(o.d, Z.d); if (Z.burn) o.burn = true; } else if (this.fzones.length < 4) this.fzones.push(Z); };
     switch (kind) {
       case 'fire+ice':   // Steam Vent
         if (alive) { T.applyBurn(d, 3); T.applySlow(0.4, 2.5); }
@@ -1339,7 +1341,7 @@ export class Player {
         addZone({ kind: 'cloud', at: c.clone().add(V3(0, 260, 0)), r: 260 * KR, t: 4 * KD, tick: 0, d });
         this.play('S_Zap', 0.35, 0.8); break;
       case 'ice+blood':   // Black Ice
-        if (alive) { T.applySlow(0.45, 3); T.applyBleed(d * 2); T.shatterT = G.time + 3 * KD; T.reactKR = KR; G.fx.frostBurst(T.pos, 90); }
+        if (alive) { T.applySlow(0.45, 3); T.applyBleed(d * 2.6); T.shatterT = G.time + 3 * KD; T.reactKR = KR; G.fx.frostBurst(T.pos, 90); }
         break;
       case 'shock+blood': {   // Hemorrhage
         const col = [0.9, 0.25, 0.45]; if (alive) T.applyBleed(d);
@@ -1355,8 +1357,8 @@ export class Player {
         if (alive) { T.applyBurn(d, 3); T.applySlow(0.45, 3); T.applyBleed(d * 1.5); T.thermT = G.time + 4 * KD; T.reactKR = KR; T.thermD = d; G.fx.frostBurst(T.pos, 80, [1, 0.8, 0.85]); }
         break;
       case 'fire+blood+shock': {   // Bloodstorm: lightning through four, each set alight and bleeding
-        const col = [1, 0.4, 0.35]; if (alive) { T.applyBurn(d, 3); T.applyBleed(d); }
-        let from = c; for (const E of near(c, 700 * KR, alive ? T : null).slice(0, 4)) { zap(from, E, col); E.applyBurn(d, 3); E.applyBleed(d); from = E.pos; }
+        const col = [1, 0.4, 0.35]; if (alive) { T.applyBurn(d, 3); T.applyBleed(d * 1.6); }
+        let from = c; for (const E of near(c, 700 * KR, alive ? T : null).slice(0, 4)) { zap(from, E, col); E.applyBurn(d, 3); E.applyBleed(d * 1.6); from = E.pos; }
         this.play('S_Zap', 0.45, 1.15); break;
       }
       case 'ice+blood+shock': {   // Black Lightning: lightning through three, each chilled and bleeding twice as fast
@@ -1497,11 +1499,11 @@ export class Player {
       const under = () => G.enemies.filter((E) => !E.dead && !E.burrowed && Math.hypot(E.pos.x - Z.at.x, E.pos.z - Z.at.z) < Z.r && E.pos.y < Z.at.y + 120 && E.pos.y > Z.at.y - (Z.kind === 'cloud' ? 520 : 260));
       if (Z.kind === 'steam') {
         if (Math.random() < dt * 26) { const a = Math.random() * 6.28, r = Math.random() * Z.r; G.fx.add({ pos: V3(Z.at.x + Math.cos(a) * r, Z.at.y + 20, Z.at.z + Math.sin(a) * r), vel: V3(0, 90 + Math.random() * 60, 0), drag: 1.2, gravity: -40, life: 0.9, size0: 60, size1: 150, c0: [0.92, 0.92, 0.96, 0.4], c1: [0.92, 0.92, 0.96, 0], tex: 'FX_Puff' }); }
-        if (Z.tick <= 0) { Z.tick = 0.5; for (const E of under()) { this.dealDamage(E, Z.d * 0.25, E.pos, V3(0, 0, 0), false, 0, true, 0, Z.d * 0.15, 0, 0, [1, 0.9, 0.8]); E.applySlow(0.4, 1); } }
+        if (Z.tick <= 0) { Z.tick = 0.5; for (const E of under()) { this.flatNow = Z.flat; this.dealDamage(E, Z.d * 0.17, E.pos, V3(0, 0, 0), false, 0, true, 0, Z.d * 0.15, 0, 0, [1, 0.9, 0.8]); E.applySlow(0.4, 1); } }
       } else if (Z.kind === 'cloud') {
         if (Math.random() < dt * 16) { const a = Math.random() * 6.28, r = Math.random() * Z.r * 0.9; G.fx.add({ pos: V3(Z.at.x + Math.cos(a) * r, Z.at.y + (Math.random() - 0.5) * 30, Z.at.z + Math.sin(a) * r), vel: V3((Math.random() - 0.5) * 30, 0, (Math.random() - 0.5) * 30), drag: 1, gravity: 0, life: 0.9, size0: 80, size1: 120, c0: [0.46, 0.5, 0.66, 0.4], c1: [0.46, 0.5, 0.66, 0], tex: 'FX_Puff' }); }
         if (Z.burn && Math.random() < dt * 5) { const a = Math.random() * 6.28, r = Math.random() * Z.r * 0.7; G.fx.glowAt(V3(Z.at.x + Math.cos(a) * r, Z.at.y - 10, Z.at.z + Math.sin(a) * r), [1, 0.45, 0.12], 160, 0.25); }   // Tempest: fire flickering inside it
-        if (Z.tick <= 0) { Z.tick = 0.6; const L = under(); for (const E of L) { E.applySlow(0.35, 1); if (Z.burn) E.applyBurn(Z.d * 0.35, 1.5); } L.sort(() => Math.random() - 0.5).slice(0, 2).forEach((E) => { G.fx.arc(Z.at.clone().add(V3((Math.random() - 0.5) * 80, -20, (Math.random() - 0.5) * 80)), E.pos.clone().add(V3(0, 60, 0)), [0.65, 0.8, 1]); this.dealDamage(E, Z.d * 0.5, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, [0.65, 0.8, 1]); }); if (L.length) this.play('S_Zap', 0.25, 1.3); }
+        if (Z.tick <= 0) { Z.tick = 0.6; const L = under(); for (const E of L) { E.applySlow(0.35, 1); if (Z.burn) E.applyBurn(Z.d * 0.35, 1.5); } L.sort(() => Math.random() - 0.5).slice(0, 2).forEach((E) => { G.fx.arc(Z.at.clone().add(V3((Math.random() - 0.5) * 80, -20, (Math.random() - 0.5) * 80)), E.pos.clone().add(V3(0, 60, 0)), [0.65, 0.8, 1]); this.flatNow = Z.flat; this.dealDamage(E, Z.d * 0.5, E.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, [0.65, 0.8, 1]); }); if (L.length) this.play('S_Zap', 0.25, 1.3); }
       }
       if (Z.t <= 0) Z0.splice(i, 1);
     }
@@ -2194,7 +2196,7 @@ export class Player {
   dealDamage(E, base, at, dir, headshot, procCoef, fromProc, critBonus = 0, burn = 0, slow = 0, moneyPerHit = 0, numColor = WHITE) {
     if (!E || E.dead) return 0;
     const G = this.game;
-    const mult = this.damageMult(E);
+    const flat = this.flatNow; this.flatNow = false; const mult = flat && fromProc ? 1 : this.damageMult(E);   // (NOTES 557) flat: a share of a hit that has your bonuses in it already
     const C = !fromProc && !this.meleeHitting ? this.shotCtx : null, SG = C && C.sig, sgG = C && C.g;   // set while a gun's own shot is landing
     const cc = (SG && SG.critAdd ? SG.critAdd(this, E, C, sgG) : 0) + 0.05 + this.stat('CritChance') + (this.aiming ? this.stat('AdsCrit') : 0) + critBonus + (E.slowT > 0 ? this.stat('BrittleCrit') : 0) + (this.deadeyeT > 0 ? this.stat('DeadeyeCrit') : 0);
     let crit = !fromProc && Math.random() < Math.min((SG && SG.critCap) || 0.75, cc);
@@ -2478,10 +2480,13 @@ export class Player {
       if (this.procCd[i] > 0) continue;
       if (this.procDepth > 0 && PROC_DAMAGE.includes(U.fx)) continue;   // a kill made by a buff never sets off another damaging buff: no chains through a crowd
       let ch = ((U.elem && this.modEl && this.modEl[U.elem] ? this.modEl[U.elem] : U.chance) + (U.elem ? this.stat('ElementChance') : 0)) * cm;   // an element mod sets its own chance   // Primer adds to the gun's elements
-      if (hitT) ch *= procCoef * sigProc(this.shotCtx && this.shotCtx.sig, U.fx) * (this.swapBoost ? 2 : 1);   // some guns set parts off more often; Quick Swap doubles the next hit
+      const own = hitT && U.elem && this.modEl && this.modEl[U.elem] ? this.modEk[U.elem] : 0, sp = hitT ? sigProc(this.shotCtx && this.shotCtx.sig, U.fx) * (this.swapBoost ? 2 : 1) : 1;
+      if (hitT) ch *= procCoef * sp;   // some guns set parts off more often; Quick Swap doubles the next hit
       if (U.chance < 1 && Math.random() >= ch) continue;
       if (U.cd > 0) this.procCd[i] = U.cd;
-      this.executeProc(U, stk, target, at, hitT ? base : this.power(), trigger);
+      // (NOTES 557) what an element is worth is the same share of the damage on every gun: it goes off as often a second on a fast gun as on a slow one, and is worth as many hits as it stands for.
+      // It was worth one hit however fast the gun fired, so on a machine gun an element did next to nothing, and on a crossbow it beat everything else there was
+      this.executeProc(U, stk, target, at, hitT ? base : this.power(), trigger, own ? Math.min(14, (own + this.stat('ElementChance')) * cm * sp / Math.min(1, ch)) : 0);
     }
   }
   tickProcs(dt) {
@@ -2499,20 +2504,18 @@ export class Player {
       this.executeProc(U, stk, near, near ? near.pos : this.pos, this.power(), 'Periodic');
     }
   }
-  executeProc(U, stacks, target, at, base, trigger) {
+  executeProc(U, stacks, target, at, base, trigger, worth = 0) {
     const G = this.game;
     this.procDepth++;
-    // (NOTES 256) an element from a mod is set off up to 3x as often on a slow gun (elemScale), so that it comes about as often
-    // a second as on a fast one; its size comes from the hit, so on a slow gun with big hits it was up to 3x stronger. Each
-    // one is now that much smaller, so what an element adds follows the gun's damage a second, not the size of its hits.
-    const slowK = U.elem && this.modEl && this.modEl[U.elem] && this.W ? 1 / Math.max(1, elemScale(this.W)) : 1;
-    const N = Math.max(1, stacks), mag = U.mag * N * (U.elem ? 1 + this.stat('ElementDamage') : 1) * slowK;   // Elemental Damage (mod): the element's hit, and so its reaction
+    // worth: an element mod of the gun in hand, and how many hits this one stands for (runProcs). Its base is what the hit did, with every bonus in it already, so what comes of it does not get
+    // them a second time (`flat`): lightning, steam and storms did, and grew with the square of the build, while fire and bleeding did not
+    const N = Math.max(1, stacks), el = U.elem ? 1 + this.stat('ElementDamage') : 1, mag = U.mag * N * el * (worth || 1), flat0 = this.flat; this.flat = !!worth;   // Elemental Damage (mod): the element's hit, and so its reaction
     const selfC = !['OnHit', 'OnCrit', 'OnHeadshot', 'OnKill', 'OnEliteKill', 'OnMultiKill', 'Periodic'].includes(trigger);
     const Me = this.pos;
     const alive = target && !target.dead;
     const near = (c, r, skip) => G.enemies.filter((E) => E !== skip && !E.dead && !E.emerging && E.pos.distanceTo(c) < r);
     if (this.S.HeatSink && ['Ignite', 'Freeze', 'Bleed', 'Chain', 'Fuse'].includes(U.fx)) this.heatSink();
-    if (U.elem && alive && !selfC) this.react(U.elem, target, mag * base);   // on an enemy carrying another element: a reaction
+    if (U.elem && alive && !selfC) this.react(U.elem, target, worth ? REACT * el * worth * base : mag * base);   // on an enemy carrying another element: a reaction
     switch (U.fx) {
       case 'Explode': {
         const p = selfC ? Me.clone().add(V3(0, -40, 0)) : target ? target.pos.clone() : at.clone();
@@ -2530,15 +2533,17 @@ export class Player {
         const carry = this.S.Conductor && target ? { burn: target.burnT > 0 ? target.burnDps : 0, bleed: target.bleedT > 0 ? target.bleedDps * target.bleedT : 0 } : null;   // Conductor
         if (target) { target.shockT = G.time + 3; if (G.time - (target.zpFx || -9) > 0.4) { target.zpFx = G.time; G.fx.partHit('shock', target.pos.clone().add(V3(0, 30, 0))); } }
         const jumps = 3 + (this.S.Conductor ? 1 : 0) + this.statRoll('ShockJumps'), reach = 700 * (1 + Math.min(0.8, Math.max(0, this.stat('ExplosionRadius'))));   // (NOTES 261) Overload adds jumps; Effect Range stretches them
-        for (let c = 0; c < jumps; c++) {
+        let left = jumps; for (let c = 0; c < jumps; c++) {
           let best = null, bd = reach * reach;
           for (const E of near(from, reach, null)) { if (done.has(E)) continue; const d = E.pos.distanceToSquared(from); if (d < bd) { bd = d; best = E; } }
           if (!best) break;
           G.fx.arc(from, best.pos, cc);
-          this.dealDamage(best, mag * base * (1 + this.stat('ShockPower')), best.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, lin(0.55, 0.8, 1));
+          this.flatNow = this.flat; this.dealDamage(best, mag * base * (1 + this.stat('ShockPower')), best.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, lin(0.55, 0.8, 1));
           best.shockT = G.time + 3; if (carry && !best.dead) { if (carry.burn) best.applyBurn(carry.burn, 3); if (carry.bleed) best.applyBleed(carry.bleed); }
-          done.add(best); from = best.pos.clone();
+          done.add(best); from = best.pos.clone(); left--;
         }
+        // (NOTES 557) what finds nobody left to jump to goes back into the one it came from, at less than half: against a boss on its own the mod did nothing at all
+        if (left > 0 && worth && target && !target.dead) { G.fx.arc(target.pos.clone().add(V3(Math.random() * 120 - 60, 260, Math.random() * 120 - 60)), target.pos, cc); this.flatNow = true; this.dealDamage(target, mag * base * (1 + this.stat('ShockPower')) * 0.33 * left, target.pos, V3(0, 0, 0), false, 0, true, 0, 0, 0, 0, lin(0.55, 0.8, 1)); }
         G.audio.playAt('S_Zap', from, 0.5); this.procEl = null;
         break;
       }
@@ -2613,7 +2618,7 @@ export class Player {
         break;
       default: break;
     }
-    this.procDepth--;
+    this.flat = flat0; this.procDepth--;
   }
 
   // ------------------------------------------------------------------ interaction & casino
@@ -3329,7 +3334,7 @@ export class Player {
     const R = reactionFor(el, on, machine); if (!R) return;
     T.reactT = G.time + 1.5; Meta.bump('reacts');
     G.hud.floater(T.pos.clone().add(V3(0, (T.half || 60) + 50, 0)), R.name.toUpperCase(), new THREE.Color(R.hex).toArray(), 1.1);
-    this.procDepth++; this.fuseProc(R.els ? R.els.join('+') : R.a + '+' + R.b, d, T, true, T.pos.clone()); this.procDepth--;
+    this.procDepth++; this.fuseProc(R.els ? R.els.join('+') : R.a + '+' + R.b, R.els ? d * TRIO : d, T, true, T.pos.clone()); this.procDepth--;
   }
   // the element on a gun: { fire: 1 }
   elemsOf(S) { const out = {}; for (const t of (S && S.tunes) || []) { const E = elemOf(t); if (E) out[E.key] = rankOf(t); } if (S === this.slot && this.modEl) for (const k in this.modEl) out[k] = out[k] || 1; return out; }

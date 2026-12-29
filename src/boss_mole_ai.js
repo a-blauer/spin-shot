@@ -32,9 +32,10 @@ export const MOLE_MOVES = {
   },
   // two swipes of the claws, one from either side
   MolRake(E, dt, C, S) {
-    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st; E.act = { n: 'rake', t }; if (t < 0.34) { S.d = flat(to(E, who(E, {}), 0.15)); aim(E, S.d); } if (t > 0.25 && t < 0.85) stride(E, S.d, 330); else E.stop();
-    if (!S.mk && t > 0.12) { S.mk = true; const f = flat(to(E, who(E, {}), 0.2)); S.d = f; for (const [e, at] of [[-1, 0.52], [1, 0.82]]) { const g = nextGid(); for (let i = 0; i < 3; i++) blow(E, E.pos.clone().addScaledVector(rot(f, e * (0.18 + 0.34 * i)), 400 + 20 * i), 185, at - t, 0.85, AMBER, g); } }
-    for (const [i, at] of [[1, 0.5], [2, 0.8]]) if ((S.k || 0) < i && t > at) { S.k = i; G.audio.playAt('S_SwingBig', E.pos, 1, 1.1 + 0.1 * i); G.audio.playAt('S_Blade', E.pos, 0.8, 0.7); G.shakeAt(E.pos, 360); } if (ph > 2 && S.n < 1 && t > 1.0) { S.n++; S.st = T; S.mk = false; S.k = 0; return; } if (t > 1.25) C.done();
+    const T = E.bossT, G = E.game, ph = E.phase || 1; if (S.st === undefined) { S.st = 0; S.n = 0; } const t = T - S.st; E.act = { n: 'rake', t }; if (t < 0.10 || !S.d) { S.d = flat(to(E, who(E, {}), 0.3)); aim(E, S.d); } if (t > 0.22 && t < 0.85) stride(E, S.d, 380); else E.stop();
+    // (NOTES 555) the second swipe is aimed when the first has gone by, and he turns into it; they were both laid down at once, and the second fell where nobody was
+    for (const [j, e, w, at] of [[0, -1, 0.10, 0.52], [1, 1, 0.45, 0.88]]) if ((S.mk || 0) === j && t > w) { S.mk = j + 1; const f = (S.d = flat(to(E, who(E, {}), 0.32))), g = nextGid(); aim(E, f); for (let i = 0; i < 3; i++) blow(E, E.pos.clone().addScaledVector(f, 380 * Math.max(0, at - t - 0.12)).addScaledVector(rot(f, e * (-0.06 + 0.34 * i)), 380 + 20 * i), 190, at - t, 0.85, AMBER, g); }
+    for (const [i, at] of [[1, 0.5], [2, 0.86]]) if ((S.k || 0) < i && t > at) { S.k = i; G.audio.playAt('S_SwingBig', E.pos, 1, 1.1 + 0.1 * i); G.audio.playAt('S_Blade', E.pos, 0.8, 0.7); G.shakeAt(E.pos, 360); } if (ph > 2 && S.n < 1 && t > 1.04) { S.n++; S.st = T; S.mk = 0; S.k = 0; return; } if (t > 1.27) C.done();
   },
   // the sack, once round, and what is in it goes everywhere
   MolSack(E, dt, C, S) {
@@ -66,7 +67,7 @@ export const MOLE_MOVES = {
   },
   // graves: one under you, and a few more for later
   MolGrave(E, dt, C, S) {
-    const T = E.bossT, G = E.game, ph = E.phase || 1; E.stop(); E.act = { n: 'grave', t: T }; if (T < 0.4) aim(E, flat(to(E, who(E, S))));
+    const T = E.bossT, G = E.game, ph = E.phase || 1; E.stop(); E.act = { n: 'grave', t: T }; if (T < 0.4 || T > 0.95) aim(E, flat(to(E, who(E, S))));
     if (!S.go && T > 0.55) { S.go = true; G.audio.playAt('S_SpadeHit', E.pos, 1.2, 0.85); G.shakeAt(E.pos, 700); const L = [], R = rule(E), old = R && R.graves ? R.graves.open() : []; for (const P of near(E)) { const v = P.vel || V3(); L.push(pitted(E, V3(P.pos.x + v.x * 0.45, 0, P.pos.z + v.z * 0.45), 200)); } const P0 = who(E, S).pos; for (let k = 0; k < 40 && L.length < 3 + ph; k++) { const a = Math.random() * 6.283, r = frandRange(520, 1500), p = V3(P0.x + Math.cos(a) * r, 0, P0.z + Math.sin(a) * r); if (inPit(E, p, 220) && L.every((q) => q.distanceTo(p) > 560) && old.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 520) && Math.hypot(E.pos.x - p.x, E.pos.z - p.z) > 460) L.push(p); } L.forEach((p, i) => blow(E, p, 235, 0.95 + 0.06 * i, i ? 0.9 : 1.05, AMBER, 0, 14)); }
     if (!S.fl && T > 0.95) { S.fl = true; const p = E.pos.clone().addScaledVector(facing(E), -260); G.fx.dust(p.clone().add(V3(0, 200, 0)), EARTHC, 320); const R = rule(E); if (R && R.chips) R.chips(p.clone().add(V3(0, 260, 0)), 16, [EARTHC, [0.28, 0.21, 0.15], [0.44, 0.34, 0.24]], 900, 60); } if (T > 1.85) C.done();
   },

@@ -6,7 +6,7 @@
 //     sweep    round from his key hand; or from over his gate (sweepB); and back the other way (sweep2)
 //     GateBash the gate in your face
 //   The key thrown goes out along the floor, hangs there spinning, you do not know how long, and comes home by way of where you are. Or it stays where it struck, upright in the floor, and he comes over after it with the gate under his feet, and swings as he pulls it out.
-import { V3, clamp, flat, ground, near, stride, nextGid, AMBER } from './bosskit.js';
+import { V3, clamp, flat, ground, near, stride, nextGid, AMBER, veer } from './bosskit.js';
 import { LOOKS } from './floorlooks.js';
 
 const who = (E) => near(E)[0] || E.game.player, len = (v) => Math.hypot(v.x, v.z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), yawOf = (d) => Math.atan2(d.z, d.x);
@@ -51,6 +51,7 @@ function string(E, S, C, first) {
   if (!S.hd && t > S.th) { S.hd = true; const p = E.pos.clone().addScaledVector(S.d, 380); if (S.b === 'smash') { G.audio.playAt('S_Slam', p, 1.2, 0.55); G.audio.playAt('S_HitWall', p, 1, 0.5); G.shakeAt(p, 1000); } else G.shakeAt(E.pos, K.rip ? 620 : 420); }
   if (t > S.th + K.e - K.h) {
     if (S.nx === null || S.nx === undefined) { S.nx = E.tryNext || follow(E, S) || ''; if (S.nx === 'bash') { E.ownNext = 'GateBash'; E.bossTimer = 0.02; C.done(); return; } if (S.nx) { S.n++; const n = S.nx; S.nx = null; begin(E, S, n, false); return; } }
+    if (S.nx === '') aim(E, flat(to(E, P)));   // (NOTES 555) nothing comes after it: he straightens up and turns to where you are
     if (ta > K.end) { if (len(to(E, P)) > 1150 && Math.random() < 0.4) { E.ownNext = Math.random() < 0.6 ? 'KeyThrow' : 'GateVault'; E.bossTimer = Math.min(E.bossTimer, 0.2); } C.done(); }
   }
 }
@@ -75,7 +76,7 @@ export const GATE_MOVES = {
     const T = E.bossT, G = E.game, P0 = who(E), HIT = [0.78, 0.74, 0.7][third(E)], LOCK = 0.18; E.act = T < HIT - 0.08 ? { n: 'bash', t: T * 0.42 / (HIT - 0.08), v: 0.42 / (HIT - 0.08) } : { n: 'bash', t: 0.42 + T - HIT + 0.08, v: 1 };
     if (T < LOCK || !S.d) { S.d = flat(to(E, P0, 0.3)); aim(E, S.d); } if (!S.on) { S.on = true; S.hits = new Set(); G.audio.playAt('S_Attack', E.pos, 0.9, 0.8); }
     if (!S.mk && T >= LOCK) { S.mk = true; S.go = room(E, S.d, clamp(len(to(E, P0, 0.25)) - 150, 120, 520)); S.v = S.go / 0.2; const L = S.go + 330; mark(E, E.pos.clone().addScaledVector(S.d, L / 2), L / 2, HIT - T, 0, 0, 1, { kind: 1, w: 160, yaw: yawOf(S.d) }); }
-    if (T > HIT - 0.12 && T < HIT + 0.1) { stride(E, S.d, S.v); for (const P of near(E)) { if (S.hits.has(P)) continue; const dx = P.pos.x - E.pos.x, dz = P.pos.z - E.pos.z, f = dx * S.d.x + dz * S.d.z, r = Math.abs(dx * S.d.z - dz * S.d.x); if (f > -40 && f < 330 && r < 185 && P.pos.y < E.pos.y + E.half) { S.hits.add(P); P.receiveDamage(E.attackDamage * 0.7, E, true); if (P.applyKnockback) P.applyKnockback(S.d.clone().multiplyScalar(1150).add(V3(0, 380, 0))); G.audio.playAt('S_HitWall', P.pos, 1, 0.7); G.audio.playAt('S_Slam', P.pos, 1, 0.9); } } } else E.stop();
+    if (T > HIT - 0.12 && T < HIT + 0.1) { stride(E, S.d, S.v); for (const P of near(E)) { if (S.hits.has(P)) continue; const dx = P.pos.x - E.pos.x, dz = P.pos.z - E.pos.z, f = dx * S.d.x + dz * S.d.z, r = Math.abs(dx * S.d.z - dz * S.d.x); if (f > -40 && f < 330 && r < 185 && P.pos.y < E.pos.y + E.half) { S.hits.add(P); P.receiveDamage(E.attackDamage * 0.7, E, true); if (P.applyKnockback) P.applyKnockback(S.d.clone().multiplyScalar(1150).add(V3(0, 380, 0))); G.audio.playAt('S_HitWall', P.pos, 1, 0.7); G.audio.playAt('S_Slam', P.pos, 1, 0.9); } } } else { E.stop(); if (T > HIT + 0.12) aim(E, flat(to(E, P0))); }
     if (T > HIT + 0.3) { if (Math.random() < 0.8) { const l = len(to(E, P0)); E.ownNext = l < 700 ? 'KeySweep' : l < 1200 ? 'KeySmash' : 'KeyThrow'; E.ownQuick = l < 1200; E.bossTimer = 0.02; } C.done(); }
   },
   KeyThrow(E, dt, C, S) {
@@ -95,6 +96,7 @@ export const GATE_MOVES = {
       for (const Q of near(E)) { if (H.has(Q)) continue; const dx = Q.pos.x - x, dz = Q.pos.z - z; if (Math.hypot(dx, dz) < 195 && Q.pos.y - 90 < G.zoneZ(x, z) + 240) { H.add(Q); Q.receiveDamage(E.attackDamage * (u < back ? 0.86 : 0.75), E, true); if (Q.applyKnockback) Q.applyKnockback(flat(V3(dx, 0, dz)).multiplyScalar(420).add(V3(0, 360, 0))); G.audio.playAt('S_Slam', Q.pos, 1, 1); } }
     }
     if (!S.stay) {
+      if (u > OUT * 0.6 && !S.bk) { S.d = veer(S.d, to(E, P), dt * 1.5); aim(E, S.d); }   // (NOTES 555) he comes round after you while it hangs out there
       E.stop(); E.act = u < OUT ? { n: 'cast', t: 0.72 + 0.4 * u / OUT, v: 0.4 / OUT, q: S.q, u } : u < back ? { n: 'cast', t: 1.18, v: 0, q: S.q, u } : u < back + HOME ? { n: 'cast', t: 1.24 + 0.48 * (u - back) / HOME, v: 0.48 / HOME, q: S.q, u } : { n: 'cast', t: 1.72 + u - back - HOME, v: 1 };
       if (!S.bk && u > back - 0.17) {   // and home by way of where you are
         S.bk = true; const v = P.vel || V3(), w = 0.17 + HOME * 0.62, g = V3(P.pos.x + v.x * w * 0.7, 0, P.pos.z + v.z * w * 0.7), m = V3((S.f.x + hand.x) / 2, 0, (S.f.z + hand.z) / 2), b = g.sub(m).multiplyScalar(2); if (len(b) > 2200) b.multiplyScalar(2200 / len(b)); S.q[4] = R(m.x + b.x); S.q[5] = R(m.z + b.z); G.audio.playAt('S_Unfit', V3(S.f.x, E.pos.y, S.f.z), 1, 0.6);

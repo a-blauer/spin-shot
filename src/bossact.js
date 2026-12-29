@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { DATA, frandRange, lin } from './data.js';
 import { SORTS } from './sorts.js';
 
-import { V3, clamp, lerp, flat, ground, facing, say, near, blow, stride, spikes, nextGid, AMBER, fresh } from './bosskit.js';
+import { V3, clamp, lerp, flat, ground, facing, say, near, blow, stride, spikes, nextGid, AMBER, fresh, veer } from './bosskit.js';
 import { KING, KING_MOVES, kingPick, hollowHit, kingGlow } from './boss_king.js';
 import { Toad, TOAD_MOVES, toadPick, toadHit, toadTick } from './boss_toad.js';
 import { Stag, STAG_MOVES, stagPick, stagHit, stagTick } from './boss_stag.js';
@@ -20,6 +20,7 @@ import { GILT_MOVES, giltPick, giltHit, giltTick } from './boss_gilt_ai.js';
 import { MOLE_MOVES, molePick, moleHit, moleTick } from './boss_mole_ai.js';
 import { Rootworm, WORM_MOVES, wormPick, wormTick } from './boss_worm.js';
 import { GATE_MOVES, keyFly, keyMoves, KM } from './boss_gate.js';
+import { Alive } from './alive.js';
 
 const D2R = Math.PI / 180;
 const EASE = { s: (t) => t * t * (3 - 2 * t), i: (t) => t * t * t, o: (t) => 1 - (1 - t) ** 3, l: (t) => t, b: (t) => { const c = 1.9; return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; } };
@@ -63,7 +64,7 @@ const GK = {
 };
 // what each of them is: its poses (A), how it stands (S), in which of them what it holds is placed from the floor up and not by the
 // trunk (free), its arm from shoulder to elbow to grip, where on the off hand's thing that hand is, and which swings cut the air (from, to)
-const SPEC = { B_Gilt: { make: (B) => new Gilded(B) }, B_Mouldwarp: { make: (B) => new Mouldwarp(B) }, B_Rootworm: { make: (B) => new Rootworm(B) }, B_Gaffer: { make: (B) => new Gaffer(B) }, B_Lamplight: { make: (B) => new Lamplighter(B) }, B_OldToad: { make: (B) => new Toad(B) }, B_GraftStag: { make: (B) => new Stag(B) }, B_HollowKing: KING, B_Gatekeeper: { A: GK, arm: [48, 66], hand: [-8, 4, -20], free: (n) => FREE.has(n), swing: { smash: [0.82, 1.06], sweep: [0.72, 1.12], sweepB: [0.66, 1.0], sweep2: [0.3, 0.66], ripR: [0.13, 0.4], ripL: [0.13, 0.4], cast: [0.62, 0.74] }, tip: [146, 36], S: { tr: [3, 0, 0], hd: [0, 0, 0], dr: [-14, 99, 78, 4, 0, 0], ky: [76, 88, 24, -8, 14, 0], rt: [0, 0] } } };
+const SPEC = { B_Gilt: { make: (B) => new Gilded(B) }, B_Mouldwarp: { make: (B) => new Mouldwarp(B) }, B_Rootworm: { make: (B) => new Rootworm(B) }, B_Gaffer: { make: (B) => new Gaffer(B) }, B_Lamplight: { make: (B) => new Lamplighter(B) }, B_OldToad: { make: (B) => new Toad(B) }, B_GraftStag: { make: (B) => new Stag(B) }, B_HollowKing: KING, B_Gatekeeper: { spr: { tr: [4.4, 0.6, 1.5], hd: [3.6, 0.55, 1.2] }, eye: { yaw: 68, up: 34, down: 34, off: { enter: 0.5, roar: 0.3, stuck: 0.2, vault: 0.7, die: 0 } }, A: GK, arm: [48, 66], hand: [-8, 4, -20], free: (n) => FREE.has(n), swing: { smash: [0.82, 1.06], sweep: [0.72, 1.12], sweepB: [0.66, 1.0], sweep2: [0.3, 0.66], ripR: [0.13, 0.4], ripL: [0.13, 0.4], cast: [0.62, 0.74] }, tip: [146, 36], S: { tr: [3, 0, 0], hd: [0, 0, 0], dr: [-14, 99, 78, 4, 0, 0], ky: [76, 88, 24, -8, 14, 0], rt: [0, 0] } } };
 // with no gate left to hold, the off hand has nothing to do but swing: where the fist goes instead
 const FIST = [-80, 98, 22];
 // (NOTES 451) in these the key's place is given from the floor up, square with the world, whatever the trunk over it is doing: carried
@@ -72,8 +73,8 @@ const FREE = new Set(['smash', 'sweep', 'sweepB', 'sweep2', 'ripR', 'ripL', 'cas
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _a = V3(), _b = V3(), _c = V3(), _x = V3(), _n = V3(), _T = new THREE.Matrix4();
 export class Actor {
-  constructor(B) { this.B = B; const Q = (this.Q = SPEC[B.creature]); this.A = Q.A; this.S = Q.S; this.CH = Object.keys(Q.S); this.cur = {}; for (const c of this.CH) this.cur[c] = this.S[c].slice(); this.from = null; this.n = ''; this.t = 0; this.turn = 0.3; this.mix = 1; this.shake = 0; this.kf = 0; this.M = { kb: new THREE.Matrix4(), tr: new THREE.Matrix4(), dr: new THREE.Matrix4(), ky: new THREE.Matrix4(), ArmFront: [new THREE.Matrix4(), 0], ArmBack: [new THREE.Matrix4(), 0] }; this.hold = 1;
-    const R = (r) => { const P = B.parts.find((p) => p.role === r); return P ? V3(P.rest[0], P.rest[1], P.rz || 0) : V3(); }; this.R = { Body: R('Body'), Head: R('Head'), ArmFront: R('ArmFront'), ArmBack: R('ArmBack'), Key: R('Key'), Plate: R('Plate0') }; }
+  constructor(B) { this.B = B; const Q = (this.Q = SPEC[B.creature]); this.A = Q.A; this.S = Q.S; this.CH = Object.keys(Q.S); this.cur = {}; for (const c of this.CH) this.cur[c] = this.S[c].slice(); this.from = null; this.n = ''; this.t = 0; this.turn = 0.3; this.mix = 1; this.shake = 0; this.kf = 0; this.look = null; this.M = { kb: new THREE.Matrix4(), tr: new THREE.Matrix4(), dr: new THREE.Matrix4(), ky: new THREE.Matrix4(), ArmFront: [new THREE.Matrix4(), 0], ArmBack: [new THREE.Matrix4(), 0] }; this.hold = 1;
+    const R = (r) => { const P = B.parts.find((p) => p.role === r); return P ? V3(P.rest[0], P.rest[1], P.rz || 0) : V3(); }; this.R = { Body: R('Body'), Head: R('Head'), ArmFront: R('ArmFront'), ArmBack: R('ArmBack'), Key: R('Key'), Plate: R('Plate0') }; this.alive = Q.spr ? new Alive(Q.spr, { h: this.R.Head.y + 16, z: this.R.Head.z, ...Q.eye }) : null; }
   set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.from = {}; for (const c of this.CH) { const f = (this.from[c] = this.cur[c].slice()), y = c === 'rt' || c === 'ht' || f.length < 4 && c === 'dr' ? -1 : c === 'tr' || c === 'hd' ? 1 : c === 'cr' ? 4 : 3; if (y >= 0) f[y] -= 360 * Math.round(f[y] / 360); }   /* what has been spun goes on from where it is, not back round the way it came */ this.mix = 0; this.n = n; } this.t = act ? act.t : 0; this.q = act && act.q ? act.q : null; this.u = act ? act.u || 0 : 0; this.span = this.q ? 4200 : 0; }   /* q: the key is out of his hand (boss_gate.js) */
   // the pose at rest, breathing and walking
   base(c, B) {
@@ -88,6 +89,7 @@ export class Actor {
   }
   tick(dt) {
     const B = this.B; this.mix = Math.min(1, this.mix + dt / 0.16); const k = EASE.s(this.mix); for (const c of this.CH) { const s = this.sample(c, B); if (this.from && k < 1) for (let j = 0; j < s.length; j++) s[j] = lerp(this.from[c][j], s[j], k); this.cur[c] = s; }
+    if (this.alive) { this.alive.springs(this.cur, dt, this.n); this.alive.look(this, dt, [this.cur.tr], this.cur.hd); }   // (NOTES 555)
     this.kf += ((this.Q.free(this.n) ? 1 : 0) - this.kf) * Math.min(1, dt * 16); this.kw = this.q ? 1 : Math.max(0, (this.kw || 0) - dt / 0.12); const h = Math.max(0, B.hurtT || 0); this.cur.tr[0] -= h * 5; this.cur.hd[0] -= h * 9; this.ready = false; const bare = B.plates === 0 ? 1 : 0; this.hold += ((bare ? 0 : 1) - this.hold) * Math.min(1, dt * 4);
   }
   // everything's place, from the pose
@@ -121,6 +123,9 @@ export class Actor {
     else if (r === 'Key') out.copy(M.kb); else if (r.startsWith('Plate')) out.copy(M.tr).multiply(M.dr); else if (M[r]) out.copy(M.tr).multiply(M[r][0]); else if (this.Q.part) return this.Q.part(this, P, out); else return false;
     out.multiply(_T.makeTranslation(P.off[0], P.off[1], 0)); return true;
   }
+  spins(n) { return this.Q.free(n) === false && n === 'whirl'; }   // (NOTES 555) round and round as he goes, his feet can come round to you unseen, so that he does not end it with his back to you
+  // which way his face looks, in the world
+  eyes(out) { this.solve(); const C = this.cur.hd; _T.copy(this.M.tr).multiply(_K.makeRotationFromEuler(_e.set(C[0] * D2R, C[1] * D2R, C[2] * D2R, 'YXZ'))); _K.copy(this.B.rootMatrix()).multiply(_T); return out.set(_K.elements[8], _K.elements[9], _K.elements[10]).normalize(); }
   // a point of what is in the key hand, in the world: z along it (tip 148, its collar 50)
   held(z, out) { this.solve(); return out.set(0, 0, z).applyMatrix4(this.M.kb).applyMatrix4(this.B.rootMatrix()); }
   flex(P) { if (P.role === 'ArmFront' || P.role === 'ArmBack') { this.solve(); return this.M[P.role][1]; } return undefined; }
@@ -152,7 +157,9 @@ export const OWN = {
   // the key turned in the floor: iron comes up under you, three times over. Keep moving
   KeyTurn(E, dt, C, S) {
     const T = E.bossT, G = E.game, n = 3; E.act = { n: 'lock', t: T }; E.stop(); if (!S.on) { S.on = true; S.d = flat(C.To); S.i = 0; E.aimAt = E.pos.clone().addScaledVector(S.d, 1000); }
-    if (!S.set && T > 0.62) { S.set = true; const p = E.pos.clone().addScaledVector(S.d, 160); G.audio.playAt('S_Slam', p, 1, 0.6); G.fx.dust(p.setY(G.zoneZ(p.x, p.z) + 10), [0.62, 0.56, 0.46], 170); G.shakeAt(p, 500); }
+    if (!S.set && T > 0.62) { S.set = true; const p = E.pos.clone().addScaledVector(S.d, 160); G.audio.playAt('S_Slam', p, 1, 0.6); G.fx.dust(p.setY(G.zoneZ(p.x, p.z) + 10), [0.62, 0.56, 0.46], 170); G.shakeAt(p, 500); S.p0 = p.clone(); }
+    // (NOTES 555) the key stands in the floor, and he goes round it, to where he has you before him. He stood there with his back to whoever had walked past him
+    if (S.p0 && T < 2.5) { const P = near(E)[0] || G.player; S.d = veer(S.d, V3(P.pos.x - S.p0.x, 0, P.pos.z - S.p0.z), dt * 1.7); E.aimAt = E.pos.clone().addScaledVector(S.d, 1000); const x = S.p0.x - S.d.x * 160 - E.pos.x, z = S.p0.z - S.d.z * 160 - E.pos.z, l = Math.hypot(x, z); if (l > 5) stride(E, V3(x / l, 0, z / l), Math.min(300, l * 9)); }
     if (S.i < n && T > 0.92 + S.i * 0.55) { S.i++; G.audio.playAt('S_Chain', E.pos, 1.2, 0.7); G.audio.playAt('S_HitWall', E.pos, 0.8, 0.45); const ph = E.phase || 1; for (const P of near(E)) { const v = P.vel || V3(), sp = Math.hypot(v.x, v.z), dir = sp > 60 ? V3(v.x / sp, 0, v.z / sp) : V3(0, 0, 0); for (let q = 0; q < (ph > 1 ? 3 : 2); q++) spikes(E, V3(P.pos.x + dir.x * q * 260 + (sp > 60 ? 0 : (q - 0.5) * 240 * (q ? 1 : 0)), 0, P.pos.z + dir.z * q * 260), 150, 0.72 + q * 0.07, 0.8, S.i); } }
     if (T > 2.75) { if ((E.phase || 1) > 2) E.ownNext = 'GateVault'; C.done(); }
   },
@@ -176,6 +183,7 @@ export const OWN = {
   GateHeave(E, dt, C, S) {
     const T = E.bossT, G = E.game; E.act = { n: 'heave', t: T }; E.stop(); if (!S.a) { S.a = true; S.d = flat(C.To); E.aimAt = E.pos.clone().addScaledVector(S.d, 1000); }
     if (!S.dig && T > 0.45) { S.dig = true; const p = E.pos.clone().addScaledVector(S.d, 260); p.y = G.zoneZ(p.x, p.z) + 20; G.fx.dust(p, [0.62, 0.55, 0.46], 200); G.audio.playAt('S_HitWall', p, 1, 0.55); }
+    if (S.dig && !S.go) { S.d = veer(S.d, C.To, dt * 2.4); E.aimAt = E.pos.clone().addScaledVector(S.d, 1000); }   // (NOTES 555) with it on the end of the key he comes round to where you are now
     if (!S.go && T > 0.9) { S.go = true; G.audio.playAt('S_Slam', E.pos, 1, 0.8); const from = E.pos.clone().addScaledVector(S.d, 230).add(V3(0, 120, 0)), n = 3 + (E.phase || 1); let i = 0; for (const P of near(E)) for (let j = 0; j < (i ? 2 : n); j++, i++) { const v = P.vel || V3(), at = ground(E, V3(P.pos.x + v.x * 0.7 + (j ? frandRange(-420, 420) : 0), 0, P.pos.z + v.z * 0.7 + (j ? frandRange(-420, 420) : 0))), fl = 1.05 + j * 0.09, vel = at.clone().sub(from).divideScalar(fl); vel.y = ((at.y - from.y) + 0.5 * 980 * 1.6 * fl * fl) / fl; G.projectiles.spawn({ hostile: true, pos: from.clone(), vel, gravity: 1.6, damage: 0, splash: 0, life: fl + 0.05, kind: 'Stone', color: lin(0.7, 0.62, 0.5), radius: 34 }); blow(E, at, 175, fl, 0.8, AMBER); } }
     if (T > 1.95) C.done();
   },

@@ -54,8 +54,9 @@ import { isHardBoss, poolOf, hardCost, hardReady, spendHard, HARD_POWER } from '
 import { makeRangeUI, rangeSplash } from './range_ui.js';
 import { lobbyTheme, menusTheme } from './lobby_theme.js';
 import { levelDoneInit } from './level_done.js';
+import { tabTick } from './tabscreen.js';
 import { ukCorners, ukIvy, ukLock, ukGnome, ukRing, clsArt, ukSpore } from './ui_kit.js';
-import { makeShell, UZ } from './menu_shell.js';
+import { makeShell, UZ, TAB_ICONS } from './menu_shell.js';
 import { cosSource } from './cos_drops.js';
 import { masteryList } from './mastery.js';
 import { skinOf } from './gunskins.js';
@@ -1105,7 +1106,7 @@ function renderLobby() {
       h += `<div class="lbhard${hardOn ? ' on' : ''}"><button class="lbendless lbhardb${hardOn ? ' on' : ''}" data-hard ${ok ? '' : 'disabled'}>${hardOn ? 'Hard mode: on' : 'Hard mode: off'}</button>`
         + `<span class="lbendtxt">A harder version at power ${HARD_POWER}. Every Behemoth has the same strength in hard mode. It costs ${HC.toLocaleString()} spores when the run starts${ok ? '' : `. You have ${Meta.spores().toLocaleString()}`}.</span>`
         + `<span class="lbendtxt">Beat it to get a legendary gun: ${P.map((g) => `${esc2(g)}${Meta.legendary(g) ? ' (yours)' : ''}`).join(', ')}.</span></div>`; }
-    if (endlessOk(cur) && !hardOn) h += `<button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'Endless: on' : 'Endless: off'}</button><span class="lbendtxt">${endlessOn ? 'Enemies never stop coming and keep getting stronger. The portal home stays open, so you can leave at any time.' : 'Everyone in your party has cleared this level, so you can play it in endless mode.'}</span>`;   // (NOTES 270)
+    if (endlessOk(cur) && !hardOn) h += `<div class="lbend"><button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'Endless: on' : 'Endless: off'}</button><span class="lbendtxt">Enemies never stop coming and keep getting stronger. You can leave at any time.</span></div>`;   // (NOTES 270)
     h += '</div>';   // the give cards sit under this, beside the picture on a wide screen (NOTES 143)
     // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
     { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && !cur.behemoth), guns = (AG && AG.guns) || [], ball = AG && AG.xpb, nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
@@ -1114,8 +1115,8 @@ function renderLobby() {
       h += '<section class="lvgive">';
       // first clear
       h += `<div class="lgcard first"><h4>${cleared ? 'Unlocked by clearing this level' : 'Clear this level to unlock'}</h4>`;
-      for (const k of opens) h += row('<span class="lgic town">⌂</span>', UNLOCK_NAMES[k], 'opens in town', cleared);
-      for (const k of opensCls) h += row('<span class="lgic town">✦</span>', UNLOCK_NAMES[k], 'a new class to play', cleared);
+      for (const k of opens) h += row(`<span class="lgic town">${TAB_ICONS[{ trainer: 'trainer', lectern: 'lectern', showcase: 'records' }[k] || 'mods']}</span>`, UNLOCK_NAMES[k], 'opens in town', cleared);
+      for (const k of opensCls) h += row(`<span class="lgic pic">${clsArt(k, 44)}</span>`, UNLOCK_NAMES[k], 'a new class to play', cleared);
       for (const gname of guns) { const W = DATA.weapons.find((w) => w.name === gname) || {}; h += row(`<img class="lggun" src="${modelThumb('gun', gname)}" alt="">`, gname, `${W.cls || ''}`.trim(), Meta.ownsGun(gname)); }
       if (ball) h += row(`<img class="lgitem" src="ui/items/xp${ball}.webp" alt="">`, XPB[ball].name, `${XPB[ball].xp} XP for a gun, class or jewelry`, cleared);
       if (nx) h += row(`<img class="lgpic" src="${lvPic(nx)}" alt="">`, `Level ${nx.n}: ${nx.name}`, 'the next level', cleared);
@@ -1126,7 +1127,7 @@ function renderLobby() {
       for (const Q of JL) h += row(jewelPic(Q.id, 'lgitem'), Q.name, `${TIERS[Q.t].name} ${Q.k === 'neck' ? 'earring' : 'ring'}, drops more often here`, !!Meta.jewelOf(Q.id), jewelSigns({ b: Q.id }, 'lgs'));
       h += '</div>'; }
       // every run
-      h += `<div class="lgcard every"><h4>Every run here</h4>${row('<span class="lgic sp">✦</span>', 'Spores', 'from every kill, more from elites', false)}${row('<span class="lgic md">◆</span>', 'Mods', 'sometimes, mostly from elites and bosses', false)}${row('<img class="lgitem" src="ui/items/xp1.webp" alt="">', 'XP balls', cur.power >= 8 ? '100, 300 or 750 XP for a gun, class or jewelry' : '100 or 300 XP for a gun, class or jewelry', false)}${(() => { const all = cosDropPool(), n = all.filter((k) => Meta.cosOwned(...k.split(':'))).length; return row('<span class="lgic cl">❖</span>', 'Clothes', n < all.length ? `a rare drop, ${n} of ${all.length} found` : 'you’ve found all of them', n >= all.length); })()}${(() => { const n = gunsLeft().length, all = gunsAll(), sh = gunsShut(), got = all - n - sh.length; return row(`<img class="lggun" style="filter:brightness(0) opacity(.55)" src="${modelThumb('gun', gunsLeft()[0] || 'Copperhead')}" alt="">`, 'A new gun', n ? `a very rare drop, ${got} of ${all} found` : sh.length ? `${got} of ${all} found, the next drops from mastery level ${Math.min(...sh.map(gunMl))}` : 'you’ve found every gun', !n && !sh.length); })()}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
+      h += `<div class="lgcard every"><h4>Every run here</h4>${row(`<span class="lgic pic">${ukSpore(40)}</span>`, 'Spores', 'from every kill, more from elites', false)}${row(`<span class="lgic pic">${modArt('split', { glow: false })}</span>`, 'Mods', 'sometimes, mostly from elites and bosses', false)}${row('<img class="lgitem" src="ui/items/xp1.webp" alt="">', 'XP balls', cur.power >= 8 ? '100, 300 or 750 XP for a gun, class or jewelry' : '100 or 300 XP for a gun, class or jewelry', false)}${(() => { const all = cosDropPool(), n = all.filter((k) => Meta.cosOwned(...k.split(':'))).length; return row(`<span class="lgic cl">${TAB_ICONS.wardrobe}</span>`, 'Clothes', n < all.length ? `a rare drop, ${n} of ${all.length} found` : 'you’ve found all of them', n >= all.length); })()}${(() => { const n = gunsLeft().length, all = gunsAll(), sh = gunsShut(), got = all - n - sh.length; return row(`<img class="lggun" style="filter:brightness(0) opacity(.55)" src="${modelThumb('gun', gunsLeft()[0] || 'Copperhead')}" alt="">`, 'A new gun', n ? `a very rare drop, ${got} of ${all} found` : sh.length ? `${got} of ${all} found, the next drops from mastery level ${Math.min(...sh.map(gunMl))}` : 'you’ve found every gun', !n && !sh.length); })()}${cur.boss ? row('<span class="lgic bs">☠</span>', 'A boss', 'at the end of the level', false) : ''}</div>`;
       { const pool = dropPool(Meta.cls(), cur.region), have = pool.filter((m) => Meta.modLevel(m.id)).length, F = favOf(cur, pool.map((m) => m.id));   /* (NOTES 276) the mods this level favours */
         if (F.length) h += `<div class="lgcard fav"><h4>Mods found more often here</h4><div class="lgmods">${F.map((id) => `<span class="${Meta.modLevel(id) ? 'got' : ''}">${modArt(id, { glow: false })}${esc2(modOf(id).name)}</span>`).join('')}</div><p class="lgnote">${have >= pool.length ? `You already own every mod from this level, so the guaranteed drop is ${cur.power >= 14 ? 'a Large XP Ball' : 'an XP Ball'}.` : `Twice as likely to drop here, until you get one in this run. You own ${have} of the ${pool.length} mods from this level.`}</p></div>`; }
       h += '</section>'; }
@@ -1807,6 +1808,7 @@ function frame(now) {
   if (abPrev.on) { abPrev.hush(false); abPrev.size(UZ.z); }
   game.render(); if (abPrev.on) abPrev.blit();
   hud.draw(game, mode === 'play' || mode === 'paused' || mode === 'craft' ? dt : 0, mode);
+  { const L = game.descent && game.descent.level; tabTick(game, dt, mode, L && REGIONS[L.region] ? `Chapter ${L.region + 1}: ${REGIONS[L.region].name}` : '', LEVELS ? (L && game.descent.nightmare ? 'Nightmare' : '') : DIFFS[difficulty()].name); }   // (NOTES 556)
 }
 requestAnimationFrame(frame);
 boot().catch((e) => { console.error(e); status('Failed to load: ' + e.message); });

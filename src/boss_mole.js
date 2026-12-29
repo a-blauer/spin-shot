@@ -19,6 +19,7 @@ import { addBlight, madeHere } from './blight.js';
 import { loadRig, Rigged } from './rigged.js';
 import { frame } from './limbs.js';
 import { V3, clamp, lerp, fresh } from './bosskit.js';
+import { Alive } from './alive.js';
 import { BONES, BIND, P } from './mole_rig.js';
 
 const D2R = Math.PI / 180, M4 = () => new THREE.Matrix4(), BI = Object.fromEntries(BONES.map((b, i) => [b, i])), v3 = (a) => V3(a[0], a[1], a[2]), side = (a, e) => V3(a[0] * e, a[1], a[2]);
@@ -216,6 +217,8 @@ export class Mouldwarp {
   constructor(B) {
     this.B = B; this.isMole = true; this.Q = SWING; this.crowns = 3; this.spin = 0; this.cur = {}; for (const c of CH) this.cur[c] = REST[c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.3; this.look = null; this.bm = BONES.map(() => M4()); this.ready = false;
     this.sp = Object.fromEntries(['skBR', 'skBL', 'skR', 'skL', 'sc1', 'sc2', 'key', 'cr', 'be'].map((k) => [k, { x: 0, v: 0 }])); this.pd = { x: 0, z: 0, vx: 0, vz: 0, p: null, u: null }; this.C = Array.from({ length: 96 }, () => V3()); this.F = Array.from({ length: 96 }, () => V3()); this.K = Array.from({ length: 7 }, () => V3()); this.fine = Array.from({ length: 61 }, () => V3()); this.end = V3(); this.dir = V3(0, 0, 1); this.miss = [0, 0]; this.vel = V3(); this.S = [V3(), V3()];
+    // (NOTES 555) his nose points at you, whatever his hands are at, and over his shoulder when he hits out behind him; and his weight comes after him
+    this.alive = new Alive({ bd: [3.6, 0.55, 1.4, 0], tr: [3.6, 0.55, 1.4], hd: [2.9, 0.5, 1.1], sn: [2.8, 0.42, 1, 2] }, { h: 150, z: 45, yaw: 58, up: 26, down: 34, f: 2.2, off: { bind: 0, sack: 0.3, sniff: 0.3, grave: 0.5, rise: 0.5, enter: 0.2, him: 0, roar: 0.3, die: 0 } });
   }
   set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.from.tu[0] -= 360 * Math.round(this.from.tu[0] / 360); this.mix = 0; this.n = n; this.burst = null; } this.t = act ? act.t : 0; }
   // stood there, breathing, sniffing, looking about; or on his way: a waddle, his weight over one foot and then the other, the spade for a staff
@@ -240,7 +243,7 @@ export class Mouldwarp {
   tick(dt) {
     const B = this.B, C = this.cur; this.mix = Math.min(1, this.mix + dt / 0.16); const k = EASE.s(this.mix); for (const c of CH) { const S = this.sample(c); if (this.from && k < 1) for (let j = 0; j < S.length; j++) S[j] = lerp(this.from[c][j], S[j], k); C[c] = S; }
     { const q = Math.max(0, B.hurtT || 0); C.tr[0] -= q * 5; C.hd[0] -= q * 8; C.st[0] -= q * 0.5; }
-    if (this.look && !A[this.n]) { const f = B.feet, y = B.yaw3 || 0; if (f) { const a = Math.atan2(this.look.x - f.x, this.look.z - f.z) - y; C.hd[1] = clamp(Math.atan2(Math.sin(a), Math.cos(a)) / D2R, -38, 38) * 0.8 + C.hd[1] * 0.3; } }
+    if (this.n !== 'bind') { const L = this.alive; if (this.mh) L.eye.h = this.bm[BI.head].elements[13] + 12; L.springs(C, dt, this.n); L.look(this, dt, [[0, C.tu[0], 0], [C.bd[3], C.bd[4], C.bd[5]], C.tr], C.hd); }
     this.spin = this.n === 'sack' ? EASE.s(clamp((this.t - 0.9) / 0.55, 0, 1)) : 0; this.ready = false; this.solve(); this.loose(Math.min(dt, 0.033)); this.ready = false;
   }
   // what hangs on him is late for everything he does: coat tails, scarf, keys, and most of all the lantern

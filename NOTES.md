@@ -4980,3 +4980,39 @@ seconds ... theres a move where she puts down a sheet and pulls it from under yo
 - Measured: a bot beats her in 410 s and takes 368 damage a minute (373 before); a step 0.8-1.9 ms; nothing is drawn with for the first time in the fight; three players see the same.
 - Tools: `movesheet.py` (rows of stills, one move each, while you run round her), `cubfilm.py` (the dragon), `jerk.py` (how smoothly her palms move), `strip2.py`.
 
+## 555. Every other boss follows you and looks at you (2026-12-29)
+User (19:52): "These points of concern should extend to the other bosses too if they apply- the are fundamental flaws in boss design"; the Mother Mold's movement is the measure for all of them.
+- **Measured first**: `eyes.py` / `beyes.py` (stills from the player's own eyes while he runs round the boss, with how many degrees its face is off him and how far from him each mark comes up), `facing.py` (body and face
+  against time, move by move). All nine chapter bosses and the four Behemoths stood through a blow of several hits as they had stood at its first, and looked straight ahead.
+- **Chapter bosses** (`alive.js`, new: springs over the played poses, so weight comes late and settles; `look` = which joints turn the head to you, each its share; a move says how much of it is left while it needs the head itself):
+  Gatekeeper goes round his key and turns with the stone; King's crown finds its way home, his body goes round 3.4 times as fast while he whirls (he ended with his back to you); Toad turns to you in the air, the pike's bite costs
+  him his move and 5% health but no longer stuns him; Stag looks down at you (his head was 20-36 degrees too high); Lamplighter's breath, fan of flames and gas clouds follow, he comes round as he swings his ladder; Gaffer's rivets
+  and what falls from the roof come one by one, each where you are then; Mouldwarp's second rake and the Gilded King's second throw are aimed anew. Turning is eased in and out (`body3d.js turnV`).
+- **Behemoths** (`beh.js`): `rainOn` / `RAIN` (each stone's place is settled when its own mark comes up), `eyesOn` (the point the head turns to; one watched player with some stickiness), `shoulder` (over the same shoulder while you
+  are behind it). Keepbreaker turns chest and head after you. Graft Sisters: each petal, each wave of thorns and the spin itself follow; `turnTo` / `idle`: they turn after you while petals fall and when they have nothing to do.
+  Hive Mind: comes round on its hind legs while it rears up, and the mark is laid where it will come down; walks to where you will be. Leviathan: each slap bends its way after you, each swing on the bell rope is settled as it
+  begins, bites lead you by a different share each time, the tail leads you (it was aimed at where you had been).
+- Danger, damage a minute as a share of 200 health for one who keeps running (before -> now, one minute a third, so +-30%): King 114/275/250 -> 195/282/349, Gatekeeper 130/122/84 -> 76/116/127, Stag 218/316/277 -> 98/270/265,
+  Rootworm 74/151/429 -> 174/182/306, Mouldwarp 138/235/112 -> 199/338/277, Keepbreaker 137/219/217 -> 280/226/250, Sisters 297/319/360 -> 321/224/523, Hive Mind 340/343/531 -> 474/213/304, Leviathan 70/71/188 -> 70/71/188
+  before its bites led you.
+
+## 556. The Tab screen (2026-12-29)
+User: "When pressing tab lets make the leaderboard more prominent- the tab menu could also look a lot better its pretty plain".
+- `tabscreen.js` (new), a window in the town's style over the fight; it never takes the mouse, and is made to fit whatever the page's height. On top, the whole width: the leaderboard (medal, class, name, class level, You / Down /
+  Out / Host, a bar with the share of the team's damage, damage, kills, headshots). Alone: "This run" with kills a minute. Below: your guns (picture, level, mods, share of your damage), abilities with keys and cooldowns, jewelry, stats.
+- Players send headshots, class and class level (`net.js` hs, cl, cv). Numbers are renewed twice a second. `tests/review/tabpic.py` takes its picture in a level.
+- Menus: the level page's rows have real pictures instead of grey circles with signs; the last purple outside the class colours is gone; the text beside "Endless" fits on the paper.
+
+## 557. The elements against each other (2026-12-29)
+User: "We need to deeply analyze the elemental system to make sure there isnt a combo thats obviously more strong than the others."
+- **Measured** (`dps2/elem.py`: every set of one to four elements with its best boosters in the gun's five places, on 6 to 8 guns, against one big target and a crowd of nine; `eltot.py` puts runs side by side). 1.00 = the best build
+  without elements on the same gun. Before: fire+frost 1.52, everything else 0.73 to 1.34; on a crossbow fire+frost did 2.7 to 2.9 times as much as anything else, on a machine gun no element was worth its place (0.4 to 0.8).
+- **Three faults**: (1) an element was worth one hit however fast the gun fires, so it was worth 5 times as much on a slow gun as on a fast one, and next to nothing on a shotgun's pellets; (2) lightning, steam, storm and plasma got
+  every damage bonus a second time (fire and bleeding did not), so they grew with the square of the build; (3) a reaction's size hung on which element came last.
+- **Now** (`player.js runProcs / executeProc`): `worth` = how many hits a proc stands for, so that an element adds the same share of the gun's damage on every gun; `flat`: what comes of a hit does not get the bonuses again;
+  `REACT` one size for every reaction, `TRIO` 1.35 of it for three elements. `elemScale` counts reloads in. Kindling 7% a level (10%), fire 0.45 (0.5), blood 0.7 (0.8), lightning 0.34 (0.4, but it had the bonuses twice).
+  Lightning that finds nobody to jump to goes back into the same enemy at a third: against a boss alone the mod did nothing at all.
+
+## 558. Leftovers of the review (2026-12-29)
+- Loose bits (`loose.py`, `looseall.sh`): the last twelve levels looked at. The mine's railing had chains of bars with gaps between them: links that hang in one another now (`props_shaft.js chainOn`). The rest is where it belongs
+  (studs, runes on their stones, coins, mould on its stalks).

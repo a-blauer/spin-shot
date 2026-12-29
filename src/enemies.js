@@ -17,6 +17,7 @@ const EyeYellow = [1, 0.93, 0.48];
 import { traitAura, traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
 import { X_ATTACKS, mechX, hitX, markX, deathX, attackX, thinkTotem, phaseX, phaseName, noWaves } from './bossx.js';
 import { ownPick, ownStand, ownTick, ownTouch, ownWaits } from './bossact.js';
+import { onto } from './alive.js';
 const HP_TRIM = { 'Rootbound Knight': 0.67 };   // (NOTES 345) a third off: a sixth of a late wave, 6,700 health each and 50,000 as an elite
 const ATTACKS = ['Charge', 'Slam', 'Volley', 'Summon', 'Leap', 'Teleport', 'Ring', 'Barrage', 'Sweep', 'Hook', 'Pools', 'NailWall', 'Ambush', 'Dive'].concat(X_ATTACKS);
 if (typeof window !== 'undefined') window.__ATTACKS = ATTACKS;   // tests read move names
@@ -482,7 +483,7 @@ export class Enemy {
       if (!this.dead && (this.markUntil > T || this.lode > 0 || this.statN > 0 || (this.tetherUntil > T && this.tetherTo) || this.pinT > T)) this.partMarks(dt);
     }
     this.lungeT = Math.max(0, this.lungeT - dt);
-    if (this.isBoss && this.boss.own && !this.dead) { ownTick(this, dt); const Q = this.puppet.actor; if (Q) { if (!Q.floor) Q.floor = (x, z) => this.game.zoneZ(x, z); Q.set(this.act); } }
+    if (this.isBoss && this.boss.own && !this.dead) { ownTick(this, dt); const Q = this.puppet.actor; if (Q) { if (!Q.floor) Q.floor = (x, z) => this.game.zoneZ(x, z); if (Q.alive) Q.look = onto(this); Q.set(this.act); } }
     this.puppet.groundY = this.groundY;
     this.puppet.shieldOn = this.shield > 0;
     this.puppet.tick(dt, this.feet(), {

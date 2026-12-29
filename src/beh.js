@@ -13,6 +13,8 @@ import { TERR, TU } from './fxmat.js';
 import { LIVE } from './danger.js';
 import { SORTS } from './sorts.js';
 
+const RAIN = 1.15;   // how long before it lands each stone of a shower has its mark on the floor
+
 export const glowMat = (c, o = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false });
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export const TAU = Math.PI * 2, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (a, b) => a + (b - a) * Math.random();
@@ -161,7 +163,12 @@ export class Fight {
   // numbers (the host works them out and tells the others). null until then
   live(M, j, at, f) { const L = M.L || (M.L = []); if (L[j] || !this.host || M.t < at) return L[j] || null; const p = f(); if (!p) return null; L[j] = p.map((x) => Math.round(x * 1000) / 1000); if (this.g.net.active) this.g.net.emit('rl', { b: ['a', M.id, j, L[j]] }); return L[j]; }
   // whom it keeps its eyes on: the one nearest to (x, y); it does not change its mind for a small difference
-  watch(x, y, stick = 350) { let b = 1e9, P = null; for (const p of this.up()) { const [u, v] = this.loc(p.pos), q = Math.hypot(u - x, v - y) - (p.id === this.eyeId ? stick : 0); if (q < b) { b = q; P = p; } } if (P) this.eyeId = P.id; return P; }
+  watch(x, y, stick = 350, key = 'eyeId') { let b = 1e9, P = null; for (const p of this.up()) { const [u, v] = this.loc(p.pos), q = Math.hypot(u - x, v - y) - (p.id === this[key] ? stick : 0); if (q < b) { b = q; P = p; } } if (P) this[key] = P.id; return P; }
+  // (NOTES 555) the place its head turns to (look) goes back to whoever it is after, as soon as the blow lets go of its eyes. k: how much of it is his just now, 0 to 1; (x, y): where it stands
+  // which: whose head, where there is more than one
+  eyesOn(look, dt, k = 1, x = 0, y = 0, which = 'a') { const P = this.watch(x, y, 350, 'eye_' + which); if (!P) return; const A = this.eyes3 || (this.eyes3 = {}), E = A[which] || (A[which] = P.pos.clone()); E.lerp(P.pos, Math.min(1, dt * 9)); if (k > 0) look.lerp(E, k); }
+  // an angle to somebody behind it: it goes on looking over the shoulder it looked over, and does not whip its head round as he crosses behind it
+  shoulder(key, a) { const S = this.sh1 || (this.sh1 = {}); if (Math.abs(a) > 2.4 && S[key] && Math.sign(a) !== S[key]) return S[key] * Math.PI; S[key] = Math.sign(a) || 1; return a; }
   later(t, fn) { this.q.push({ t, fn }); }
   has(k) { return this.mv.some((M) => M.k === k); }
   stop(...ks) { this.mv = this.mv.filter((M) => { if (ks.length && !ks.includes(M.k)) return true; if (M.d.mk) for (const m of [].concat(M.d.mk)) m.age = Math.max(m.age, m.life); return false; }); }
@@ -170,16 +177,21 @@ export class Fight {
   net(b) { if (this.host || !Array.isArray(b)) return; if (b[0] === 'm' && typeof this[b[1]] === 'function' && /^m_[a-z]+$/.test(b[1]) && Array.isArray(b[3])) this.begin1(b[1], b[2] | 0, b[3].slice(0, 24).map((x) => +x || 0)); else if (b[0] === 'a' && Array.isArray(b[3])) { const M = this.mv.find((q) => q.id === (b[1] | 0)); if (M) (M.L || (M.L = []))[b[2] & 63] = b[3].slice(0, 16).map((x) => +x || 0); } else if (b[0] === 'c') { if (b[1] === 'ph') this.begun = true; this.told(String(b[1]), b[2]); } }
 
   // balls of something thrown up over you, each on its own mark. p: x, y, x, y...   (from: this.rainFrom(); what: this.rainAs)
-  m_rain0(M) { const p = M.p; M.d.b = []; for (let i = 0; i < p.length; i += 2) M.d.b.push([p[i], p[i + 1], 1.15 + i * 0.11]); this.roar(0.5, 1.3); }
+  // (NOTES 555) how many there are is settled at the start; where each of them comes down only when its own mark appears (rainOn), so that a shower goes after whoever runs from it
+  m_rain0(M) { const p = M.p; M.d.b = []; for (let i = 0; i < p.length; i += 2) M.d.b.push([p[i], p[i + 1], RAIN + i * 0.11]); this.roar(0.5, 1.3); }
   m_rain(M) {
     const t = M.t, A = this.rainAs || { name: 'A puffball', col: [0.75, 0.9, 0.3], hex: 0xd8c8a0 };
-    for (const b of M.d.b) { if (!b[3] && t > b[2] - 1.15) { b[3] = 1; this.disc(b[0], b[1], 340, 1.15); const o = this.ball(A.hex), s = this.rainFrom(), e = this.w(b[0], b[1], 60); this.bit(1.15, o, (q) => { const u = q.t / 1.15; o.position.copy(s).lerp(e, u); o.position.y += Math.sin(u * Math.PI) * 1500; o.rotation.set(q.t * 5, q.t * 3, 0); }); }
-      if (this.on(M, b[2])) { this.g.fx.explosion(this.w(b[0], b[1], 60), 340, A.col, false, false); this.loud('S_Explosion', b[0], b[1], 0.7, 1.1); this.hitDisc(b[0], b[1], 340, 0.7, A.name, 600); this.g.shakeAt(this.w(b[0], b[1]), 340); if (A.pool) this.pool(b[0], b[1], 0.3, 260, 4.5, A.name, A.pool); } }
+    M.d.b.forEach((b, i) => {
+      if (!b[3] && t > b[2] - RAIN) {
+        const at = i ? this.live(M, i, b[2] - RAIN, () => this.rainOn(i, this.rainOk) || [b[0], b[1]]) : b; if (!at && t < b[2] - RAIN + 0.3) return; if (at) { b[0] = at[0]; b[1] = at[1]; }
+        const T = Math.max(0.3, b[2] - t); b[3] = 1; this.disc(b[0], b[1], 340, T); const o = this.ball(A.hex), s = this.rainFrom(), e = this.w(b[0], b[1], 60); this.bit(T / (M.v || 1), o, (q) => { const u = q.t * (M.v || 1) / T; o.position.copy(s).lerp(e, u); o.position.y += Math.sin(u * Math.PI) * 1500; o.rotation.set(q.t * 5, q.t * 3, 0); }); }
+      if (b[3] && !b[4] && t >= b[2]) { b[4] = 1; this.g.fx.explosion(this.w(b[0], b[1], 60), 340, A.col, false, false); this.loud('S_Explosion', b[0], b[1], 0.7, 1.1); this.hitDisc(b[0], b[1], 340, 0.7, A.name, 600); this.g.shakeAt(this.w(b[0], b[1]), 340); if (A.pool) this.pool(b[0], b[1], 0.3, 260, 4.5, A.name, A.pool); } });
     if (t > M.d.b[M.d.b.length - 1][2] + 0.1) M.done = true;
   }
   ball(hex) { const G = new THREE.Group(), m = new THREE.Mesh(this.ballG || (this.ballG = (() => { const g = new THREE.IcosahedronGeometry(170, 2); g.userData.keep = true; return g; })()), toonMaterial({ rim: true })); m.material.uniforms.uColor.value.setHex(hex); G.add(m); return G; }
-  // where the next lot comes down: on you, ahead of you, and round about
-  rainAt(n, ok) { const p = []; for (let i = 0; i < n; i++) { const Q = this.pick(); if (!Q) break; const [x, y] = this.lead(Q, 0.2 + i * 0.12), a = Math.random() * TAU, r = i % 3 ? rnd(200, 1300) : 0, u = x + Math.cos(a) * r, v = y + Math.sin(a) * r; if (ok(u, v)) p.push(Math.round(u), Math.round(v)); } return p; }
+  // where they come down, i the how-manieth: where you will be by then if you go on, half way to that, and round about. ok: whether there is floor
+  rainOn(i, ok) { const Q = this.pick(); if (!Q) return null; for (let n = 0; n < 5; n++) { const [x, y] = this.lead(Q, RAIN * (i % 2 ? 0.4 : 0.8)), a = Math.random() * TAU, r = i % 3 ? rnd(200, 1100) : n * 120, u = x + Math.cos(a) * r, v = y + Math.sin(a) * r; if (!ok || ok(u, v)) return [Math.round(u), Math.round(v)]; } return null; }
+  rainAt(n, ok) { this.rainOk = ok; const p = []; for (let i = 0; i < n; i++) p.push(...(this.rainOn(i, ok) || [])); return p; }
 
   // ---- words: one short line on the bar, the first times it matters
   hint(k, text, secs = 5, times = 2) { const n = this.said[k] || 0; if (n >= times) return; this.said[k] = n + 1; this.say0 = text; this.sayT = secs; }

@@ -23,7 +23,7 @@ const CSS = `
 #lobby.uk-cab .lbgun { position: relative; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 6px 8px 8px; border-radius: 12px; background: linear-gradient(180deg, rgba(122,92,58,.35), rgba(38,48,24,.45)); box-shadow: inset 0 3px 0 var(--rc), inset 0 1px 0 rgba(255,220,170,.12); border: 2px solid transparent; }
 #lobby.uk-cab .lbgun .gnew { position: absolute; right: 7px; top: 9px; padding: 1px 9px; border-radius: 9px; background: #ffcf4a; color: #2a1a0a; font: 900 13px "Nunito", sans-serif; font-style: normal; }
 #lobby.uk-cab .lbgun:hover { background: linear-gradient(180deg, rgba(122,92,58,.45), rgba(38,48,24,.5)); }
-#lobby.uk-cab .lbsp { margin: 6px 0 0; font: 600 14px "Nunito", sans-serif; color: #c8bc98; } #lobby.uk-cab .lbsp b { color: #c89cff; }   /* (NOTES 305) */
+#lobby.uk-cab .lbsp { margin: 6px 0 0; font: 600 14px "Nunito", sans-serif; color: #c8bc98; } #lobby.uk-cab .lbsp b { color: #ffcd7a; }   /* (NOTES 305) */
 #lobby.uk-cab .lbgun.leg { background: linear-gradient(180deg, rgba(150,95,20,.55), rgba(70,35,10,.6)); box-shadow: inset 0 3px 0 #ffcd5a, 0 0 12px rgba(255,190,70,.35); } #lobby.uk-cab .lbgun.leg b { color: #ffd76a; }
 #lobby.uk-cab .lbgun.in { border-color: #9fd060; background: linear-gradient(180deg, rgba(222,204,158,.32), rgba(26,18,10,.3)); }
 #lobby.uk-cab .lbgun img { width: 112px; height: 56px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
@@ -53,7 +53,7 @@ const CSS = `
 #lobby.uk-cab .lbsock.shut svg { width: 16px; height: 16px; margin: 0 7px; }
 #lobby.uk-cab .lbxs { display: flex; flex-wrap: wrap; gap: 6px; }
 #lobby.uk-cab .lbx { font: 700 12.5px "Nunito", sans-serif; padding: 3px 10px; border-radius: 999px; background: rgba(0,0,0,.3); color: #e8dcc0; }
-#lobby.uk-cab .lbx.hy { color: #d8b8ff; } #lobby.uk-cab .lbx.key { color: #ffcd5a; } #lobby.uk-cab .lbx.leg { color: #ffd88a; box-shadow: inset 0 0 0 1px #e0a040; } #lobby.uk-cab .lbx.evo { color: #9fe0ff; } #lobby.uk-cab .lbx.dim { color: #9a8f86; }
+#lobby.uk-cab .lbx.hy { color: #ffc27a; } #lobby.uk-cab .lbx.key { color: #ffcd5a; } #lobby.uk-cab .lbx.leg { color: #ffd88a; box-shadow: inset 0 0 0 1px #e0a040; } #lobby.uk-cab .lbx.evo { color: #9fe0ff; } #lobby.uk-cab .lbx.dim { color: #9a8f86; }
 #lobby.uk-cab .lbpick:hover { background: linear-gradient(180deg, rgba(122,92,58,.45), rgba(38,48,24,.5)); }
 #lobby.uk-cab .lbpick.sel { border-color: #9fd060; background: linear-gradient(180deg, rgba(222,204,158,.32), rgba(26,18,10,.3)); box-shadow: 0 0 14px rgba(222,204,158,.3), inset 0 1px 0 rgba(220,255,180,.2); }
 #lobby.uk-cab .lbpick span { color: #c8c098; }
@@ -83,7 +83,7 @@ const CSS = `
 #lobby.uk-cab .lgcard.here h4 { color: #a8e070; } #lobby.uk-cab .lgcard.every h4 { color: #9fd0ff; }
 #lobby.uk-cab .lbhard { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; } #lobby.uk-cab .lbendless.lbhardb.on, #lobby.uk-cab .lbendless.lbhardb { background: linear-gradient(180deg, #ffb040, #c46a10); color: #221910; } #lobby.uk-cab .lbendless.lbhardb:not(.on) { background: linear-gradient(180deg, #745639, #433221); color: #ffd9a0; } #lobby.uk-cab .lbhardb[disabled] { opacity: .5; }
 #lobby.uk-cab .lbgems { display: flex; gap: 6px; flex-wrap: wrap; } #lobby.uk-cab .lbgems span { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 3px; border-radius: 10px; background: rgba(0,0,0,.3); font: 700 13px sans-serif; color: #ff9a8a; } #lobby.uk-cab .lbgems span.ok { color: #a8e070; } #lobby.uk-cab .lbgems img { width: 26px; height: 26px; }
-#lobby.uk-cab .lgcard.fav { grid-column: 1 / -1; } #lobby.uk-cab .lgcard.fav h4 { color: #e0b4ff; } #lobby.uk-cab .lgmods { display: flex; flex-wrap: wrap; gap: 6px; }
+#lobby.uk-cab .lgcard.fav { grid-column: 1 / -1; } #lobby.uk-cab .lgcard.fav h4 { color: #ffb77a; } #lobby.uk-cab .lgmods { display: flex; flex-wrap: wrap; gap: 6px; }
 #lobby.uk-cab .lgmods span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 4px; border-radius: 999px; background: rgba(0,0,0,.3); font: 600 13px "Fraunces", serif; color: #f2e8d5; box-shadow: inset 0 0 0 1.5px rgba(232,220,188,.12); }
 #lobby.uk-cab .lgmods span.got { box-shadow: inset 0 0 0 1.5px #a8e070; } #lobby.uk-cab .lgmods .modart { width: 26px; height: 26px; }
 #lobby.uk-cab .lgcard .lgnote { margin: 8px 0 0; font-size: 12px; color: #c8b896; }
@@ -96,7 +96,7 @@ const CSS = `
 #lobby.uk-cab .lggun { width: 74px; height: 40px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
 #lobby.uk-cab .lgpic { width: 64px; height: 36px; object-fit: cover; border-radius: 6px; flex: none; box-shadow: 0 0 0 2px #e8dcbc; }
 #lobby.uk-cab .lgitem { width: 40px; height: 40px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
-#lobby.uk-cab .lgic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 20px; background: rgba(0,0,0,.3); color: #f2cf6a; }
+#lobby.uk-cab .lgic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 20px; background: rgba(0,0,0,.3); color: #f2cf6a; } #lobby.uk-cab .lgic.pic { background: none; } #lobby.uk-cab .lgic .modart, #lobby.uk-cab .lgic.pic svg { width: 42px; height: 42px; } #lobby.uk-cab .lgic svg { width: 26px; height: 26px; }
 #lobby.uk-cab .lgic.sp { color: #a8e070; } #lobby.uk-cab .lgic.md { color: #8affc1; } #lobby.uk-cab .lgic.cl { color: #ffb0d0; } #lobby.uk-cab .lgic.bs { color: #ff8a7a; } #lobby.uk-cab .lgic.town { color: #f2cf6a; }
 #lobby.uk-cab .lgcos { margin-top: 6px; }
 #lobby.uk-cab .lgcl { display: flex; justify-content: space-between; align-items: baseline; padding: 0 6px 6px; }
@@ -118,6 +118,7 @@ const CSS = `
 #lobby.uk-cab .lsb li.grp span { display: block; margin-left: 0; font-size: 14px; }   /* (NOTES 356) */
 #lobby.uk-cab .lsb { margin-top: 10px; padding: 10px 14px; border-radius: 10px; background: rgba(38,48,24,.45); box-shadow: inset 0 0 0 1.5px rgba(255,207,106,.35); } #lobby.uk-cab .lsb h4 { margin: 0 0 6px; font: 400 20px "Fraunces", serif; color: #ffcf6a;  }
 #lobby.uk-cab .lsb ol { margin: 0 0 6px; padding-left: 22px; max-height: 220px; overflow: auto; } #lobby.uk-cab .lsb li { font: 600 16px "Nunito", sans-serif; color: #f2e8d5; padding: 1px 0; } #lobby.uk-cab .lsb li b { font-weight: 700; } #lobby.uk-cab .lsb li span { color: #b8a888; margin-left: 8px; } #lobby.uk-cab .lsb li em { float: right; font-style: normal; font-weight: 800; color: #ffcf6a; } #lobby.uk-cab .lsb li.me, #lobby.uk-cab .lsb li.me em { color: #9affc0; } #lobby.uk-cab .lsb li.dim { color: #b8a888; list-style: none; margin-left: -22px; }   /* (NOTES 353) */
+#lobby.uk-cab .lbend { display: flex; align-items: center; margin-top: 6px; } #lobby.uk-cab .lbend .lbendless { flex: none; } #lobby.uk-cab .lbend .lbendtxt { font-size: 14px; line-height: 1.2; }
 #lobby.uk-cab .lbendtxt { display: inline-block; vertical-align: middle; max-width: 420px; font: 600 15px "Nunito", sans-serif; color: #d8cab8; }
 #lobby.uk-cab .lvfeat .tags i.boss { color: #ffb0a0; box-shadow: inset 0 0 0 1.5px rgba(220,80,60,.6); }
 #lobby.uk-cab .lvfeat p { margin: 0; font-size: 16px; line-height: 1.45; color: #ddd4bc; }

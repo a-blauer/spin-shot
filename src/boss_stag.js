@@ -19,6 +19,7 @@ import { PRIM, shapeId } from './world.js';
 import { loadRig, Rigged } from './rigged.js';
 import { bend, frame, ik } from './limbs.js';
 import { V3, clamp, lerp, flat, ground, facing, say, near, blow, spikes, nextGid, AMBER, fresh, foe, ahead, toward, yawOf, mark, room, stride, drawn, drawRate } from './bosskit.js';
+import { Alive } from './alive.js';
 import * as P2 from './props_oak.js';
 
 const D2R = Math.PI / 180, TAU = Math.PI * 2, M4 = () => new THREE.Matrix4();
@@ -117,7 +118,9 @@ function bindMats(hart) {
 // ------------------------------------------------------------------ the pose, and where it puts every bone
 export class Stag {
   // B: whoever has him: { time, walk, stride, hurtT }. hart: as he was
-  constructor(B, hart = false) { this.B = B; this.isStag = true; this.hart = hart; this.J = hart ? JH : JS; this.cur = {}; for (const c of CH) this.cur[c] = REST[PAIR[c] || c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.42; this.bm = BONES.map(() => M4()); this.ready = false; this.blink = 2; this.look = null; bindMats(hart); }
+  constructor(B, hart = false) { this.B = B; this.isStag = true; this.hart = hart; this.J = hart ? JH : JS; this.cur = {}; for (const c of CH) this.cur[c] = REST[PAIR[c] || c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.42; this.bm = BONES.map(() => M4()); this.ready = false; this.blink = 2; this.look = null; bindMats(hart);
+    // (NOTES 555) his neck comes after his body and his head after that; and it is turned to you, over his shoulder if it must be, but not while he has his antlers down
+    this.alive = hart ? null : new Alive({ bd: [4.6, 0.66, 1.4], ch: [4.4, 0.64, 1.4], nk: [3.7, 0.55, 1.2], n2: [3.4, 0.52, 1.1], hd: [3.3, 0.54, 1.1], tl: [2.4, 0.35, 1, 2] }, { h: 222, z: 95, yaw: 44, up: 30, down: 40, f: 2.4, off: { run: 0.2, lope: 0.3, sweep: 0, bound: 0.5, tines: 0.45, graft: 0.9, stuck: 0, skid: 0.6, roar: 0.25, enter: 0, die: 0 } }); }
   set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.mix = 0; this.n = n; } this.t = act ? act.t : 0; this.way = act ? act.w : undefined; }
   // stood there, breathing, an ear out for you; or at a trot, his feet going in pairs across
   base(c) {
@@ -132,6 +135,7 @@ export class Stag {
   }
   tick(dt) {
     const B = this.B; this.mix = Math.min(1, this.mix + dt / (SOFT[this.n] || 0.13)); const k = EASE.s(this.mix), C = this.cur; for (const c of CH) { const s = this.sample(c); if (this.from && k < 1) for (let j = 0; j < s.length; j++) s[j] = lerp(this.from[c][j], s[j], k); C[c] = s; }
+    if (this.alive) { this.alive.springs(C, dt, this.n); this.alive.look(this, dt, [C.bd, C.ch], C.hd, [[C.nk, 0.32, 0.24], [C.n2, 0.24, 0.2]]); }
     if (this.n === 'bound') { const u = (this.t - LEAP_UP) / LEAP_T, H = this.rise || LEAP_H; C.rt[2] = u > 0 && u < 1 ? H * 4 * u * (1 - u) : 0; } else if (this.n !== 'hop') C.rt[2] = 0;
     if (this.n === 'see' && this.turnTo !== undefined) { const y = clamp(this.turnTo, -1.35, 1.35) / D2R * Math.sin(Math.PI * clamp(this.t / 3.2, 0, 1)) ** 0.5; C.ch[1] += y * 0.12; C.nk[1] += y * 0.4; C.n2[1] += y * 0.24; C.hd[1] += y * 0.2; }
     const h = Math.max(0, B.hurtT || 0); C.bd[0] -= h * 3; C.nk[0] -= h * 5; C.hd[0] -= h * 4; this.ready = false; if ((this.blink -= dt) < 0) this.blink = 2.4 + Math.random() * 4;
@@ -197,7 +201,7 @@ export const STAG_MOVES = {
       if (S.gone >= S.len - (S.why === 'wall' ? 330 : 200)) { S.end = T; S.wall = S.why === 'wall'; } return;
     }
     // off the wall, or round on his heels, and straight into the next thing
-    const z = T - S.end; E.act = { n: 'skid', t: z }; if (!S.bump) { S.bump = true; if (S.wall) { G.audio.playAt('S_HitWall', E.pos, 1.1, 0.6); G.shakeAt(E.pos, 600); G.fx.dust(E.feet().addScaledVector(S.d, 300), [0.52, 0.4, 0.28], 300); } } if (z < 0.3) { const v = S.wall ? -420 : 900; carry(E, E.pos.x + S.d.x * v * (0.3 - z) * dt / 0.3, E.pos.z + S.d.z * v * (0.3 - z) * dt / 0.3); } else setDown(E);
+    const z = T - S.end; E.act = { n: 'skid', t: z }; if (!S.bump) { S.bump = true; if (S.wall) { G.audio.playAt('S_HitWall', E.pos, 1.1, 0.6); G.shakeAt(E.pos, 600); G.fx.dust(E.feet().addScaledVector(S.d, 300), [0.52, 0.4, 0.28], 300); } } if (z < 0.3) { const v = S.wall ? -420 : 900; carry(E, E.pos.x + S.d.x * v * (0.3 - z) * dt / 0.3, E.pos.z + S.d.z * v * (0.3 - z) * dt / 0.3); } else setDown(E); if (z > 0.14) aim(E, flat(C.To));   /* (NOTES 555) and round to you at once */
     if (z > 0.36) { if (S.n < ph - 1 && Math.hypot(C.To.x, C.To.z) > 620) { S.n++; S.st = T; S.go = S.end = S.mk = S.d = S.snort = S.bump = S.wall = null; return; } const r = Math.hypot(C.To.x, C.To.z), f = facing(E), w = flat(C.To), behind = f.x * w.x + f.z * w.z < -0.2; E.ownNext = r < 760 ? (behind ? 'StagKick' : 'StagSweep') : r < 1500 ? 'StagStomp' : 'StagBound'; E.bossTimer = 0.05; C.done(); }
   },
   // his antlers, across the front of him and back, and he comes in with them (NOTES 547: aimed late, led, held back now and then, as the Gatekeeper's blows are)

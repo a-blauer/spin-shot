@@ -175,10 +175,10 @@ export const FAM = Object.fromEntries(FAMILIES.map((F) => [F.key, F]));
 // ---- elements: one per gun, chosen at its first evolve. A low chance on each hit; Primer adds to it.
 export const ELEMENTS = ['fire', 'ice', 'blood', 'shock'];
 export const ELEMS = [
-  { key: 'fire', name: 'Fire', hex: '#ff7a1a', sym: 'Incendiary', fx: 'Ignite', mag: 0.5, chance: 0.08, short: 'Sets enemies on fire', text: '8% chance on hit to set the target on fire' },
+  { key: 'fire', name: 'Fire', hex: '#ff7a1a', sym: 'Incendiary', fx: 'Ignite', mag: 0.45, chance: 0.08, short: 'Sets enemies on fire', text: '8% chance on hit to set the target on fire' },
   { key: 'ice', name: 'Frost', hex: '#7fd8ff', sym: 'Cryo Cell', fx: 'Freeze', mag: 0.5, chance: 0.08, short: 'Chills and slows enemies', text: '8% chance on hit to chill and slow the target' },
-  { key: 'blood', name: 'Blood', hex: '#e0303a', sym: 'Serrated', fx: 'Bleed', mag: 0.8, chance: 0.08, short: 'Makes enemies bleed', text: '8% chance on hit to make the target bleed' },
-  { key: 'shock', name: 'Shock', hex: '#9a8cff', sym: 'Arc Coil', fx: 'Chain', mag: 0.4, chance: 0.07, short: 'Lightning jumps between enemies', text: '7% chance on hit for lightning to jump to enemies nearby' },
+  { key: 'blood', name: 'Blood', hex: '#e0303a', sym: 'Serrated', fx: 'Bleed', mag: 0.7, chance: 0.08, short: 'Makes enemies bleed', text: '8% chance on hit to make the target bleed' },
+  { key: 'shock', name: 'Shock', hex: '#9a8cff', sym: 'Arc Coil', fx: 'Chain', mag: 0.34, chance: 0.07, short: 'Lightning jumps between enemies', text: '7% chance on hit for lightning to jump to enemies nearby' },
 ];
 export const ELEM = Object.fromEntries(ELEMS.map((E) => [E.key, E]));
 // the old parts, by name: which part type (or element, 'el:') each became (gun favourites, unlock lists)
