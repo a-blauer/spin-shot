@@ -1,14 +1,17 @@
 // (NOTES 518) What her heart is built of (level 24): walls of old red cedar in folds, the rings of its two doors and the leaves in them, the mounds her strings are tied to, her neck going
-// up into the night; and what the old spinner has brought with her: a basket of thread, reels, a line with her work hung out on it. x across, y the way you go, z up (heartshape.js).
+// up into the night; and what has come up in it since the mold got in: toadstools as tall as houses, bones of hers that it has grown over. x across, y the way you go, z up (heartshape.js).
 import { shape } from './propkit.js';
 import { mix } from './village_shapes.js';
 import { face } from './props_kings.js';
 import * as P from './props_pit.js';
 import { RC, beam } from './props_ribs.js';
+import { toad } from './props_vale.js';
+import { round_, pinAt } from './props_plot.js';
+import { spot, bone } from './props_dragon.js';
 import { HR, NF, DOOR_R, DOOR_Z, NECK, EMBER, wallP, wallR, foldIn, TAU, DG, lerp, clamp, sst, wv } from './heartshape.js';
 
 const { pick, tri } = P;
-export const HC = { cedar: [0x7a302a, 0x662627, 0x8c3a31, 0x561e24, 0x9c4636], dark: 0x2c0e15, warm: 0xc8562c, lip: [0xa4523c, 0x93452f, 0xb4624a], floor: [0x5e4032, 0x54382b, 0x6a4a3a, 0x4b3126], wick: [0xc79a55, 0xb48644, 0xd6ad6a], wood: [0x9a6238, 0x88542e, 0xb07444], thread: [0x3f73b0, 0x5a92c8, 0x2f5a94], bone: RC.bone };
+export const HC = { cedar: [0x7a302a, 0x662627, 0x8c3a31, 0x561e24, 0x9c4636], dark: 0x2c0e15, warm: 0xc8562c, lip: [0xa4523c, 0x93452f, 0xb4624a], floor: [0x5e4032, 0x54382b, 0x6a4a3a, 0x4b3126], bone: RC.bone, cap: [0xb8362a, 0xa4502c, 0x4a8fae] };
 const sh = (c, k) => mix(c, k < 0 ? 0x160a10 : 0xffe6c8, Math.abs(k)), fl = (c, k, a = 0.2) => sh(c, (wv(k * 3.7 + 1.3) - 0.5) * a);
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 
@@ -65,21 +68,16 @@ export const emberCrust = () => ['hember', shape((G) => {
     for (let j = 0; j < m; j++) { const j2 = (j + 1) % m, o = d.map((x) => x * 9e4); face(G, T[j], T[j2], top, top, sh(c, 0.03 * (j % 3)), o); face(G, B[j], B[j2], T[j2], T[j], mix(c, 0xd8481c, 0.42), add(o, T[j], 60)); } }
 })];
 
-// ================================================================ what she has brought with her
-export const basket = () => ['hbasket', shape((G) => {
-  const n = 30, rows = 13, H = 430, rad = (t) => 330 + 130 * Math.sin(t * 1.25) - 24 * t * t; for (let i = 0; i < n; i++) { const a = i / n * TAU; G.tube(Array.from({ length: 5 }, (_, k) => { const t = k / 4; return [Math.cos(a) * rad(t), Math.sin(a) * rad(t), 10 + H * t]; }), 13, fl(HC.wick[1], i, 0.2), { S: 5, M: 5 }); }
-  for (let j = 0; j < rows; j++) { const t = (j + 0.6) / rows, c = fl(pick(HC.wick, j), j * 3, 0.16); G.surf((u, v) => { const a = u * TAU, w = 16 * Math.cos(a * n / 2 + (j % 2) * Math.PI), b = v * TAU, r = rad(t) + w + Math.cos(b) * 13; return [Math.cos(a) * r, Math.sin(a) * r, 10 + H * t + Math.sin(b) * 15]; }, 0, 1, n * 2, 0, 1, 5, c, true); }
-  for (const [z, q] of [[H + 16, 26], [H + 40, 20]]) G.surf((u, v) => { const a = u * TAU, b = v * TAU, r = rad(1) + Math.cos(b) * q + 9 * Math.sin(a * 34); return [Math.cos(a) * r, Math.sin(a) * r, z + Math.sin(b) * q]; }, 0, 1, 68, 0, 1, 6, HC.wick[2], true);
-  G.lathe([[0, 8], [rad(0) - 6, 8]], 0x7a5a30, 20); G.tube(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI; return [Math.cos(a) * rad(1), 0, H + 10 + 470 * Math.sin(a) ** 0.8]; }), 24, HC.wick[0], { S: 6, M: 26, hew: { tw: 14, un: 0.16, k: 2 } });
+// ================================================================ what has come up along the wall, each on its own bed of mold. 0: a bone of the dragon's back, grown over, and a great toadstool by it (470 round); 1 to 4: toadstools, 200 round
+// a bed of mold: low, lobed, dark in the middle and pale only at its very edge, small rounds on it
+const bed = (G, r, k, h = r * 0.16) => { const n = 23, R = [[1, 0], [0.955, 0.34], [0.80, 0.66], [0.50, 0.92], [0.2, 1]], C = [0x9fb0ae, 0x5f8294, 0x466a82, 0x385a72, 0x2c4a60], o = (i, j) => { const a = i / n * TAU, w = 1 + 0.09 * Math.sin(a * 5 + k) + 0.05 * Math.sin(a * 9 + k * 2.3); return [Math.cos(a) * r * R[j][0] * w, Math.sin(a) * r * R[j][0] * w, -14 + (h + 14) * R[j][1] + (j ? 5 * (wv(i * 5 + j * 11 + k) - 0.5) : 0)]; }; for (let j = 0; j < 4; j++) for (let i = 0; i < n; i++) face(G, o(i, j), o(i + 1, j), o(i + 1, j + 1), o(i, j + 1), fl(C[j + (wv(i * 3 + j) > 0.7 ? 1 : 0)], i * 3 + j * 7 + k, 0.12), [0, 0, 9e4]); for (let i = 0; i < n; i++) tri(G, o(i, 4), o(i + 1, 4), [0, 0, h * 1.02], fl(C[4], i + k, 0.12)); for (let i = 0; i < 5; i++) { const a = i * 2.399 + k, d = r * 0.68 * Math.sqrt((i + 0.6) / 5); round_(G, Math.cos(a) * d, Math.sin(a) * d, h * 0.72, r * (0.15 + 0.09 * wv(i + k)), i + k, { n: 9, tall: 0.26 }); } };
+export const brood = (k = 0) => ['hbrood|' + (k % 5), shape((G) => {
+  k %= 5; const at = (n, d) => { const a = n * 2.399 + k; return [Math.cos(a) * d, Math.sin(a) * d]; };
+  if (k === 0) { bed(G, 440, 2, 62);
+    { const cols = [0xb8a47c, 0xa8936c, 0xc4b28c, 0x9a865e]; bone(G, [-330, 60, 70], [240, 210, 130], 92, 3, { ends: 1.7, bow: 40, cols, moss: 0.4 }); bone(G, [-140, -250, 40], [330, -60, 60], 62, 5, { ends: 1.8, cols, moss: 0.4 }); } toad(G, 60, 60, 520, 470, 7, HC.cap[0], { lean: 0.08, spots: 13, S: 14 }); toad(G, -230, -150, 250, 230, 3, HC.cap[1], { lean: 0.2, spots: 0, S: 11 }); toad(G, 280, 140, 190, 200, 9, HC.cap[0], { lean: 0.16, spots: 8, S: 11 });
+    for (let i = 0; i < 4; i++) spot(G, [-200 + i * 120, 40 + 20 * i, 118 + 14 * i], [0.1, -0.9, 0.3], 84 - 8 * i, i); for (let i = 0; i < 11; i++) { const [x, y] = at(i + 4, 260 + 40 * wv(i)); pinAt(G, x, y, 20, 90 + 90 * wv(i * 3), i * 2.4, 0.2, 16, i); } return; }
+  bed(G, 215, k + 3, 36); const H = [0, 400, 300, 520, 350][k], c = [0, HC.cap[0], HC.cap[1], HC.cap[0], HC.cap[2]][k];
+  if (k === 2) for (let i = 0; i < 4; i++) { const [x, y] = at(i, i ? 105 : 0); toad(G, x, y, H * (1.25 - 0.2 * i), 170 - 22 * i, i * 5 + k, i % 2 ? 0x8a5a30 : c, { lean: 0.14, spots: 0, S: 9 }); } else { toad(G, 0, 0, H, H * (k === 4 ? 1.05 : 0.86), k * 5 + 2, c, { lean: 0.07, spots: k === 4 ? 9 : 12, S: 13 }); for (let i = 1; i < 4; i++) { const [x, y] = at(i, 128); toad(G, x, y, H * (0.42 - 0.08 * i), H * (0.36 - 0.06 * i), k + i * 7, c, { lean: 0.2, spots: 6, S: 9 }); } }
+  for (let i = 0; i < 6; i++) { const [x, y] = at(i + 5, 120 + 40 * wv(i + k)); pinAt(G, x, y, 16, 70 + 70 * wv(i * 3 + k), i * 2.4, 0.22, 13, i + k); }
 })];
-// a reel, thread wound on it. Its foot at 0
-export const reel = (k = 0) => ['hreel|' + (k % 4), shape((G) => {
-  k %= 4; const w = HC.wood, H = [380, 300, 440, 340][k], R = [185, 210, 165, 190][k], th = [HC.thread[0], 0xc43a28, 0xe8dcc0, HC.thread[2]][k]; for (const [z0, z1] of [[0, 46], [H - 46, H]]) { G.lathe([[R - 10, z0], [R, z0 + 8], [R, z1 - 8], [R - 10, z1]], (q) => (q === 1 ? w[0] : w[2]), 18); G.lathe([[30, z1 + 0.6], [44, z1 + 0.6]], 0x4a2c1a, 12, [0, 0, 0], [1, 1], true); }
-  G.lathe([[56, 40], [56, H - 40]], w[1], 12); const n = Math.round((H - 100) / 17), rr = (t) => R * (0.60 + 0.20 * Math.sin(t * Math.PI)); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, z = 50 + (H - 100) * t, r = rr(t); G.surf((u, v) => { const a = u * TAU, b = (v - 0.5) * Math.PI; return [Math.cos(a) * (r + Math.cos(b) * 11), Math.sin(a) * (r + Math.cos(b) * 11), z + Math.sin(b) * 10 + 8 * Math.sin(a)]; }, 0, 1, 20, 0, 1, 3, fl(th, i, 0.22), true); }
-  G.lathe([[rr(0) - 6, 44], [rr(0.5) - 4, H / 2], [rr(1) - 6, H - 44]], sh(th, -0.4), 16, [0, 0, 0], [1, 1], true); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + k; G.box(Math.cos(a) * R * 0.6, Math.sin(a) * R * 0.6, H + 1, 26, 12, 1.5, 0xe8d8b0); }
-})];
-// a peg on her line: it sits astride the rope at 0
-export const peg = () => ['hpeg', shape((G) => { for (const e of [-1, 1]) { G.box(e * 5, 0, -14, 4, 8, 40, HC.wick[2]); G.box(e * 8, 0, -48, 3, 8, 10, HC.wick[0]); } G.blob(0, 0, 28, 13, 11, 13, HC.wick[1], { nu: 8, nv: 6 }); })];
-// the pins and hooks her line is tied to: a cord round a mound's top. a stool of hers, three-legged
-export const stool = () => ['hstool', shape((G) => { G.lathe([[190, 250], [210, 258], [212, 292], [196, 304]], (q) => HC.wood[q % 3], 16); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; G.tube([[Math.cos(a) * 110, Math.sin(a) * 110, 256], [Math.cos(a) * 190, Math.sin(a) * 190, 0]], 24, HC.wood[1], { S: 6, M: 4, hew: { tw: 0.6, un: 0.1, k: i } }); } G.tube([[-120, 0, 120], [130, 10, 120]], 13, HC.wood[2], { S: 5, M: 3 }); })];
 void TAU; void DG;

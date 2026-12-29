@@ -103,7 +103,7 @@ export const DEST_DEFS = [
   // (NOTES 228) Behemoth levels: one fight each, in an arena of its own. `after` is the boss level it follows (old numbering, meta.js BEH_AFTER).
   { key: 'court', behemoth: 'keep', foe: 'The Keepbreaker', after: 4, region: 0, name: 'The King’s Court', hx: 4500, hy: 4500, H: 7000, flip: 1, bed: 'S_AmbWind', build: buildCourt,
     air: { own: true, sky: 0x4a62a8, fog: 0xffa868, fogStart: 3600, fogDensity: 0.00008, fogMax: 0.9, sun: [0.84, 0.2, 0.18], lit: [1.2, 0.96, 0.74, 1.04], shadow: [0.44, 0.36, 0.56, 0.86], sprite: [1.04, 0.98, 0.9] } },
-  // (NOTES 518) her heart from inside, and the old spinner who sits on the last of its fire: blue and dim while she does, amber when she gets up (mothermold.js)
+  // (NOTES 518) her heart from inside, and the mold that has grown into somebody there and sits on the last of its fire: blue and dim while she does, amber when she gets up (mothermold.js)
   { key: 'pit', behemoth: 'mold', foe: 'The Mother Mold', after: 19, region: 4, strain: 5, name: 'The Dragon’s Heart', hx: 5200, hy: 7000, H: 3600, flip: 1, bed: 'S_AmbHeart', build: buildHeart, ambient: heartAir,
     air: { own: true, creep: 0, sky: 0x0b1022, fog: 0x1c2648, fogStart: 4200, fogDensity: 0.00006, fogMax: 0.6, sun: [0.34, -0.40, 0.85], lit: [0.84, 0.94, 1.14, 1.04], shadow: [0.36, 0.38, 0.58, 0.88], sprite: [0.98, 0.98, 1.04], shade: [0.22, 0.20, 0.34, 0.3, 1.24] } },
   // (NOTES 482) the roundhouse, at sunrise: the sun comes in low over the wall from the east

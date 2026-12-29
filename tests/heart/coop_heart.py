@@ -59,7 +59,7 @@ async def main():
             for k in range(n): await A.evaluate('__sim(6)'); await B.evaluate('__sim(6)'); await B.wait_for_timeout(8)
         for pg in (A,B): await pg.evaluate("(()=>{const r=__dmh.renderer||(__dmh.R&&__dmh.R.renderer);if(r)r.render=()=>{};return !!r;})()")   # NORENDER: only the game is run, nothing is drawn
         await both(14)
-        ST="""(() => { const g=__dmh,R=g.descent.raid; if(!R)return 'no fight'; const E=g.boss,q=Math.round; return {role:g.net.role,ph:R.ph,t:+R.t.toFixed(1),act:R.act,mode:R.mode,at:[q(R.bx),q(R.by),+R.mo.yaw.x.toFixed(2)],hx:[q(R.hx),q(R.hy)],hip:q(R.mo.hip.p.y),cut:+R.mo.cutK.toFixed(2),cloth:q(R.cloth.r),hour:+R.hour.toFixed(1),top:R.tp?[q(R.tp.x),q(R.tp.y),+R.tp.t.toFixed(1)]:0,mv:R.mv.map(m=>m.k.slice(2)+m.t.toFixed(1)).join(','),pup:Object.keys(R.pup.on).join(''),hp:E?+(E.health/E.maxHealth).toFixed(2):null,door:+R.door.k.toFixed(1),cl:g.descent.cleared?1:0,hurt:q(g.player.maxHealth-g.player.health)}; })()"""
+        ST="""(() => { const g=__dmh,R=g.descent.raid; if(!R)return 'no fight'; const E=g.boss,q=Math.round; return {role:g.net.role,ph:R.ph,t:+R.t.toFixed(1),act:R.act,mode:R.mode,at:[q(R.bx),q(R.by),+R.mo.yaw.x.toFixed(2)],hx:[q(R.hx),q(R.hy)],hip:q(R.mo.hip.p.y),cut:+R.mo.cutK.toFixed(2),cloth:q((R.felt||R.cloth).r),hour:+R.hour.toFixed(1),top:R.tp?[q(R.tp.x),q(R.tp.y),+R.tp.t.toFixed(1)]:0,mv:R.mv.map(m=>m.k.slice(2)+m.t.toFixed(1)).join(','),pup:Object.keys(R.pup.on).join(''),hp:E?+(E.health/E.maxHealth).toFixed(2):null,door:+R.door.k.toFixed(1),cl:g.descent.cleared?1:0,hurt:q(g.player.maxHealth-g.player.health)}; })()"""
         async def two(n):
             for k in range(n):
                 for pg in L: await pg.evaluate('__sim(4)')
@@ -93,7 +93,7 @@ async def main():
         await two(50); await say('a third one has come in'); await two(80); await say('and is with it')
         await B.evaluate("(()=>{const g=__dmh,E=g.boss;g.player.dealDamage(E,1000,E.pos.clone(),new __THREE.Vector3(0,-1,0),false,1);})()"); await two(10); await say('the guest has shot her')
         await A.evaluate("(()=>{const E=__dmh.boss;E.takeHit(1e9,E.pos,new __THREE.Vector3(0,1,0),false);})()"); await two(40); await say('she comes undone'); await two(80); await say('the dragon'); await two(120); await say('over')
-        for pg in L: print(await pg.evaluate("(()=>{const R=__dmh.descent.raid,D=R.dd||{};return JSON.stringify({hat:D.h0?R.mo.hat.position.toArray().map(Math.round):0,brim:Math.round(D.br||0),cub:D.c?[Math.round(D.c.x),Math.round(D.c.y)]:0,eaten:!!D.eaten,cloth:Math.round(R.cloth.r),door:R.door.k,box:R.door.box.enabled})})()"))
+        for pg in L: print(await pg.evaluate("(()=>{const R=__dmh.descent.raid,D=R.dd||{};return JSON.stringify({hat:D.h0?R.mo.hat.position.toArray().map(Math.round):0,brim:Math.round(D.br||0),cub:D.c?[Math.round(D.c.x),Math.round(D.c.y)]:0,eaten:!!D.eaten,cloth:Math.round((R.felt||R.cloth).r),door:R.door.k,box:R.door.box.enabled})})()"))
         for l in logs: 
             if 'ERR_' not in l and '404' not in l: print(l[:500])
         await b.close()

@@ -11,8 +11,8 @@ import { stone } from './stone.js';
 import { HR, NF, DOOR_Z, NECK, OUT, STRINGS, WALK, bowl, inHall, inNeck, wallR, TAU, DG, lerp, clamp, sst, wv } from './heartshape.js';
 
 const { pick } = P;
-// what stands along the wall: her basket, her reels, a stool. [what, x, y, turn, how wide it is]
-export const THINGS = [['basket', -2120, 2360, 20, 470], ['reel0', -1420, 2900, 0, 200], ['reel1', -1050, 2990, 40, 220], ['reel2', -2760, 1720, 80, 180], ['reel3', -2560, 1980, 10, 200], ['stool', 2300, 2280, 30, 0], ['reel0', 2010, 2560, 60, 200], ['reel2', 2560, 1960, 15, 180]];
+// what has come up along the wall. [which (props_heart.js brood), x, y, turn, how wide it is, how high one bumps into it]
+export const THINGS = [[0, -2120, 2360, 20, 470, 440], [1, -1420, 2900, 0, 200, 380], [4, -1050, 2990, 40, 220, 300], [2, -2760, 1720, 80, 180, 440], [3, -2560, 1980, 10, 200, 340], [4, 2300, 2280, 30, 170, 300], [1, 2010, 2560, 60, 200, 380], [2, 2560, 1960, 15, 180, 440]];
 export const BOXES = [[-640, -3090], [3120, -640], [-3120, 640], [1560, 2760]];
 function paint(q) {      // the heart's own floor, which her cloth lies over: rings and rays, like the end of a felled trunk
   const g = q.g, css = (h, a) => `rgba(${(h >> 16) & 255},${(h >> 8) & 255},${h & 255},${a})`, FL = H.HC.floor; q.all(0x5a221f);
@@ -39,8 +39,8 @@ export function buildHeart(M, O) {
   // ---- what her strings are tied to, and the smaller cords between
   STRINGS.forEach((s, i) => { const [x, y] = s.foot; put(H.mound(i), x, y, h(x, y) - 20, s.a * DG - 90); round(x, y, 230, 460, { foot: 300 }); });
   for (let i = 0; i < 20; i++) { const a = (i + 0.5 + 0.3 * (wv(i * 3) - 0.5)) / 20 * TAU, q = Math.min(...STRINGS.map((s) => Math.abs(Math.atan2(Math.sin(a - s.a), Math.cos(a - s.a))))); if (q < 0.15 || Math.abs(Math.cos(a)) < 0.36) continue; const r = HR - 130, x = Math.cos(a) * r, y = Math.sin(a) * r; if (BOXES.some(([u, v]) => Math.hypot(u - x, v - y) < 760)) continue; /* nothing of it over the ammunition */ put(H.trab(i), x, y, h(x, y) - 10, a * DG - 90, 0.9); }
-  // ---- what the old spinner has brought
-  for (const [n, x, y, yaw, w] of THINGS) { put(n === 'basket' ? H.basket() : n === 'stool' ? H.stool() : H.reel(+n[4]), x, y, h(x, y) - 6, yaw); if (n === 'stool') { round(x, y, 170, 300); continue; } round(x, y, w * 0.98, n === 'basket' ? 440 : [380, 300, 440, 340][+n[4]], { walk: false }); }
+  // ---- what has come up in here
+  for (const [k, x, y, yaw, w, hi] of THINGS) { put(H.brood(k), x, y, h(x, y) - 6, yaw); round(x, y, w * 0.98, hi, { walk: false }); }
   // ---- light: from the seams, low along the wall; at the door behind you
   for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * TAU, r = 2950; light(Math.cos(a) * r, Math.sin(a) * r, 520, 0xff9a58, 1500, 0.24, 9000); lit(Math.cos(a) * 3300, Math.sin(a) * 3300, 420, { r: 1, g: 0.5, b: 0.22 }, 900); } light(0, -3000, 420, 0xffb878, 1300, 0.30, 9000);
   const spots = { spawn: [0, -3020], yaw: Math.PI, exit: OUT, textYaw: 90, box: [560, -3130], bench: [560, -3130], benchYaw: 90, chest: [560, -3130], chestYaw: 90, ammo: BOXES[0], ammoYaw: 78, ammoMore: BOXES.slice(1).map(([x, y]) => [x, y, Math.atan2(y, x) * DG + 180]), press: [1180, -2960], pressYaw: 120 };

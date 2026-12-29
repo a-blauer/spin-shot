@@ -1,10 +1,10 @@
-// (NOTES 518) What moves in the dragon's heart (level 24), whoever moves it: the beat of it and the light in the seams; the cloth the old spinner has knitted over the whole floor and
-// before the north door, which burns away; the ember; the strings, which sound when they are shot; the leaves of the north door. Who is hurt by what is the fight's (mothermold.js).
+// (NOTES 518, 549) What moves in the dragon's heart (level 24), whoever moves it: the beat of it and the light in the seams; the felt of mold that lies over the whole floor and hangs
+// before the north door, which burns away; what grows on it by the wall; the ember; the strings, which sound when they are shot; the leaves of the north door. Who is hurt by what is the fight's (mothermold.js).
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { stone, stoneMat } from './stone.js';
-import { Yarn } from './knit.js';
+import { Thread } from './mold.js';
 import * as H from './props_heart.js';
 import { HR, NF, DOOR_R, DOOR_Z, STRINGS, EMBER, bowl, TAU, DG, lerp, clamp, sst, wv } from './heartshape.js';
 
@@ -27,46 +27,42 @@ export class Seams {
   tick(dt, time, B) { this.warm += clamp(this.want - this.warm, -dt * 0.6, dt * 0.6); const U = this.m.material.uniforms; U.k.value = B.k; U.u.value = B.u * B.p / 1.1; U.t.value = time; U.warm.value = this.warm; }
 }
 
-// ================================================================ her cloth. What is knitted into it is drawn once, seen from above, and every stitch takes its colour from there (1,024 dots for 7,200 units)
-export const CR = 3540; const BLU = ['#33557f', '#29466e', '#3f6690', '#20385e', '#6f97b6'], CRM = '#e6dcc2', RED = '#ae3626', GLD = '#d09a40', INK = '#1a2a4a', TEAL = '#3a8078';
-function chart() {
-  const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), s = N / (2 * CR); g.setTransform(s, 0, 0, s, N / 2, N / 2); g.imageSmoothingEnabled = false; g.fillStyle = BLU[1]; g.fillRect(-CR * 1.1, -CR * 1.1, CR * 2.2, CR * 2.2);
-  const ring = (r0, r1, col) => { g.fillStyle = col; g.beginPath(); g.arc(0, 0, r1, 0, TAU); g.arc(0, 0, r0, TAU, 0, true); g.fill(); }, at = (a, r, k, f) => { g.save(); const cs = Math.cos(a), sn = Math.sin(a); g.transform(-sn * k, cs * k, -cs * k, -sn * k, cs * r, sn * r); f(); g.restore(); }, poly = (L, col) => { g.fillStyle = col; g.beginPath(); L.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); }, el = (x, y, a, b, col, a0 = 0, a1 = TAU) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, a, b, 0, a0, a1); g.fill(); }, zig = (r, w, n, col) => { g.strokeStyle = col; g.lineWidth = 70; g.beginPath(); for (let i = 0; i <= 2 * n; i++) { const a = i / (2 * n) * TAU, q = r + (i % 2 ? w : -w); i ? g.lineTo(Math.cos(a) * q, Math.sin(a) * q) : g.moveTo(Math.cos(a) * q, Math.sin(a) * q); } g.stroke(); };
-  // from the middle: her sun, a ring of toadstools, a ring of gnomes hand in hand, three dragons one after the other, and a border
-  ring(0, 760, INK); for (let i = 0; i < 20; i++) at(i / 20 * TAU, 0, 1, () => poly([[-70, -240], [70, -240], [0, -700]], i % 2 ? GLD : CRM)); ring(780, 850, CRM); ring(850, 910, RED); ring(910, 1630, BLU[0]);
-  for (let i = 0; i < 12; i++) at(i / 12 * TAU, 1300, 1, () => { poly([[-50, -190], [50, -190], [36, 40], [-36, 40]], CRM); el(0, 20, 210, 200, i % 3 === 1 ? GLD : RED, 0, Math.PI); for (const [x, y, r] of [[-104, 90, 34], [10, 140, 40], [112, 76, 30]]) el(x, y, r, r, CRM); poly([[-226, 26], [226, 26], [190, -26], [-190, -26]], i % 3 === 1 ? '#c48a2c' : '#9c2a1e'); }); for (let i = 0; i < 12; i++) at((i + 0.5) / 12 * TAU, 1180, 1, () => { for (const [x, y] of [[0, 0], [0, 90], [0, -90], [90, 0], [-90, 0]]) el(x, y, 38, 38, BLU[4]); });
-  ring(1640, 1710, CRM); ring(1710, 1780, INK); zig(1745, 26, 44, GLD); ring(1790, 1840, CRM); ring(1840, 2560, BLU[2]);
-  for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, coat = [RED, INK, TEAL, GLD][i % 4], hat = [GLD, RED, RED, INK][i % 4]; at(a, 2230, 1, () => { g.lineWidth = 76; g.strokeStyle = coat; g.beginPath(); g.moveTo(-355, 0); g.lineTo(-120, -10); g.lineTo(120, -10); g.lineTo(355, 0); g.stroke(); el(-352, 0, 46, 46, CRM); poly([[-150, -210], [150, -210], [105, 60], [-105, 60]], coat); poly([[-120, -290], [-16, -290], [-16, -205], [-120, -205]], '#5a3424'); poly([[120, -290], [16, -290], [16, -205], [120, -205]], '#5a3424'); poly([[-150, -90], [150, -90], [150, -140], [-150, -140]], '#4a2c20'); el(0, 80, 96, 84, '#e8b48c'); poly([[-104, 66], [104, 66], [54, -60], [0, -110], [-54, -60]], CRM); poly([[-124, 108], [124, 108], [20, 330]], hat); el(0, 84, 30, 24, '#d08a68'); }); }
-  ring(2570, 2630, CRM); ring(2630, 2700, RED); ring(2700, 2760, CRM); ring(2760, 3360, INK);
-  for (let k = 0; k < 3; k++) { const a0 = k / 3 * TAU + 0.35, L = 1.80, R = (u) => 3050 + 95 * Math.sin(u * 15), w = (u) => (u < 0.86 ? lerp(12, 128, Math.sin(Math.min(1, u / 0.62) * Math.PI / 2)) : lerp(120, 70, (u - 0.86) / 0.14)), at2 = (u, o) => { const a = a0 + u * L, r = R(u) + o; return [Math.cos(a) * r, Math.sin(a) * r]; }, A = [], B = []; for (let i = 0; i <= 60; i++) { const u = i / 60; A.push(at2(u, w(u))); B.push(at2(u, -w(u))); } for (let i = 6; i < 56; i += 3) { const u = i / 60; poly([at2(u - 0.012, w(u) * 0.8), at2(u + 0.016, w(u) * 0.8), at2(u - 0.006, w(u) + 74)], GLD); } poly([...A, ...B.reverse()], TEAL); for (let i = 10; i < 58; i += 2) { const u = i / 60; poly([at2(u, -w(u) * 0.92), at2(u + 0.010, -w(u) * 0.92), at2(u + 0.010, -w(u) * 0.35), at2(u, -w(u) * 0.35)], '#c8dcc0'); }
-    for (const u of [0.36, 0.70]) poly([at2(u, -w(u) * 0.7), at2(u + 0.03, -w(u) * 0.7), at2(u + 0.045, -260), at2(u + 0.005, -270)], TEAL); { const h = (u, o) => at2(1 + u, o); poly([h(-0.02, 90), h(0.06, 130), h(0.15, 60), h(0.13, 18), h(0.05, 0), h(0.13, -26), h(0.13, -66), h(0.03, -96), h(-0.02, -70)], TEAL); poly([h(0.0, 96), h(-0.075, 210), h(0.03, 124)], GLD); const e = h(0.045, 66); el(e[0], e[1], 30, 30, RED); poly([h(0.16, 20), h(0.25, 60), h(0.21, -4), h(0.26, -60), h(0.15, -24)], '#e8762c'); } }
-  ring(3370, 3420, CRM); ring(3420, 3480, GLD); ring(3480, CR + 60, CRM); g.setTransform(1, 0, 0, 1, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; return t;
-}
-// before the door: the same cloth, hanging. A great toadstool, and her own face over it
-function chart2() {
-  const W = 192, Hh = 256, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d'); g.fillStyle = BLU[1]; g.fillRect(0, 0, W, Hh); g.fillStyle = CRM; for (const [x, y, w, h] of [[0, 0, W, 10], [0, Hh - 10, W, 10], [0, 0, 9, Hh], [W - 9, 0, 9, Hh]]) g.fillRect(x, y, w, h); g.fillStyle = RED; for (const [x, y, w, h] of [[14, 14, W - 28, 6], [14, Hh - 20, W - 28, 6], [14, 14, 6, Hh - 28], [W - 20, 14, 6, Hh - 28]]) g.fillRect(x, y, w, h);
-  const el = (x, y, a, b, col, a0 = 0, a1 = TAU) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, a, b, 0, a0, a1); g.fill(); }; g.fillStyle = CRM; g.beginPath(); g.moveTo(74, 130); g.lineTo(118, 130); g.lineTo(130, 214); g.lineTo(62, 214); g.fill(); el(96, 132, 70, 72, RED, Math.PI, TAU); g.fillStyle = '#9c2a1e'; g.fillRect(24, 128, 144, 10); for (const [x, y, r] of [[60, 104, 10], [92, 82, 13], [130, 100, 11], [108, 116, 7], [74, 122, 6]]) el(x, y, r, r, CRM); el(82, 160, 6, 8, INK); el(110, 160, 6, 8, INK); g.fillStyle = RED; g.fillRect(84, 184, 24, 5); for (let i = 0; i < 7; i++) { el(34 + i * 21, 36, 5, 5, GLD); el(34 + i * 21, 232, 5, 5, GLD); }
-  const t = new THREE.CanvasTexture(c); t.flipY = false; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; return t;
-}
-// flat cloth: the stitches are drawn, not built. hang: it hangs (across x, down y) and does not lie round the middle
-function clothMat(tex, hang) {
-  const m = toonMaterial({ double: true }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; m.uniforms.uChart = { value: tex }; m.uniforms.uCl = { value: new THREE.Vector4(CR, 0, 0, 0) }; m.uniforms.uCc = { value: V3() }; const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('cloth: the toon shader has changed: ' + a.slice(0, 40)); return s.replace(a, b); }; let f = m.fragmentShader;
-  f = swap(f, 'void main() {\n        vec3 col = uColor * vCol;', `uniform sampler2D uChart; uniform vec4 uCl; uniform vec3 uCc; float ch2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// ================================================================ the felt: blue mold over all of the floor, drawn up into pale cords as it is between the ribs outside (level 23), and rounds of it, white at the edge. Worked out where it is drawn; no picture
+export const CR = 3540;
+const FELT = `
+  float ch2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  vec2 ch22(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+  float vn2(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(ch2(i), ch2(i + vec2(1.0, 0.0)), f.x), mix(ch2(i + vec2(0.0, 1.0)), ch2(i + vec2(1.0, 1.0)), f.x), f.y); }
+  // the two nearest of some points strewn about: how far, and the way from one to the other
+  vec2 near2(vec2 g, out vec2 to) { vec2 ip = floor(g), f = g - ip, r1 = vec2(0.0), r2 = vec2(0.0); float d1 = 9.0, d2 = 9.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)), r = o + 0.12 + 0.76 * ch22(ip + o) - f; float d = dot(r, r); if (d < d1) { d2 = d1; r2 = r1; d1 = d; r1 = r; } else if (d < d2) { d2 = d; r2 = r; } } to = normalize(r2 - r1 + 1e-4); return sqrt(vec2(d1, d2)); }
+  // p: where. Gives the colour; b: how its surface leans, along p
+  vec3 feltAt(vec2 p, out vec2 b) {
+    float px = max(length(dFdx(p)), length(dFdy(p))); b = vec2(0.0); vec2 w = p + 90.0 * (vec2(vn2(p * 0.0042 + 3.0), vn2(p * 0.0042 + 9.0)) - 0.5); vec2 to; vec2 d = near2(w / 610.0, to); float e = (d.y - d.x) * 305.0, m = vn2(p * 0.0016 + 20.0), fz = vn2(p * 0.050) * 0.6 + vn2(p * 0.13) * 0.4, fn = 1.0 - smoothstep(4.0, 14.0, px);
+    vec3 deep = mix(vec3(0.115, 0.175, 0.245), vec3(0.105, 0.195, 0.215), m), mid = mix(vec3(0.21, 0.31, 0.41), vec3(0.20, 0.34, 0.36), m), pale = vec3(0.50, 0.575, 0.60); vec3 c = mix(mid, deep, smoothstep(20.0, 210.0, e)); c *= 1.0 + 0.55 * (fz - 0.5) * fn;
+    { float a0 = vn2(w * 0.0085 + 11.0) - 0.5, a1 = vn2(w * 0.0105 + 47.0) - 0.5, wa = max(fwidth(a0), 1e-5), wb = max(fwidth(a1), 1e-5), k = max(1.0 - smoothstep(3.0, 4.5 + px, abs(a0) / wa * px), 0.7 * (1.0 - smoothstep(2.2, 3.6 + px, abs(a1) / wb * px))) * (1.0 - smoothstep(5.0, 13.0, px)); c = mix(c, mix(mid, pale, 0.55), 0.62 * k); }   // threads, thin ones, that wander all over it
+    { float wd = 21.0 + 13.0 * vn2(p * 0.011 + 5.0), k = 1.0 - smoothstep(wd - 1.0, wd + 1.5 + px, e); float s = abs(fract(dot(p, vec2(-to.y, to.x)) * 0.012 + e * 0.045) - 0.5); c *= 1.0 - 0.40 * (1.0 - smoothstep(wd, wd + 26.0, e)); c = mix(c, pale * (0.92 + 0.16 * fz) * (1.0 - 0.18 * fn * smoothstep(0.34, 0.46, s)), k); b = mix(b, -to * clamp(e / wd, 0.0, 1.0) * 0.85, k); }
+    // the rounds: great ones, and small ones between them
+    for (int l = 0; l < 2; l++) { float Z = l == 0 ? 360.0 : 930.0, o0 = l == 0 ? 113.0 : 40.0; if (l == 0 && px > 9.0) continue; vec2 g = p / Z, ip = floor(g), f = g - ip; float best = 9.0, id = 0.0; vec2 bv = vec2(0.0); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)), h = ch22(ip + o + o0); float on = ch2(ip + o + o0 + 31.0); if (on < (l == 0 ? 0.52 : 0.30)) continue; vec2 r = (f - o - 0.22 - 0.56 * h) * Z; float R = Z * mix(0.12, 0.32, on * on), a = atan(r.y, r.x), q = length(r) / (R * (1.0 + 0.075 * sin(a * 5.0 + on * 40.0) + 0.045 * sin(a * 9.0 + on * 90.0))) + 0.05 * (vn2(p * 0.045) - 0.5); if (q < best) { best = q; id = on; bv = r; } }
+      if (best < 1.16) { float q = best + 0.05 * (fz - 0.5), aa = 0.012 + px * (l == 0 ? 0.010 : 0.004); vec3 k = id > 0.86 ? vec3(0.34, 0.50, 0.46) : id > 0.6 ? vec3(0.27, 0.41, 0.54) : vec3(0.37, 0.49, 0.58), wh = vec3(0.74, 0.77, 0.74); vec3 rc = mix(k * 0.48, k * 0.92, smoothstep(0.16, 0.36, q)); rc = mix(rc, mix(k, wh, 0.40), smoothstep(0.52, 0.56 + aa, q)); rc = mix(rc, k * 0.90, smoothstep(0.66, 0.70 + aa, q)); rc = mix(rc, wh, smoothstep(0.84, 0.87 + aa, q)); rc *= 1.0 + 0.30 * (fz - 0.5) * fn;
+        c *= 1.0 - 0.45 * (1.0 - smoothstep(1.0, 1.16, best)); float in_ = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, best); c = mix(c, rc, in_); b = mix(b, normalize(bv + 1e-3) * 0.75 * smoothstep(0.62, 1.0, best), in_); } }
+    return c; }`;
+// flat, its cords and rounds drawn and not built. hang: it hangs (across x, down y) and does not lie round the middle
+function feltMat(hang) {
+  const m = toonMaterial({ double: true }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; m.uniforms.uCl = { value: new THREE.Vector4(CR, 0, 0, 0) }; m.uniforms.uCc = { value: V3() }; const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('felt: the toon shader has changed: ' + a.slice(0, 40)); return s.replace(a, b); }; let f = m.fragmentShader;
+  f = swap(f, 'void main() {\n        vec3 col = uColor * vCol;', `uniform vec4 uCl; uniform vec3 uCc; ${FELT}
       void main() { vec3 col = uColor * vCol, kN = vec3(0.0); float kHot = 0.0;
-        { const float RH = 62.0, CW = 76.0; vec2 p = ${hang ? 'vec2(vW.x - uCc.x, uCc.y - vW.y)' : 'vW.xz - uCc.xz'}; float px = max(length(dFdx(p)), length(dFdy(p))) / CW, near = 1.0 - smoothstep(0.08, 0.34, px); vec3 er, et; vec2 cp; float kr, fy, u, rb;
-          ${hang ? 'kr = floor(p.y / 40.0); fy = fract(p.y / 40.0); u = p.x / 46.0; cp = vec2((floor(u) + 0.5) * 46.0, (kr + 0.5) * 40.0); er = vec3(0.0, -1.0, 0.0); et = vec3(1.0, 0.0, 0.0); rb = uCl.x - p.y + 44.0 * sin(p.x * 0.019) + 26.0 * sin(p.x * 0.051 + 2.0) + 30.0 * ch2(vec2(floor(u), kr));'
-    : 'float r = length(p), a = atan(p.y, p.x); if (r > uCl.x + 26.0 * abs(sin(a * 73.0)) - 6.0) discard; kr = floor(r / RH); fy = fract(r / RH); float nc = max(6.0, floor(6.28318 * (kr + 0.5) * RH / CW)); u = (a / 6.28318 + 0.5) * nc; float ac = ((floor(u) + 0.5) / nc - 0.5) * 6.28318; cp = (kr + 0.5) * RH * vec2(cos(ac), sin(ac)); er = vec3(p.x / r, 0.0, p.y / r); et = vec3(-er.z, 0.0, er.x); rb = r + 70.0 * sin(a * 9.0 + 1.0) + 40.0 * sin(a * 23.0) + 40.0 * ch2(vec2(floor(u), kr));'}
-          if (rb < uCl.y) discard; vec3 cc = texture2D(uChart, ${hang ? 'vec2(cp.x / uCl.w + 0.5, cp.y / uCl.x)' : 'cp / (2.0 * uCl.x) + 0.5'}).rgb; float fx = fract(u) - 0.5, ax = abs(fx), cx = mix(0.075, 0.30, smoothstep(0.0, 0.9, fy)), d = (ax - cx) / 0.235, hh = sqrt(max(0.0, 1.0 - d * d)), b2 = smoothstep(0.70, 1.0, fy) * sqrt(max(0.0, 1.0 - (ax * ax) / 0.045)); hh = max(hh * (1.0 - 0.35 * b2), b2 * 0.95);
-          float pl = smoothstep(0.30, 0.47, abs(fract(fy * 3.0 + ax * 5.2) - 0.5)), rn = ch2(vec2(floor(u) + 3.0, kr)); col = cc * mix(0.84, mix(0.50, 1.02, smoothstep(0.0, 0.62, hh)) * (1.0 - 0.15 * pl * (1.0 - smoothstep(0.10, 0.30, px))), near) * (0.94 + 0.12 * rn); col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, uCl.z);
-          kN = (et * sign(fx) * clamp(d, -1.0, 1.0) * 0.62 + er * (fy - 0.45) * 0.40) * near; float e = rb - uCl.y; if (uCl.y > 1.0) { kHot = 1.0 - smoothstep(0.0, 120.0, e); col *= mix(0.16, 1.0, smoothstep(40.0, 380.0, e)); } }`);
+        { vec2 p = ${hang ? 'vec2(vW.x - uCc.x, uCc.y - vW.y)' : 'vW.xz - uCc.xz'}, b; float rb;
+          ${hang ? 'float lo = uCl.x - 150.0 + 90.0 * sin(p.x * 0.012 + 1.0) + 55.0 * sin(p.x * 0.031) - 60.0 * abs(sin(p.x * 0.052)); if (p.y > lo) discard; float hx = 0.5 * uCl.w - 40.0 - 60.0 * abs(sin(p.y * 0.0061 + 0.6 * sign(p.x))) - 26.0 * sin(p.y * 0.033) - 300.0 * pow(clamp(1.0 - p.y / 420.0, 0.0, 1.0), 2.0) - 260.0 * pow(clamp((p.y - lo + 620.0) / 620.0, 0.0, 1.0), 2.0); if (abs(p.x) > hx || p.y < 26.0 + 30.0 * sin(p.x * 0.021)) discard; rb = uCl.x - p.y + 44.0 * sin(p.x * 0.019) + 26.0 * sin(p.x * 0.051 + 2.0);' : 'float r = length(p), a = atan(p.y, p.x); if (r > uCl.x + 34.0 * sin(a * 23.0) + 20.0 * sin(a * 61.0) - 40.0) discard; rb = r + 70.0 * sin(a * 9.0 + 1.0) + 40.0 * sin(a * 23.0) + 16.0 * sin(a * 71.0);'}
+          if (rb < uCl.y) discard; col = feltAt(${hang ? 'p * vec2(1.0, 0.62)' : 'p'}, b); ${hang ? 'col = mix(col, vec3(0.66, 0.70, 0.70), smoothstep(lo - 46.0, lo - 30.0, p.y));' : ''} col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, uCl.z);
+          kN = ${hang ? 'vec3(b.x, -b.y, 0.0)' : 'vec3(b.x, 0.0, b.y)'}; float e = rb - uCl.y; if (uCl.y > 1.0) { kHot = 1.0 - smoothstep(0.0, 120.0, e); col *= mix(0.16, 1.0, smoothstep(40.0, 380.0, e)); } }`);
   f = swap(f, 'vec3 n = normalize(vN);', 'vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; n = normalize(n + kN);'); f = swap(f, 'c += col * uGlow + blightGlow + litTint.rgb * gloss * band;', 'c += col * uGlow + blightGlow + litTint.rgb * gloss * band; c = mix(c, mix(vec3(0.95, 0.26, 0.05), vec3(1.0, 0.82, 0.40), kHot * kHot), smoothstep(0.02, 0.5, kHot));'); m.fragmentShader = f; return m;
 }
-export class Cloth {
+export class Felt {
   constructor(F) {
     this.F = F; const nr = 26, na = 96, P = [], ix = []; for (let j = 0; j <= nr; j++) for (let i = 0; i <= na; i++) { const r = lerp(180, CR + 40, j / nr), a = i / na * TAU, x = Math.cos(a) * r, y = Math.sin(a) * r; P.push(x, bowl(x, y) + 3, y); } for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const a = j * (na + 1) + i, b = a + na + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals(); this.mat = clothMat(chart(), false); this.m = new THREE.Mesh(g, this.mat); this.m.position.copy(F.w(0, 0, 0)); this.m.userData.noShadow = true; F.root.add(this.m); this.mat.uniforms.uCc.value.copy(this.m.position); this.r = 0; this.want = 0; this.v = 900; this.sat = 0.62;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals(); this.mat = feltMat(false); this.m = new THREE.Mesh(g, this.mat); this.m.position.copy(F.w(0, 0, 0)); this.m.userData.noShadow = true; F.root.add(this.m); this.mat.uniforms.uCc.value.copy(this.m.position); this.r = 0; this.want = 0; this.v = 900; this.sat = 0.8;
     // and the piece of it before the north door
-    { const W = 1720, Hh = 2060, nx = 26, ny = 20, Q = [], jx = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx - 0.5, v = j / ny; Q.push(u * W, -v * Hh, 60 * Math.sin(u * 26) * (0.25 + 0.75 * v) - 130 * Math.sin(v * 2.2) * 0.4 - 40 * v); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; jx.push(a, b, a + 1, b, b + 1, a + 1); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); q.setIndex(jx); q.computeVertexNormals(); this.mat2 = clothMat(chart2(), true); this.c = new THREE.Mesh(q, this.mat2); this.c.position.copy(F.w(0, HR - 330, 2070)); this.c.userData.noShadow = true; F.root.add(this.c); this.mat2.uniforms.uCc.value.copy(this.c.position); this.mat2.uniforms.uCl.value.set(Hh, 0, 0, W); this.h = 0; this.wantH = 0; }
+    { const W = 1720, Hh = 2060, nx = 26, ny = 20, Q = [], jx = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx - 0.5, v = j / ny; Q.push(u * W, -v * Hh, 60 * Math.sin(u * 26) * (0.25 + 0.75 * v) - 130 * Math.sin(v * 2.2) * 0.4 - 40 * v); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; jx.push(a, b, a + 1, b, b + 1, a + 1); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); q.setIndex(jx); q.computeVertexNormals(); this.mat2 = feltMat(true); this.c = new THREE.Mesh(q, this.mat2); this.c.position.copy(F.w(0, HR - 330, 2070)); this.c.userData.noShadow = true; F.root.add(this.c); this.mat2.uniforms.uCc.value.copy(this.c.position); this.mat2.uniforms.uCl.value.set(Hh, 0, 0, W); this.h = 0; this.wantH = 0; }
   }
   // burn it away from the middle out to r (all of it: CR + 200), so fast; from the door as well
   burn(r, v = 900, door = false) { this.want = Math.max(this.want, r); this.v = v; if (door) this.wantH = 2300; }
@@ -77,6 +73,26 @@ export class Cloth {
   }
 }
 
+// ---------------------------------------------------------------- what grows on it by the wall: her children, half out of it and looking to her, and mushrooms and mold in fruit between them. It burns with the felt it stands on
+const FREE = (x, y) => Math.abs(x) > 760 && STRINGS.every((s) => Math.hypot(s.foot[0] - x, s.foot[1] - y) > 380) && !KEEP.some(([a, b, r]) => Math.hypot(a - x, b - y) < r);
+let KEEP = [];
+export class Brood {
+  // keep: [x, y, r] where nothing may stand (the ammunition, what stands there already)
+  constructor(F, keep) {
+    this.F = F; this.L = []; this.K = []; this.r = 0; KEEP = keep; stone('moth').then((Q) => {
+      if (!Q || !F.root) return; const mat = stoneMat(0xffffff, { double: true }); let k = 0; const put = (n, N, r0, r1, s0, s1) => { const P = []; for (let q = 0; q < 400 && P.length < N; q++) { k++; const a = k * 2.39996, r = lerp(r0, r1, wv(k * 1.7)), x = Math.cos(a) * r, y = Math.sin(a) * r; if (!FREE(x, y)) continue; P.push([x, y, lerp(s0, s1, wv(k * 3.1) ** 1.5), r]); KEEP.push([x, y, n.startsWith('child') ? 210 : 90]); } P.sort((a, b) => b[3] - a[3]);
+        Q[n].userData.keep = true; const M = new THREE.InstancedMesh(Q[n], mat, P.length); P.forEach(([x, y, s], i) => { M.setMatrixAt(i, _m.compose(F.w(x, y, bowl(x, y) + 5), _q.setFromAxisAngle(UP, n.startsWith('child') ? Math.atan2(-x, -y) + 0.5 * (wv(i * 7 + 1) - 0.5) : i * 2.1), _s.set(s, s, s))); }); M.frustumCulled = false; F.root.add(M); this.L.push([M, P]);
+        if (n.startsWith('child') || n === 'puff') { M.userData.e = P.map(([x, y, s], i) => { const kid = n !== 'puff', r = (kid ? 52 : 44) * s, e = { M, i, x, y, s, kid, r, on: true, a: F.w(x, y, bowl(x, y) + r * 0.7), b: F.w(x, y, bowl(x, y) + (kid ? 130 : 46) * s) }; this.K.push(e); return e; }); } };
+      put('child', 9, 2980, 3330, 1.0, 2.1); put('childb', 8, 2980, 3330, 0.9, 1.9); put('toad', 13, 2850, 3400, 0.8, 2.2); put('thin', 11, 2850, 3420, 0.9, 1.8); put('puff', 9, 2850, 3420, 0.8, 1.7); put('pins', 18, 2700, 3420, 0.8, 1.7); this.r = -1;
+    });
+  }
+  tick(r) { if (r === this.r) return; this.r = r; for (const [M, P] of this.L) { const E = M.userData.e; let n = 0; while (n < P.length && P[n][3] > r) n++; if (n < M.count) for (let i = n; i < M.count; i++) { if (E) { if (!E[i].on) continue; E[i].on = false; } this.F.burst2(this.F.w(P[i][0], P[i][1], 60), 5, 0.8); } M.count = n; M.visible = n > 0; } }
+  // (NOTES 549) the children and the puffballs are there to the touch: a child is a post you walk round, and either bursts when it is shot. Each player's own; nothing hangs on them
+  posts(px, pz, L) { for (const e of this.K) if (e.on && e.kid && Math.hypot(e.a.x - px, e.a.z - pz) < e.r + 90) L.push([e.a, e.b, e.r]); }
+  shot(from, dir, max, f) { let b = null, t0 = max; for (const e of this.K) if (e.on) { const t = f(from, dir, e.a, e.b, e.r * 1.15, t0); if (t !== null && t < t0) { t0 = t; b = e; } } if (b) this.pop(b); }
+  blast(at, r) { for (const e of this.K) if (e.on && e.a.distanceTo(at) < r + e.r) this.pop(e); }
+  pop(e) { e.on = false; e.M.setMatrixAt(e.i, _m.makeScale(0, 0, 0)); e.M.instanceMatrix.needsUpdate = true; this.F.burst2(e.a.clone().lerp(e.b, 0.5), e.kid ? 14 : 9); this.F.g.audio.playAt('S_WoolThump', e.a, 0.5, e.kid ? 1.35 : 1.7, 0.06); }
+}
 // ================================================================ the ember
 export class Ember {
   constructor(F) {
@@ -90,7 +106,7 @@ export class Ember {
 // ================================================================ her strings: eight cords from the wall to the vault. Shot, they sound
 const SCALE = [1, 1.125, 1.25, 1.5, 1.667, 2, 2.25, 2.5];
 export class Strings {
-  constructor(F) { this.F = F; this.y = new Yarn(F.root, 60, { S: 8, M: 22, cold: [[0.20, 0.075, 0.07], [0.60, 0.30, 0.21]] }); this.L = STRINGS.map((s, i) => ({ i, a: F.w(s.foot[0], s.foot[1], s.z0 - 40), b: F.w(s.top[0], s.top[1], s.z1), amp: 0, heat: 0, said: 0 })); }
+  constructor(F) { this.F = F; this.y = new Thread(F.root, 60, { S: 8, M: 22, cold: [[0.20, 0.075, 0.07], [0.60, 0.30, 0.21]] }); this.L = STRINGS.map((s, i) => ({ i, a: F.w(s.foot[0], s.foot[1], s.z0 - 40), b: F.w(s.top[0], s.top[1], s.z1), amp: 0, heat: 0, said: 0 })); }
   ray(o, d, max, f) { let best = null; for (const s of this.L) { const t = f(o, d, s.a, s.b, 86, max); if (t !== null && (!best || t < best[0])) best = [t, s.i]; } return best; }
   pluck(i, k = 1, quiet = false) { const s = this.L[i], g = this.F.g; if (!s) return; s.amp = Math.max(s.amp, 30 * k); s.heat = 1; if (quiet || g.time < s.said) return; s.said = g.time + 0.09; g.audio.playAt('S_HeartString', s.a, 0.9 * k, SCALE[i % 8], 0.0); }
   // everything else that is strung in here this frame is drawn with them: add(a, b, r0, r1, heat, sag, hum)
@@ -108,10 +124,5 @@ export class Door {
   open(now = false) { this.want = 1; if (now) this.k = 1; if (this.e > 0) this.box.enabled = false; }
   tick(dt, B) { this.k += clamp(this.want - this.k, -dt * 0.9, dt * (this.e > 0 ? 0.55 : 1.6)); const k = sst(0, 1, this.k), a = 1.42 * k + 0.012 * B.k; for (const L of this.lv) L.G.quaternion.setFromAxisAngle(L.ax, a); this.crack.material.uniforms.a.value = (this.e > 0 ? 0.42 : 0.26) * k * (0.85 + 0.15 * B.k); this.crack.visible = k > 0.01; }
   dispose() { this.box.enabled = false; }
-}
-// ---------------------------------------------------------------- what lies in her basket, and stands about: balls of thread, two spare needles
-export function stuff(F, things) {
-  stone('moth').then((Q) => { if (!Q || !F.root) return; const mat = stoneMat(0xffffff, { double: true }), B = []; for (const [n, x, y] of things) if (n === 'basket') { for (const [a, b, z, s] of [[-130, 60, 420, 1.55], [150, 90, 430, 1.4], [20, -170, 440, 1.5], [10, 40, 560, 1.3], [-190, -140, 400, 1.2]]) B.push([x + a, y + b, z + bowl(x, y), s]); const r = Math.atan2(y, x); for (const [d, s] of [[430, 1.35], [560, 1.0]]) B.push([x - Math.cos(r + 0.7) * d, y - Math.sin(r + 0.7) * d, 100 * s + bowl(x, y), s]); for (const [e, tilt] of [[1, 0.30], [-1, 0.42]]) { const q = new THREE.Mesh(Q.needle, mat); q.scale.setScalar(0.62); q.position.copy(F.w(x + e * 70, y + 40, 120)); q.rotation.set(tilt * 0.6, e, -e * tilt); F.root.add(q); } }
-    const M = new THREE.InstancedMesh(Q.ball, mat, B.length); Q.ball.userData.keep = Q.needle.userData.keep = true; B.forEach(([x, y, z, s], i) => M.setMatrixAt(i, _m.compose(F.w(x, y, z), _q.setFromEuler(new THREE.Euler(i * 1.3, i * 2.1, i)), _s.set(s, s, s)))); M.frustumCulled = false; F.root.add(M); });
 }
 void DG; void DOOR_R; void _p; void wv;

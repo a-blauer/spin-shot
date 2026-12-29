@@ -4863,3 +4863,27 @@ can be used on these as well. You cannot get duplicates of these."
   or another was worn (classes, presets, fingers), the others pay what the Jeweler gave for them. A note says so.
 - Tools: `jw.py DIST OUT` (old save, the page, clicks, XP balls, buying), `jwplay.py DIST OUT` (XP from kills, cards, 1,500 boss drops without a
   repeat, the recap).
+
+## NOTES 549 — the Mother Mold is mold, not knitting (2026-12-28)
+
+The user, 13:16: "The mother mold boss fight is awesome- but im having a hard time grasping why a knitting boss is inside a dragon- and causing blight?"
+13:27: "that doesnt make much sense because nothing else in the game looks knit". Agreed at 13:29: the dragon died, mold got into its warm heart, and it grew into
+her; every Blight creature sprouts from her threads; her attacks stay as they are and only look like mold.
+
+- **The fight is the same**: moves, times, places, damage, the caps that are shot (co-op and the bot run through as before). Only looks, sounds and names changed.
+- `mold.js` (was `knit.js`): a skin that is drawn in instanced pieces along a net, as the knitting was. `look`: 'round' cushions of mold on felt, 'cord', 'fuzz', 'shelf'.
+  A chart cell can be `+ BARE`: only felt there, no round, or a big thing looks like it has scales. `SAT` is the strength of its colours: in the amber light of acts 2 and 3 blue goes
+  grey, so it goes up with the hour. `Sprout`: instanced mushrooms that ride on such a skin. `Thread`: uneven strands with streaks along them (no ply, or it is yarn again).
+- **Her**: gown, mantle and sleeves of blue mold with toadstools, puffballs and pins of mold on them; a pelt of white mold that parts over the glowing knot; two dragon bones
+  instead of needles, a dragon's jaws instead of scissors, a claw of bone instead of the darning needle, a spinning toadstool, mushroom spikes, a sheet of mold; toadstools for the
+  engine's wheels. No glasses, no basket, no wool. Yellow eyes.
+- **The hall**: the floor is a felt of blue mold with pale cords and rounds; along the wall stand dragon bones that are grown over, toadstools and her children, asleep. They burn away
+  with the felt. A child is a post you walk round, and it and the puffballs burst when they are shot (`Brood.shot`, `blast`, `posts`); that is for the feel only.
+- **Texts**: level 24 "The dragon's heart is as big as a hall, and it's still warm. Mold got in and never stopped growing. All of the Blight comes from here."; the first forest no
+  longer says that the Blight came from there; her page in the Records; names of her attacks (Bone claw, Burning web, Dragon jaws, Spinning toadstool ...).
+- **Sounds**: jaws and spikes were steel, now bone and wet wood; the clicking needles are out. `tools/sfx/only.py SCRIPT PACK NAMES` makes single sounds anew inside their pack.
+- **Pictures**: the level's card and loading picture, and her on the map picture (`tools/menu_art/part.py x0,y0,x1,y1` renders only a part of the map and pastes it in; 11 seconds).
+- Tools: `mo.py OUT.jpg STEPS.json` (stills of the fight, her moves at any moment).
+- Cost: 787k triangles while she sits (746k before), 364k when she walks (423k), 18 draw calls more, loading the same.
+- Checked: floats, clip, snag, slide as before; stills of all three acts, beginning and end, and on the lowest setting; three machines in co-op; a bot beats her in 260 s.
+- CHECKLIST 33 is new: does it explain itself without a text?

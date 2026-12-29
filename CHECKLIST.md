@@ -42,3 +42,4 @@ Everything the user has criticised, as questions. Answer each one for the level 
 30. Look at it at the lowest performance setting as well (`perfLv` 4), near and far: the player's machine runs there at times. (Holes in the town's gnomes, 2026-12-26.)
 31. Is there a place to stand where only flyers get at you (a wall, a stack, a roof)? `tests/jaws/perch.py` (level 25, 2026-12-27: the jaw itself was one).
 32. Does a teammate have everything the host has on the screen: clock, steps, goal, end? (The Last Stand had none of it for guests, NOTES 519.)
+33. Does it explain itself without a text? Whoever lives in a place looks like what the place did to it, and is made of something the rest of the game is made of. (Level 24 was knitted, inside a dragon, and brought the Blight: "im having a hard time grasping why a knitting boss is inside a dragon", 2026-12-28.)
