@@ -1,4 +1,4 @@
-# beyes.py DIST KEY OUT.jpg ACT SECS N : a Behemoth from the player's own eyes while he runs round it (ACT 1..3, N pictures over SECS): does it look at him, do the later hits of a move still come where he is. Env ONLY=m_x,m_y only those moves; W H COLS SPD (how fast he runs) R (how far off) SEED
+# beyes.py DIST KEY OUT.jpg ACT SECS N : a Behemoth from the player's own eyes while he runs round it (ACT 1..3, N pictures over SECS): does it look at him, do the later hits of a move still come where he is. Env ONLY=m_x,m_y only those moves; DO=js run once at the start (F the fight: DO="F.draw=()=>'hose'" makes it choose one move all the time); W H COLS SPD (how fast he runs) R (how far off) SEED
 # under each picture: the time, the moves going on, how far its face is turned from him (degrees). At the end every mark on the floor: when, which move, how far from him when it appeared, how long it lies there
 import asyncio, sys, os, json, io, http.server, threading, functools
 from playwright.async_api import async_playwright
@@ -25,6 +25,7 @@ async def main():
         await pg.goto(f'http://127.0.0.1:{s.server_address[1]}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player && window.__levels', timeout=240000); await pg.add_style_tag(content='canvas:not(:first-of-type){visibility:hidden!important}')
         if os.environ.get('SEED'): await pg.evaluate("(s)=>{let a=s>>>0;Math.random=()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296;}}", int(os.environ['SEED']))
         await pg.evaluate('__diffTest.setDifficulty(0)'); await pg.evaluate(ENTER, [KEY, '']); await pg.evaluate(STEP, [SPD, R]); print('js>', await pg.evaluate(GO, [ACT, ONLY, R]), flush=True); L = []
+        if os.environ.get('DO'): await pg.evaluate('(js)=>{const g=__dmh,F=g.descent.raid,P=g.player;(new Function("F","g","P",js))(F,g,P);}', os.environ['DO'])
         for i in range(N):
             t = SECS * i / (N - 1); v = await pg.evaluate(SHOT, [t]); await pg.wait_for_timeout(40); im = Image.open(io.BytesIO(await pg.screenshot(type='jpeg', quality=92))).convert('RGB'); ImageDraw.Draw(im).text((6, 4), f'{t:.2f} {v}', fill=(255, 255, 0)); L.append(im)
         print('js> marks [when, move, how far from him, how long]:', await pg.evaluate("()=>JSON.stringify(__mk.slice(0,60))"), flush=True)

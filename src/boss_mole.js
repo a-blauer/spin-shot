@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { addBlight, madeHere } from './blight.js';
 import { loadRig, Rigged } from './rigged.js';
-import { frame } from './limbs.js';
+import { frame, Sure, pair } from './limbs.js';
 import { V3, clamp, lerp, fresh } from './bosskit.js';
 import { Alive } from './alive.js';
 import { BONES, BIND, P } from './mole_rig.js';
@@ -208,7 +208,7 @@ const stood = (o, y, z, at) => { _y.copy(y); if (_y.lengthSq() < 1e-6) _y.set(0,
 // a foot tipped this far does not go through the floor: how high its ankle has to be, for its heel and for its claws
 const ankle = (f) => { const p = f[3] * D2R; return Math.max(f[1], 12.3 * Math.cos(p) + 13 * Math.sin(p), 11.8 * Math.cos(p) - 41 * Math.sin(p)); };
 // two bones from s to t: the joint between them, where the end gets to, and which way it bends
-function limb(s0, t, a, b, pole) { const d = V3().copy(t).sub(s0), l0 = d.length() || 1, L = clamp(l0, Math.abs(a - b) + 2, a + b - 0.4); d.divideScalar(l0); const n = V3().copy(pole).addScaledVector(d, -pole.dot(d)); if (n.lengthSq() < 1e-4) n.set(d.y, d.z, d.x).addScaledVector(d, -(d.y * d.x + d.z * d.y + d.x * d.z)); n.normalize(); const c = (a * a + L * L - b * b) / (2 * a * L), q = Math.sqrt(Math.max(0, 1 - c * c)); return [V3().copy(s0).addScaledVector(d, a * c).addScaledVector(n, a * q), V3().copy(s0).addScaledVector(d, L), n]; }
+function limb(s0, t, a, b, pole, K = null, C = null, dt = 0, v = undefined) { if (K && dt > 0) t = K.at(V3().copy(t), C, dt, a + b, v); const d = V3().copy(t).sub(s0), l0 = d.length() || 1, L = clamp(l0, Math.abs(a - b) + 2, a + b - 0.4); d.divideScalar(l0); if (K && dt > 0) K.aim(d, C, dt); const n = V3().copy(pole).addScaledVector(d, -pole.dot(d)); if (n.lengthSq() < 1e-4) n.set(d.y, d.z, d.x).addScaledVector(d, -(d.y * d.x + d.z * d.y + d.x * d.z)); n.normalize(); if (K && dt > 0) K.way(n, d, C, dt); const c = (a * a + L * L - b * b) / (2 * a * L), q = Math.sqrt(Math.max(0, 1 - c * c)); return [V3().copy(s0).addScaledVector(d, a * c).addScaledVector(n, a * q), V3().copy(s0).addScaledVector(d, L), n]; }
 
 const SWING = { swing: { spade: [0.8, 1.02], fling: [0.48, 0.84] }, tip: [142, 48] };
 // ------------------------------------------------------------------ the pose, and where it puts every bone
@@ -218,7 +218,7 @@ export class Mouldwarp {
     this.B = B; this.isMole = true; this.Q = SWING; this.crowns = 3; this.spin = 0; this.cur = {}; for (const c of CH) this.cur[c] = REST[c].slice(); this.from = null; this.n = ''; this.t = 0; this.mix = 1; this.turn = 0.3; this.look = null; this.bm = BONES.map(() => M4()); this.ready = false;
     this.sp = Object.fromEntries(['skBR', 'skBL', 'skR', 'skL', 'sc1', 'sc2', 'key', 'cr', 'be'].map((k) => [k, { x: 0, v: 0 }])); this.pd = { x: 0, z: 0, vx: 0, vz: 0, p: null, u: null }; this.C = Array.from({ length: 96 }, () => V3()); this.F = Array.from({ length: 96 }, () => V3()); this.K = Array.from({ length: 7 }, () => V3()); this.fine = Array.from({ length: 61 }, () => V3()); this.end = V3(); this.dir = V3(0, 0, 1); this.miss = [0, 0]; this.vel = V3(); this.S = [V3(), V3()];
     // (NOTES 555) his nose points at you, whatever his hands are at, and over his shoulder when he hits out behind him; and his weight comes after him
-    this.alive = new Alive({ bd: [3.6, 0.55, 1.4, 0], tr: [3.6, 0.55, 1.4], hd: [2.9, 0.5, 1.1], sn: [2.8, 0.42, 1, 2] }, { h: 150, z: 45, yaw: 58, up: 26, down: 34, f: 2.2, off: { bind: 0, sack: 0.3, sniff: 0.3, grave: 0.5, rise: 0.5, enter: 0.2, him: 0, roar: 0.3, die: 0 } });
+    this.alive = new Alive({ bd: [3.6, 0.55, 1.4, 0], tr: [3.6, 0.55, 1.4], hd: [2.9, 0.5, 1.1], sn: [2.8, 0.42, 1, 2], sl: [1.9, 1, 0.6, 0] }   /* sl: the spade on to his back and off it: over his shoulder in three frames */, { h: 150, z: 45, yaw: 58, up: 26, down: 34, f: 2.2, off: { bind: 0, sack: 0.3, sniff: 0.3, grave: 0.5, rise: 0.5, enter: 0.2, him: 0, roar: 0.3, die: 0 } });
   }
   set(act) { const n = act ? act.n : ''; if (fresh(this, act)) { this.from = {}; for (const c of CH) this.from[c] = this.cur[c].slice(); this.from.tu[0] -= 360 * Math.round(this.from.tu[0] / 360); this.mix = 0; this.n = n; this.burst = null; } this.t = act ? act.t : 0; }
   // stood there, breathing, sniffing, looking about; or on his way: a waddle, his weight over one foot and then the other, the spade for a staff
@@ -240,7 +240,9 @@ export class Mouldwarp {
     const o = i && !p[2] ? K[i - 1] : null, r = K[i + 2] && !K[i + 2][2] ? K[i + 2] : null, O = o && at(o), R = r && at(r), u2 = u * u, u3 = u2 * u, go = (d0, d1) => (d0 * d1 <= 0 ? 0 : Math.sign(d0) * Math.min(3 * Math.abs(d0), 3 * Math.abs(d1), Math.abs(d0 + d1) / 2));
     return a.map((v, j) => { const d = (b[j] - v) / T, m0 = O ? go((v - O[j]) / Math.max(0.001, p[0] - o[0]), d) : 0, m1 = R ? go(d, (R[j] - b[j]) / Math.max(0.001, r[0] - q[0])) : 0; return (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * T * m0 + (3 * u2 - 2 * u3) * b[j] + (u3 - u2) * T * m1; });
   }
+  sure(k, v, w) { const K = this.K || (this.K = {}); return K[k] || (K[k] = new Sure(v, w)); }
   tick(dt) {
+    this.dts = dt;   // (NOTES 558) for the limbs: limbs.js Sure
     const B = this.B, C = this.cur; this.mix = Math.min(1, this.mix + dt / 0.16); const k = EASE.s(this.mix); for (const c of CH) { const S = this.sample(c); if (this.from && k < 1) for (let j = 0; j < S.length; j++) S[j] = lerp(this.from[c][j], S[j], k); C[c] = S; }
     { const q = Math.max(0, B.hurtT || 0); C.tr[0] -= q * 5; C.hd[0] -= q * 8; C.st[0] -= q * 0.5; }
     if (this.n !== 'bind') { const L = this.alive; if (this.mh) L.eye.h = this.bm[BI.head].elements[13] + 12; L.springs(C, dt, this.n); L.look(this, dt, [[0, C.tu[0], 0], [C.bd[3], C.bd[4], C.bd[5]], C.tr], C.hd); }
@@ -275,7 +277,7 @@ export class Mouldwarp {
     // his nose: it goes up and down and from side to side a little all the time, faster and further when he is after something
     { const o = C.st[0], sh = C.st[1], up = bind ? 0 : (0.05 + 0.10 * sh) * Math.sin(T * (5 + 9 * sh)) + 0.07 * Math.max(0, o), k = bind ? 1 : 1 + 0.05 * Math.sin(T * (5 + 9 * sh) + 1.2) * (0.4 + sh) + 0.06 * o; m[BI.nose].copy(sn).multiply(NOSER).multiply(_m.makeRotationFromEuler(_e.set(-up, bind ? 0 : (0.04 + 0.08 * sh) * Math.sin(T * (3.1 + 5 * sh) + 0.7), 0, 'YXZ'))).multiply(_n.makeScale(k, 2 - k, 1)); }
     // short legs
-    for (const [e, f, n] of [[1, C.fr, 'R'], [-1, C.fl, 'L']]) { const s0 = V3((P.HP[0] - P.HIP[0]) * e, P.HP[1] - P.HIP[1], P.HP[2] - P.HIP[2]).applyMatrix4(H), t = V3(f[0] * e, ankle(f), f[2]), [k, t1, n1] = limb(s0, t, J.th, J.sn, KNEE[e > 0 ? 0 : 1]); frame(m[BI['th' + n]], s0, k, n1); frame(m[BI['sn' + n]], k, t1, n1); turn(m[BI['ft' + n]], -f[3], (FOOT + f[4]) * e, 0).setPosition(t1); }
+    for (const [e, f, n] of [[1, C.fr, 'R'], [-1, C.fl, 'L']]) { const s0 = V3((P.HP[0] - P.HIP[0]) * e, P.HP[1] - P.HIP[1], P.HP[2] - P.HIP[2]).applyMatrix4(H), t = V3(f[0] * e, ankle(f), f[2]), [k, t1, n1] = limb(s0, t, J.th, J.sn, KNEE[e > 0 ? 0 : 1], this.sure('l' + n), H, this.dts); pair(m[BI['th' + n]], m[BI['sn' + n]], s0, k, t1, n1); turn(m[BI['ft' + n]], -f[3], (FOOT + f[4]) * e, 0).setPosition(t1); }
     this.tail();
     // the spade; the sack, on his back or wherever he has it
     { const S = C.sp, o = stood(m[BI.spade], _p.set(S[3], S[4], S[5]), V3(S[6], S[7], S[8]), V3()), k = C.sl[0]; o.setPosition(_y.setFromMatrixColumn(o, 1).multiplyScalar(-S[9]).add(_p.set(S[0], S[1], S[2]))); if (k > 0) { _n.multiplyMatrices(mc, SLUNG); _p.setFromMatrixPosition(o).lerp(_x.setFromMatrixPosition(_n), k); const at = _p.clone(); _q.setFromRotationMatrix(o).slerp(_r.setFromRotationMatrix(_n), k); o.compose(at, _q, _one); } }
@@ -312,8 +314,8 @@ export class Mouldwarp {
     }
     if (!bind && g < 1) { const L = s0.distanceTo(w); if (L < 78) w.sub(s0).multiplyScalar(lerp((66 + 12 * Math.exp((L - 78) / 12)) / Math.max(1, L), 1, g)).add(s0); }      // a free hand is not held against its own shoulder
     if (!bind) { const L = s0.distanceTo(w); if (L > far * 0.95) s0.lerp(w, Math.min(15, L - far * 0.95) / L); }      // a long reach takes the shoulder with it
-    const [k, t, n1] = limb(s0, w, J.up, J.lo, pole);
-    frame(m[BI['up' + c]], s0, k, n1); frame(m[BI['lo' + c]], k, t, n1); const hm = m[BI['ha' + c]].makeBasis(V3().crossVectors(D, N), D, N).setPosition(t); this.miss[i] = w.distanceTo(t) * (g > 0.99 ? 1 : 0);
+    const [k, t, n1] = bind ? limb(s0, w, J.up, J.lo, pole) : limb(s0, w, J.up, J.lo, pole, this.sure('a' + i), mc, this.dts, g > 0.9 ? 42 : 14);
+    pair(m[BI['up' + c]], m[BI['lo' + c]], s0, k, t, n1); const hm = m[BI['ha' + c]].makeBasis(V3().crossVectors(D, N), D, N).setPosition(t); if (!bind) this.sure('o' + i).spin(hm, mc, this.dts); this.miss[i] = w.distanceTo(t) * (g > 0.99 ? 1 : 0);
     const cu = lerp(C.cu[i], 1, g * Math.min(1, Math.abs(sg) * 1.4 + 0.1)); for (let j = 0; j < 5; j++) { const Q = FING[i][j], out = (2 - j) * e; m[Q.a].copy(hm).multiply(Q.ra).multiply(_m.makeRotationFromEuler(_e.set(-cu * (1.42 - 0.34 * g), 0, out * (0.05 * (1 - cu) + 0.055 * g) * (bind ? 0 : 1), 'YXZ'))); m[Q.b].copy(m[Q.a]).multiply(Q.rb).multiply(_m.makeRotationX(-cu * (0.95 - 0.5 * g))); }
   }
   // his sack when it has burst; and all of him but the spade gone over backwards, on to what is left of it

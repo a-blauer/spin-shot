@@ -592,7 +592,7 @@ export class Body3D extends Puppet {
         if (P.splay) { yaw = pitch * 0.85 * Math.sign(P.off[0]) * -1; pitch *= 0.15; oz *= 1.5; roll = Math.sign(P.off[0]) * Math.max(0, side * cw) * 16 * st; break; }   // a leg that stands out to the side sweeps, it does not swing
         if (this.jointed) { pitch -= Math.max(0, side * cw) * 20 * st + 9 * st + this.windup * 14 * (1 - Math.min(1, this.lunge)); oz *= 0.45; if (this.dying) pitch += side * -26 * Math.min(1, this.deathT / 0.34); }
         roll = side * Math.sin(T * 0.8 + this.seed) * 2 * (this.idle || 0);
-        if (!S.grounded) pitch = side * 22;
+        { const k = this.airK === undefined ? (S.grounded ? 0 : 1) : this.airK; pitch += (side * 22 - pitch) * k; }
         break;
       }
       case 'ArmFront': case 'ArmBack': {

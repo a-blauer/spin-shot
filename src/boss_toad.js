@@ -14,7 +14,7 @@ import { frandRange } from './data.js';
 import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { loadRig, Rigged } from './rigged.js';
-import { bend, frame, ik } from './limbs.js';
+import { bend, frame, ik, Sure, pair } from './limbs.js';
 import { V3, clamp, lerp, flat, ground, facing, say, near, blow, stride, nextGid, AMBER, fresh, foe, ahead, toward, face, drawn, drawRate, veer } from './bosskit.js';
 import { Alive } from './alive.js';
 import * as P2 from './props_reed.js';
@@ -102,7 +102,9 @@ export class Toad {
     const K = A[this.n]; if (!K) return this.base(c); const P = PAIR[c], at = (k) => k[1][c] || (P && k[1][P]) || this.base(c), t = this.t; let i = 0; while (i < K.length - 1 && K[i + 1][0] <= t) i++; const p = K[i], q = K[i + 1]; if (!q) return at(p).slice();
     const u = EASE[q[2] || 's'](clamp((t - p[0]) / Math.max(0.001, q[0] - p[0]), 0, 1)), a = at(p), b = at(q); return a.map((v, j) => v + (b[j] - v) * u);
   }
+  sure(k, v, w) { const K = this.K || (this.K = {}); return K[k] || (K[k] = new Sure(v, w)); }
   tick(dt) {
+    this.dts = dt;   // (NOTES 558) for the limbs: limbs.js Sure
     const B = this.B; this.mix = Math.min(1, this.mix + dt / 0.14); const k = EASE.s(this.mix), C = this.cur; for (const c of CH) { const s = this.sample(c); if (this.from && k < 1) for (let j = 0; j < s.length; j++) s[j] = lerp(this.from[c][j], s[j], k); C[c] = s; }
     this.alive.springs(C, dt, this.n); this.alive.look(this, dt, [C.tr, C.ch], C.hd);
     // in the air: a true arc, and his feet stay where they pushed off from for as long as his legs reach
@@ -119,8 +121,8 @@ export class Toad {
     const neck = minus(J.neck, J.che).applyMatrix4(cheS), hdR = cheR.clone().multiply(turn(M4(), ...C.hd)), j = C.jw[0] * D2R; hdR.setPosition(neck); m[2].copy(hdR).multiply(_m.makeRotationX(-j * 0.36)); m[3].copy(hdR).multiply(_m.makeTranslation(0, J.jaw[1] - J.neck[1], J.jaw[2] - J.neck[2])).multiply(_m.makeRotationX(j * 0.64));
     { const d = minus(J.sac, J.jaw), k = C.sac[0]; m[4].copy(m[3]).multiply(_m.makeTranslation(d.x, d.y + (k > 1 ? (k - 1) * 3 : 0), d.z + Math.max(0, k - 1) * 5)).multiply(_m.makeScale(k, k * (k > 1 ? 1.08 : 1), k)); }
     for (let f = 0; f < 2; f++) for (let i = 0; i < 2; i++) {
-      const e = i ? 1 : -1, c = C[(f ? 'f' : 'h') + (i ? 'r' : 'l')], s = f ? minus(J.hp, J.hip) : minus(J.sh, J.che); s.x *= e; s.applyMatrix4(f ? hipS : cheS); const pole = V3(...(f ? POLE_L : POLE_A)); pole.x *= e; const [k, t, n] = ik(s, V3(c[0] * e, c[1], c[2]), LEN[f * 2], LEN[f * 2 + 1], pole), o = 5 + f * 6 + i * 3;
-      frame(m[o], s, k, n); frame(m[o + 1], k, t, n); turn(m[o + 2], c[3], c[4] * e, 0).setPosition(t);
+      const e = i ? 1 : -1, c = C[(f ? 'f' : 'h') + (i ? 'r' : 'l')], s = f ? minus(J.hp, J.hip) : minus(J.sh, J.che); s.x *= e; s.applyMatrix4(f ? hipS : cheS); const pole = V3(...(f ? POLE_L : POLE_A)); pole.x *= e; const [k, t, n] = ik(s, V3(c[0] * e, c[1], c[2]), LEN[f * 2], LEN[f * 2 + 1], pole, this.sure('l' + f + i), f ? hipR : cheR, this.dts), o = 5 + f * 6 + i * 3;
+      pair(m[o], m[o + 1], s, k, t, n); turn(m[o + 2], c[3], c[4] * e, 0).setPosition(t);
     }
     L.x = 0;
   }
@@ -161,7 +163,7 @@ export class Toad {
     const D = this.d, len = this.cur.tg[0]; if (len < 3) { D.tg.visible = false; return; } D.tg.visible = true; const a = this.mouth(root), b = this.tipAt(root), N = D.N, S = D.S, sc = BIG, T = this.B.time || 0, p = D.tp.array, n = D.tn.array, back = this.at(3, 0, 6, 8, root), dir = b.clone().sub(a).normalize(), sX = V3(dir.z, 0, -dir.x).normalize(), uY = V3().crossVectors(dir, sX).negate(); if (uY.y < 0) uY.negate(); const far = a.distanceTo(b), hang = this.cur.tg[2], w = clamp(far / 900, 0, 1) * (1 - hang) * 26, c1 = a.clone().lerp(b, 0.5); c1.y += lerp(-18, 40, hang) * sc * 0.4; const q = V3();
     for (let i = 0; i < N + 5; i++) {
       const head = i >= N, u = head ? 1 : i / (N - 1); if (u < 0.12) q.copy(back).lerp(a, u / 0.12); else { const v = (u - 0.12) / 0.88, iv = 1 - v; q.set(iv * iv * a.x + 2 * iv * v * c1.x + v * v * b.x, iv * iv * a.y + 2 * iv * v * c1.y + v * v * b.y, iv * iv * a.z + 2 * iv * v * c1.z + v * v * b.z); q.addScaledVector(sX, Math.sin(v * 9 - T * 40) * w * v * iv); }
-      let r = lerp(9, 5.4, u) * sc, ry = r * 0.62; if (head) { const k = i - N, R = [6, 13, 15, 10, 0.4][k] * sc, z = [-9, -3, 6, 13, 16][k] * sc; q.addScaledVector(dir, z); r = R; ry = R * 0.6; }
+      let r = lerp(9, 5.4, u) * sc * (1 + 1.25 * clamp(1 - u / 0.3, 0, 1) ** 2), ry = r * 0.62;   /* (NOTES 558) broad where it comes out of the one in his mouth */ if (head) { const k = i - N, R = [6, 13, 15, 10, 0.4][k] * sc, z = [-9, -3, 6, 13, 16][k] * sc; q.addScaledVector(dir, z); r = R; ry = R * 0.6; }
       for (let j = 0; j < S; j++) { const t = j / S * 6.2832, cx = Math.cos(t), sy = Math.sin(t), o = (i * S + j) * 3; p[o] = q.x + sX.x * cx * r + uY.x * sy * ry; p[o + 1] = q.y + sX.y * cx * r + uY.y * sy * ry; p[o + 2] = q.z + sX.z * cx * r + uY.z * sy * ry; n[o] = sX.x * cx + uY.x * sy; n[o + 1] = sX.y * cx + uY.y * sy; n[o + 2] = sX.z * cx + uY.z * sy; }
     }
     D.tp.needsUpdate = D.tn.needsUpdate = true;

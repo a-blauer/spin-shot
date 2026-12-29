@@ -5016,3 +5016,14 @@ User: "We need to deeply analyze the elemental system to make sure there isnt a 
 ## 558. Leftovers of the review (2026-12-29)
 - Loose bits (`loose.py`, `looseall.sh`): the last twelve levels looked at. The mine's railing had chains of bars with gaps between them: links that hang in one another now (`props_shaft.js chainOn`). The rest is where it belongs
   (studs, runes on their stones, coins, mould on its stalks).
+- **Jerks in the bosses' movement** ("The animations for the mother mold are phenomenal and be the standard for our bosses and behemoths in terms of quality, polish and movements"). `snaps.py` (chapter bosses) and `snapb.py` (Behemoths)
+  fight them and look for parts that are somewhere else from one step to the next, and for parts that go from rest to full speed at once. Found and smoothed: legs of every creature snapped at each start and stop (`puppet.js stride`,
+  `body3d.js airK`); a chapter boss's head jumped from one shoulder to the other each time you crossed behind it (a fault of 555; `alive.js turned`); thighs and forearms turned over about themselves in one step (`limbs.js pair, Sure`);
+  the Gaffer's hook and claw jumped back into his hand from 15 to 40 m away; the Keepbreaker's club, the Mole's spade and the Gilded King's staff jumped between two holds (`limbs.js carry, Sure`); the Hive Mind's body turned over
+  when it got up on its hind legs; the big bell of the cistern turned the long way round. Now at most 2 to 7% of a boss's height from one step to the next, except blows meant to be that fast.
+- **Grandfather Toad had no mouth**: its roof and its floor were turned away (one-sided faces), so that one looked in between his lips and out through his eyes. Now a vaulted palate, a hollow floor, a throat behind it and a tongue that
+  grows out of it. `insideout.py` (new) sends rays at every rig from all round and says where the first face is turned away; the only other finds were the band under the censers' lids and the inside of the Mole's crowns (drawn from both
+  sides now). The pike's neck bent all in one joint when it reared up, and the fin on its back stood in its mouth: it bends in a curve now (`pike.js pose`).
+- Keepbreaker: while his stones come down he steps round to whoever he is after (his chest and head could turn 60 degrees at most, and you were past that). Hive Mind: its fire on two legs went over the same half of the yard whatever you
+  did, and one who kept running never met it; now it is laid round where you will be half way through and runs after you: 27 degrees behind a runner when it starts, 8 when it ends (`beyes.py` DO=... makes a fight choose one move).
+- All the models made with `carve.py` built again after the fault of 543 (faces left out though they were in sight): each got back 1 to 100 faces, the largest a metre across on a giant.

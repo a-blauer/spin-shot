@@ -101,8 +101,9 @@ export class Puppet {
     if (this.flashCd > 0) this.flashCd -= dt;
     this.windup = interpTo(this.windup, S.windup || 0, dt, 14);
     this.lunge = interpTo(this.lunge, S.lunge || 0, dt, 22);
-    const stride = Math.min(1.3, Math.max(0, speed / Math.max(S.speedRef || 200, 1)));
-    this.stride = stride;
+    // (NOTES 558) how far the legs swing follows the speed a little after it: a boss goes from standing to 700 in one step, and its legs were from one frame to the next where the stride had them, and straight again when it stopped
+    const want = Math.min(1.3, Math.max(0, speed / Math.max(S.speedRef || 200, 1))), stride = this.stride = this.stride === undefined ? want : interpTo(this.stride, want, dt, want > this.stride ? 11 : 9);
+    this.airK = interpTo(this.airK || 0, S.grounded || S.flying ? 0 : 1, dt, 14);
     this.walk += dt * (S.grounded ? 2.6 + speed / 46 : 2) * (1 + (S.frenzy || 0) * 0.4);
     this.S = S;
     if (this.seed === undefined) { this.seed = Math.random() * 100; this.amp = 0.8 + Math.random() * 0.5; }
@@ -128,7 +129,7 @@ export class Puppet {
     offZ += this.lunge * 8;
     rock += this.hurtT * 12 * (this.hurtSide || 1);
     sqX += this.hurtT * 0.12; sqZ -= this.hurtT * 0.1;
-    if (!S.grounded && !S.flying) { sqZ += 0.08; sqX -= 0.06; }
+    sqZ += 0.08 * this.airK; sqX -= 0.06 * this.airK;
     offZ -= (S.sink || 0) * this.heightCm / Math.max(this.baseScale, 0.01) * 1.05;
     let deathRot = 0;
     if (this.dying) {

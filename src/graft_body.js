@@ -8,7 +8,7 @@ import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { loadRig, Rigged } from './rigged.js';
 import { softGlow, V3, TAU, clamp, lerp, ss, eout, ein } from './beh.js';
-import { bend, frame, ik } from './limbs.js';
+import { bend, frame, ik, pair } from './limbs.js';
 import * as K from './props_graft.js';
 
 export const Z = 0.36, S = 10 * Z;   // the sculpt is in tenths of her own measures
@@ -99,7 +99,7 @@ export class GraftSister {
   reach(dt, time, lp) {
     for (const A of this.arms) {
       const J = this.J, sh = this.on('chest', J.sh[0] * A.e, J.sh[1] - J.chest[1], J.sh[2] - J.chest[2]), W = lp > 0.6 && !A.want ? { p: sh.clone().add(this.off(A.e * 260, -(this.A1 + this.A2) * 0.86 / Z, 160)), d: V3(0, -1, 0), n: this.dir(A.e, 0, 0.1), rate: 7, cu: 0.5 } : A.want || this.rest(A, time), k = W.rate >= 60 ? 1 : 1 - Math.exp(-(W.rate || 5) * dt); if (!A.p) A.p = W.p.clone(); if (this.carry) A.p.add(this.carry); A.p.lerp(W.p, k); A.d.lerp(W.d, k); if (A.d.lengthSq() < 1e-4) A.d.copy(W.d); A.d.normalize(); A.n.lerp(W.n, k); if (A.n.lengthSq() < 0.01) A.n.copy(W.n); A.cu += ((W.cu ?? 0.3) - A.cu) * Math.min(1, dt * (W.cuR || 9)); A.want = null;
-      const full = (this.A1 + this.A2) * 0.985, D = sh.distanceTo(A.p), st = clamp(D / full, 1, W.st || 1.45), pole = this.dir(A.e * 0.85, W.pole ?? -0.25, -0.62), [el, wr, n] = ik(sh, A.p, this.A1 * st, this.A2 * st, pole), m = A.m, sc = V3(S * (1 / Math.sqrt(st)), S * st, S * (1 / Math.sqrt(st))); frame(m.ua, sh, el, n).scale(sc); frame(m.fa, el, wr, n).scale(sc); frame(m.ha, wr, wr.clone().addScaledVector(A.d, 100), A.n).scale(_s); const H = A.H, cu = A.cu, e = A.e; m.fg.copy(m.ha).multiply(T4([0, H.L, 0])).multiply(_m.makeRotationX(0.12 - 1.35 * cu)); m.ft.copy(m.fg).multiply(T4([0, J.L1 * 0.995, -J.L1 * 0.0995])).multiply(_m.makeRotationX(0.3 - 1.55 * cu)); m.th.copy(m.ha).multiply(T4([-e * J.th, H.L * 0.3, -2])).multiply(_m.makeRotationX(0.15 - 0.9 * cu)); A.s = sh; A.el = el; A.w = wr; A.t = wr.clone().addScaledVector(A.d, (H.L + J.L1 * 1.6) * S);
+      const full = (this.A1 + this.A2) * 0.985, D = sh.distanceTo(A.p), st = clamp(D / full, 1, W.st || 1.45), pole = this.dir(A.e * 0.85, W.pole ?? -0.25, -0.62), [el, wr, n] = ik(sh, A.p, this.A1 * st, this.A2 * st, pole), m = A.m, sc = V3(S * (1 / Math.sqrt(st)), S * st, S * (1 / Math.sqrt(st))); pair(m.ua, m.fa, sh, el, wr, n); m.ua.scale(sc); m.fa.scale(sc); frame(m.ha, wr, wr.clone().addScaledVector(A.d, 100), A.n).scale(_s); const H = A.H, cu = A.cu, e = A.e; m.fg.copy(m.ha).multiply(T4([0, H.L, 0])).multiply(_m.makeRotationX(0.12 - 1.35 * cu)); m.ft.copy(m.fg).multiply(T4([0, J.L1 * 0.995, -J.L1 * 0.0995])).multiply(_m.makeRotationX(0.3 - 1.55 * cu)); m.th.copy(m.ha).multiply(T4([-e * J.th, H.L * 0.3, -2])).multiply(_m.makeRotationX(0.15 - 0.9 * cu)); A.s = sh; A.el = el; A.w = wr; A.t = wr.clone().addScaledVector(A.d, (H.L + J.L1 * 1.6) * S);
     } this.carry = null;
   }
   // ---------------------------------------------------------------- her roots

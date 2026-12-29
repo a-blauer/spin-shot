@@ -63,14 +63,21 @@ for k, (y, span, r, d) in enumerate(((15, 2.25, 10, 7.0), (27, 2.4, 11, 8.6), (4
 # ================================================================== the head: a broad wedge with planes, nearly all of it mouth
 corner = lambda b: (lambda p: mixw('chest', b, sstep(22, 44, p[2])))
 rim = lambda a, y, r=1.0: (64 * r * math.sin(a), y, 42 + 68 * r * math.cos(a))
-HR = [(4, 121, 23, 47, 116, 62, 104, 66, 90), (28, 126, 27, 51, 121, 65, 106, 66, 90), (52, 125, 26, 47, 120, 62, 105, 64.6, 90), (74, 118, 22, 38, 114, 53, 102, 57, 90), (91, 111, 16, 28, 108, 41, 99, 45, 90), (103, 104.5, 10, 18, 102, 27, 96.5, 30, 90), (110, 98, 5, 9, 96.6, 12, 94, 13, 90)]
+HR = [(4, 121, 23, 47, 116, 62, 104, 66, 90), (28, 126, 27, 51, 121, 65, 106, 66, 90), (52, 125, 26, 47, 120, 62, 105, 64.6, 90), (74, 118, 22, 38, 114, 53, 102, 57, 90), (91, 111, 16, 28, 108, 41, 99, 45, 90), (103, 104.5, 10, 18, 102, 27, 96.5, 30, 90), (110, 98, 5, 9, 96.6, 12, 94, 13, 90), (113.5, 92.6, 4, 8, 92, 10, 91, 11, 89)]
 rs = []
 for z, yt, a, w1, y1, w2, y2, w3, y3 in HR: L = [(w3, y3, z), (w2, y2, z), (w1, y1, z), (a, yt, z)]; rs.append(L + [(0, yt + 0.4, z)] + [(-x, y, z_) for x, y, z_ in L[::-1]])
-HB = M.loft(rs, 'head', lambda p, n, t: mixc(mixc(HIDL, HID, sstep(96, 120, p[1])), HIDD, 0.25 * sstep(0.8, 1.0, n[1])), hard=[1, 0, 1, 1, 0, 1, 1, 0, 1], C=[(0, 84, z - 14) for z, *_ in HR], closed=False, mat=SKIN, tag='head', bev=0.10, u0=4, rigid=True, ends=('open', 'round'))
+HB = M.loft(rs, 'head', lambda p, n, t: mixc(mixc(HIDL, HID, sstep(96, 120, p[1])), HIDD, 0.25 * sstep(0.8, 1.0, n[1])), hard=[1, 0, 1, 1, 0, 1, 1, 0, 1], C=[(0, 84, z - 14) for z, *_ in HR], closed=False, mat=SKIN, tag='head', bev=0.10, u0=4, rigid=True, ends=('open', 'open'))   # (NOTES 558) open under his nose, where the lip lies over it: the round end hung down into his mouth as a green beak
 HS = M.of(HB)
 AR = [i / 16 * 3.6 - 1.8 for i in range(17)]; AJ = [i / 14 * 2.96 - 1.48 for i in range(15)]; LIPS = [(14, 1.0, 1), (66, 0.92, 1), (126, 1.0, 1), (178, 1.0, 1), (270, 0.7, 0)]
 M.strand([rim(a, 90.6 + 2.8 * math.cos(a * 2), 1.0) for a in AR], [(2.4, 2.6)] + [(4.2, 5.0)] * 15 + [(2.4, 2.6)], corner('head'), lambda p, n, t: mixc(HID, HIDL, 0.4) if n[1] > 0.1 else RIM * 0.96, sec=LIPS, n=25, up=lambda p, t: V(p) - V(0, p[1] - 0.1, 42), mat=SKIN, tag='lip', ends=('point', 'point'), lit=0.3)
-M.core(Surf([rim(a, 89.5, 0.96) for a in AR] + [(0, 93, 40)], [(i, i + 1, 17) for i in range(16)]), 'head', MAW, tag='maw', lit=0.2)
+def dish(edge, r0, ys, zc, bone, turn=lambda p: p, up=1):   # (NOTES 558) the roof of his mouth, vaulted, looks down, and its floor, a hollow, up: both were turned away, and one looked in at his lips and out through his eyes
+    n = len(AR); V_ = [turn(p) for y, r in ys for p in [rim(a, y, r) for a in AR]] + [turn((0, ys[-1][0] + (ys[-1][0] - ys[-2][0]) * 0.35, zc))]; F_ = []
+    for k in range(len(ys) - 1):
+        for i in range(n - 1): q = k * n + i; F_ += [(q, q + 1, q + n + 1), (q, q + n + 1, q + n)]
+    k = (len(ys) - 1) * n; F_ += [(k + i, k + i + 1, len(V_) - 1) for i in range(n - 1)]; M.core(Surf(V_, F_ if up > 0 else [(b, a, c) for a, b, c in F_]), bone, lambda p, n, t: MAW, tag='maw', lit=0.3)
+dish(None, 1, [(90, 1.0), (97, 0.8), (103, 0.5)], 36, 'head', up=-1)
+def vault(x, z): r = math.hypot(x / 64, (z - 42) / 68); return float(np.interp(r, (0, 0.5, 0.8, 1.0), (105, 103, 97, 90)))
+for z, w in ((90, 21), (79, 31), (67, 38), (55, 42)): M.strand([(x * w, vault(x * w, z - 7 * x * x) - 1.0, z - 7 * x * x) for x in [j / 8 * 2 - 1 for j in range(9)]], [(1.2, 1.2)] + [(2.4, 2.4)] * 7 + [(1.2, 1.2)], 'head', mixc(MAW, TONG, 0.38), sec=ngon(5, 90, (1, 1, 0, 0, 1)), n=11, up=(0, -1, 0), mat=PLAIN, rigid=True, tag='maw', ends=('point', 'point'), lit=0.3)
 for e in (-1, 1):
     # the knuckle the eye sits on, and the brow over it
     M.hull((e * 40, 118, 38), (23, 19, 25), 'head', hide(1.02, under=-2), k=26, sq=0.95, bev=0.07, mat=SKIN, seed=4 + e, jit=0.07, tag='head', lit=0.7, hide=lambda n, p: n[1] < -0.5); c = V(e * 43, 127, 47); o = unit(V(e * 0.62, 0.22, 1)); ax = flat(V(0, 1, 0), o); az = cross(ax, o); q = [c + az * math.cos(a) * 15.4 + ax * math.sin(a) * 14.4 + o * 5.0 for a in [i / 14 * TAU for i in range(14)]]
@@ -87,8 +94,17 @@ JR = [(30, 66, 64, 76, 44, 64), (52, 64.6, 61, 74, 40, 62), (74, 57, 52, 74, 32,
 rs = [[(w, 85, z), (w2, y2, z), (a, yb, z), (0, yb - 1, z), (-a, yb, z), (-w2, y2, z), (-w, 85, z)] for z, w, w2, y2, a, yb in JR]
 M.loft([[Jw(p) for p in r] for r in rs], corner('jaw'), lambda p, n, t: mixc(BEL, BELL, 0.5), hard=[1, 1, 0, 0, 0, 1, 1], C=[J((0, 90, z - 10)) for z, *_ in JR], closed=False, mat=SKIN, tag='head', bev=0.10, ends=('open', 'round'), lit=0.3)
 M.strand([J(rim(a, 84 + 2 * math.cos(a * 2), 0.985)) for a in AJ], [(2.6, 2.6)] + [(5.0, 5.2)] * 13 + [(2.6, 2.6)], corner('jaw'), lambda p, n, t: LIPL if n[1] > 0.3 else LIP, sec=LIPS, n=25, up=lambda p, t: V(p) - J((0, 84, 42)) - (V(p) - J((0, 84, 42))) * V(0, 0.4, 0), mat=SKIN, tag='lip', ends=('point', 'point'), lit=0.3)
-M.core(Surf([J(rim(a, 86.6, 0.95)) for a in AR] + [J((0, 82, 40))], [(i + 1, i, 17) for i in range(16)]), 'jaw', MAW, tag='maw', lit=0.2)
-M.loft([[J((x * w, 85 + h, z)) for x, h in ((1, 0), (0.62, 4.6), (0, 3.2), (-0.62, 4.6), (-1, 0))] for z, w in ((22, 10), (34, 19), (60, 22), (80, 17), (88, 7))], 'jaw', lambda p, n, t: TONG, hard=[0, 1, 1, 1, 0], C=[J((0, 70, z)) for z in (22, 34, 60, 80, 88)], closed=False, mat=PLAIN, tag='maw', rigid=True, lit=0.3)
+dish(None, 1, [(86, 0.985), (80, 0.8), (76, 0.5)], 40, 'jaw', J, 1)
+# what one sees behind the tongue: a dark throat from the roof to the floor, half on the head and half on the jaw. Without it his belly lay in his mouth
+def gullet(n=13, m=4):
+    P_, W_, F_ = [], [], []
+    for j in range(m):
+        for i in range(n): s = i / (n - 1) * 2 - 1; t = j / (m - 1); z = 26.6 + 46 * (1 - abs(s) ** 6); a, b = V(62.3 * s, 90 + 14 * (1 - s * s), z), J((61.4 * s, 86 - 12 * (1 - s * s), z)); P_.append(tuple(a + (b - a) * t)); W_.append({'head': 1.0} if j == 0 else {'jaw': 1.0} if j == m - 1 else {'head': 1 - t, 'jaw': t})
+    for j in range(m - 1):
+        for i in range(n - 1): q = j * n + i; F_ += [(q, q + n + 1, q + 1), (q, q + n, q + n + 1)]
+    S = Surf(P_, F_); k = S.N[n + n // 2][2] > 0; S = S if k else Surf(P_, [(b, a, c) for a, b, c in F_]); at = {tuple(round(v, 2) for v in p): w for p, w in zip(P_, W_)}; M.core(S, lambda p: at[tuple(round(float(v), 2) for v in p)], lambda p, n, t: MAW * 0.42, tag='maw', lit=0.3)
+gullet()
+M.loft([[J((x * w, 85 + h, z)) for x, h in ((1, -7), (0.94, -1.5), (0.72, 2.8), (0.38, 4.6), (0, 2.6), (-0.38, 4.6), (-0.72, 2.8), (-0.94, -1.5), (-1, -7))] for z, w in ((22, 12), (34, 19), (60, 22), (78, 18.5), (87, 12), (91, 5))], 'jaw', lambda p, n, t: TONG, hard=[0, 0, 0, 0, 1, 0, 0, 0, 0], C=[J((0, 70, z)) for z in (22, 34, 60, 78, 87, 91)], closed=False, mat=PLAIN, tag='maw', rigid=True, lit=0.3, ends=('open', 'round'))
 # the sac: pleated like a bellows
 pl = 15; rs = []
 for t in [i / 7 for i in range(8)]:

@@ -90,7 +90,7 @@ export class Censers {
   constructor(Ru, L) {
     this.R = Ru; this.L = L.map(([a, r, top], i) => { const [x, y] = at(a, r), z = Ru.gh(x, y), len = top - z - 1030, H = Ru.grp(x, y, top, a), S = new THREE.Group(); H.add(S); const c = { i, a, r, x, y, z, top, len, H, S, th: 0.05 * (i % 2 ? 1 : -1), w: 0, hit: new Map(), T: Ru.target({ x, y, r: 300, h: 700, hp: 1e9, bulk: true, col: [1, 0.8, 0.45] }) }; c.T.cens = c; return c; });
     { const s = 1.75, st = 116 * s, g = PRIM.GEOS[shapeId(...T.link())]; for (const c of this.L) { const n = Math.ceil(c.len / st), M = new THREE.InstancedMesh(g, Ru.mat(0), n); M.frustumCulled = false; for (let i = 0; i < n; i++) M.setMatrixAt(i, _m.compose(V3(0, -c.len + (i + 1) * st, 0), _q.setFromAxisAngle(UP, i % 2 ? Math.PI / 2 : 0), _s.setScalar(s))); c.S.add(M); c.chain = M; } }
-    stone('censer').then((Q) => { if (!Q || Ru.gone) return; const m0 = stoneMat(), m1 = Ru.mat(0.5); Ru.own.push(m0); for (const c of this.L) { for (const [b, m] of [['all', m0], ['fire', m1]]) { const q = new THREE.Mesh(Q[b], m); q.position.y = -c.len; c.S.add(q); } } });
+    stone('censer').then((Q) => { if (!Q || Ru.gone) return; const m0 = stoneMat(0xffffff, { double: true }), m1 = Ru.mat(0.5); Ru.own.push(m0); /* from both sides (NOTES 558): the band under the lid is seen from within all round */ for (const c of this.L) { for (const [b, m] of [['all', m0], ['fire', m1]]) { const q = new THREE.Mesh(Q[b], m); q.position.y = -c.len; c.S.add(q); } } });
   }
   // where its middle is
   mid(c, out = V3()) { const l = c.len + HANG, u = Math.sin(c.th) * l, a = c.a / E3, p = this.R.abs(c.x - Math.sin(a) * u, c.y + Math.cos(a) * u, c.top - Math.cos(c.th) * l); return out.copy(p); }

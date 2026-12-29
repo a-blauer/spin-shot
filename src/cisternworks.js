@@ -144,7 +144,7 @@ export class GreatBell {
   constructor(F) { this.F = F; this.m = toonMaterial({ vcol: true, double: true, rim: true, glow: 0.0001 }); this.cm = toonMaterial({ vcol: true, double: true }); this.G = new THREE.Group(); this.b = mesh(P.bell(GB.r, GB.h, 1), this.m); this.c = mesh(P.clapper(GB.r, GB.h), this.cm); this.G.add(this.b, this.c); F.root.add(this.G); this.p = F.w(0, 0, GB.z); this.q = new THREE.Quaternion(); this.free = false; this.lit = 0; this.ax = 0; this.az = 0; this.vx = 0; this.vz = 0; this.scale = 1; this.v = V3(); }
   ring(k = 1, dir = null) { this.lit = Math.max(this.lit, k); if (dir) { this.vx += dir.z * 0.5 * k; this.vz -= dir.x * 0.5 * k; } }
   // p: where its crown is; up: which way that points
-  put(p, up) { this.v.copy(p).sub(this.p); this.p.copy(p); _q.setFromUnitVectors(UP, _a.copy(up).normalize()); this.q.slerp(_q, 0.5); }
+  put(p, up) { this.v.copy(p).sub(this.p); this.p.copy(p); _a.set(0, 1, 0).applyQuaternion(this.q); _q.setFromUnitVectors(_a, _b.copy(up).normalize()).multiply(this.q); this.q.slerp(_q, 0.5); }
   mid() { return V3(0, -GB.h * 0.55, 0).applyQuaternion(this.q).add(this.p); }
   frame(dt, time) {
     this.lit = Math.max(0, this.lit - dt * 0.8); this.m.uniforms.uGlow.value = 0.11 + 0.22 * this.lit; const h = Math.min(dt, 0.03); this.vx += (-this.ax * 5 - this.vx * 0.4) * h; this.vz += (-this.az * 5 - this.vz * 0.4) * h; this.ax += this.vx * h; this.az += this.vz * h; if (!this.free) { this.q.setFromEuler(_e.set(this.ax + 0.004 * Math.sin(time * 0.7), 0, this.az)); this.F.chains.line(this.F.w(0, 0, this.F.falls.top + 240), this.F.w(0, 0, GB.z + 190), 0, 1.7); }

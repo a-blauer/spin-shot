@@ -17,7 +17,7 @@ import { frandRange } from './data.js';
 import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { loadRig, Rigged } from './rigged.js';
-import { bend, frame, ik } from './limbs.js';
+import { bend, frame, ik, Sure, pair } from './limbs.js';
 import { V3, clamp, lerp, flat, ground, facing, say, near, blow, spikes, nextGid, AMBER, fresh, foe, ahead, toward, yawOf, mark, room, stride, drawn, drawRate } from './bosskit.js';
 import { Alive } from './alive.js';
 import * as P2 from './props_oak.js';
@@ -133,7 +133,9 @@ export class Stag {
     if (this.n === 'walk') return amble(c, this.t); if (this.n === 'start' && this.way !== undefined && (c in FOOT)) return amble(c, this.way); if (this.n === 'run') return gallop(c, (this.t / RUN) % 1); if (this.n === 'lope') return gallop(c, (this.t / 0.5) % 1, 0); const K = A[this.n]; if (!K) return this.base(c); const P = PAIR[c], at = (k) => k[1][c] || (P && k[1][P]) || this.base(c), t = this.t; let i = 0; while (i < K.length - 1 && K[i + 1][0] <= t) i++; const p = K[i], q = K[i + 1]; if (!q) return at(p).slice();
     const u = EASE[q[2] || 's'](clamp((t - p[0]) / Math.max(0.001, q[0] - p[0]), 0, 1)), a = at(p), b = at(q); return a.map((v, j) => v + (b[j] - v) * u);
   }
+  sure(k, v, w) { const K = this.K || (this.K = {}); return K[k] || (K[k] = new Sure(v, w)); }
   tick(dt) {
+    this.dts = dt;   // (NOTES 558) for the limbs: limbs.js Sure
     const B = this.B; this.mix = Math.min(1, this.mix + dt / (SOFT[this.n] || 0.13)); const k = EASE.s(this.mix), C = this.cur; for (const c of CH) { const s = this.sample(c); if (this.from && k < 1) for (let j = 0; j < s.length; j++) s[j] = lerp(this.from[c][j], s[j], k); C[c] = s; }
     if (this.alive) { this.alive.springs(C, dt, this.n); this.alive.look(this, dt, [C.bd, C.ch], C.hd, [[C.nk, 0.32, 0.24], [C.n2, 0.24, 0.2]]); }
     if (this.n === 'bound') { const u = (this.t - LEAP_UP) / LEAP_T, H = this.rise || LEAP_H; C.rt[2] = u > 0 && u < 1 ? H * 4 * u * (1 - u) : 0; } else if (this.n !== 'hop') C.rt[2] = 0;
@@ -145,8 +147,8 @@ export class Stag {
     m[0].copy(R0).setPosition(on(body, J.pel, BP)); const chR = R0.clone().multiply(turn(M4(), ...C.ch)), spM = chR.clone().setPosition(on(body, J.sp, BP)); m[1].copy(chR).setPosition(on(spM, J.che, J.sp)); const nR = chR.clone().multiply(turn(M4(), ...C.nk)); m[2].copy(nR).setPosition(on(m[1], J.n1, J.che)); const oR = nR.clone().multiply(turn(M4(), ...C.n2)); m[3].copy(oR).setPosition(on(m[2], J.n2, J.n1)); const hR = oR.clone().multiply(turn(M4(), ...C.hd)); m[4].copy(hR).setPosition(on(m[3], J.hd, J.n2));
     m[5].copy(m[4]).multiply(_m.makeTranslation(0, J.jw[1] - J.hd[1], J.jw[2] - J.hd[2])).multiply(_m.makeRotationX(C.jw[0] * D2R)); for (const [i, c, e] of [[6, 'al', -1], [7, 'ar', 1]]) { const k = Math.max(0.002, C[c][0]); m[i].copy(m[4]).multiply(_m.makeTranslation(J.al[0] * e, J.al[1] - J.hd[1], J.al[2] - J.hd[2])).multiply(turn(_m, -C[c][1], 0, 0)).multiply(_m.makeScale(k, k, k)); } m[8].copy(m[0]).multiply(_m.makeTranslation(0, J.tl[1] - J.pel[1], J.tl[2] - J.pel[2])).multiply(turn(_m, C.tl[0], C.tl[1], 0));
     for (let i = 0; i < 2; i++) {
-      const e = i ? 1 : -1, f = C[i ? 'fr' : 'fl'], s = on(m[1], [J.fs[0] * e, J.fs[1], J.fs[2]], J.che), [k, t, n] = ik(s, V3(f[0] * e, f[1], f[2]), LEN[0], LEN[1], V3(0.1 * e, 0.2, 1)), o = 9 + i * 3; frame(m[o], s, k, n); frame(m[o + 1], k, t, n); turn(m[o + 2], HOOF + f[3], f[4] * e, 0).setPosition(t);
-      const g = C[i ? 'hr' : 'hl'], h = on(m[0], [J.hh[0] * e, J.hh[1], J.hh[2]], J.pel), q = V3(g[0] * e, g[1], g[2]), a = Math.atan2(q.z - h.z + 14, Math.max(20, h.y - q.y)), th = -a * 0.8 + g[5] * D2R, up = V3(-e, SHANK.y * Math.cos(th) - SHANK.z * Math.sin(th), SHANK.y * Math.sin(th) + SHANK.z * Math.cos(th)), [k2, t2, n2] = ik(h, q.clone().add(up), LEN[2], LEN[3], V3(0.25 * e, 0.2, 1)), ft = t2.clone().sub(up), w = 15 + i * 4; frame(m[w], h, k2, n2); frame(m[w + 1], k2, t2, n2); frame(m[w + 2], t2, ft, n2); turn(m[w + 3], HOOF + g[3], g[4] * e, 0).setPosition(ft);
+      const e = i ? 1 : -1, f = C[i ? 'fr' : 'fl'], s = on(m[1], [J.fs[0] * e, J.fs[1], J.fs[2]], J.che), [k, t, n] = ik(s, V3(f[0] * e, f[1], f[2]), LEN[0], LEN[1], V3(0.1 * e, 0.2, 1), this.sure('f' + i, 9), m[1], this.dts), o = 9 + i * 3; pair(m[o], m[o + 1], s, k, t, n); turn(m[o + 2], HOOF + f[3], f[4] * e, 0).setPosition(t);
+      const g = C[i ? 'hr' : 'hl'], h = on(m[0], [J.hh[0] * e, J.hh[1], J.hh[2]], J.pel), q = V3(g[0] * e, g[1], g[2]), a = Math.atan2(q.z - h.z + 14, Math.max(20, h.y - q.y)), th = -a * 0.8 + g[5] * D2R, up = V3(-e, SHANK.y * Math.cos(th) - SHANK.z * Math.sin(th), SHANK.y * Math.sin(th) + SHANK.z * Math.cos(th)), [k2, t2, n2] = ik(h, q.clone().add(up), LEN[2], LEN[3], V3(0.25 * e, 0.2, 1), this.sure('h' + i, 9), m[0], this.dts), ft = t2.clone().sub(up), w = 15 + i * 4; pair(m[w], m[w + 1], h, k2, t2, n2); frame(m[w + 2], t2, ft, n2); turn(m[w + 3], HOOF + g[3], g[4] * e, 0).setPosition(ft);
     }
   }
   matrix(P, out) { const b = ROLE[P.role]; if (b === undefined) return false; this.solve(); const I = P._stag || (P._stag = bindMats(false).I[b].clone().multiply(M4().makeTranslation(P.rest[0] + P.off[0], P.rest[1] + P.off[1], P.rz || 0))); out.multiplyMatrices(this.bm[b], I); return true; }

@@ -20,6 +20,8 @@ export function follow(S, x, dt, f, z, r, turns = false) {
 export class Alive {
   // spr: { channel: [f, z, r, how many of its numbers are angles] }; eye: { h: how high his eyes are, z: how far ahead (the sculpt's cm), yaw, up, down: how far his neck goes (degrees), f: how quick, off: { move: how much he looks while it plays (0 not at all) } }
   constructor(spr, eye) { this.spr = spr; this.eye = { h: 200, z: 0, yaw: 70, up: 30, down: 42, f: 2.6, off: {}, ...eye }; this.S = {}; this.a = {}; this.p = {}; this.w = 1; this.on = false; this.far = 0; }
+  // (NOTES 558) an angle as it goes on from where it was: right behind him is behind his left shoulder and behind his right one as well, and his head was on the other side from one frame to the next each time you crossed it
+  turned(k, raw, most, dt) { const o = this[k] || (this[k] = { r: raw, y: clamp(raw, -most, most) }); let r = raw + 360 * Math.round((o.r - raw) / 360); if (Math.abs(r) > 235) r -= 360 * Math.sign(r); o.r = r; o.y += clamp(clamp(r, -most, most) - o.y, -460 * dt, 460 * dt); return o.y; }
   // after a jump from one place to another nothing swings
   still() { this.S = {}; }
   springs(C, dt, n = '') {
@@ -35,9 +37,9 @@ export class Alive {
       follow(this.a, a / D2R, dt, E.f, 0.72, 1); follow(this.p, Math.atan2(L.y - (F.y + (E.h + (A.cur && A.cur.rt ? A.cur.rt[2] || 0 : 0)) * s), Math.max(130, r - E.z * s)) / D2R, dt, E.f, 0.8, 1);
     }
     this.miss = undefined; if (this.w < 0.01 || !this.on) return; const a = this.a.y * D2R, p = this.p.y * D2R, cp = Math.cos(p), w = this.w * this.w * (3 - 2 * this.w), on = (e) => _q.multiply(_p.setFromEuler(_e.set(e[0] * D2R, e[1] * D2R, (e[2] || 0) * D2R, 'YXZ'))), dir = () => _d.set(Math.sin(a) * cp, Math.sin(p), Math.cos(a) * cp).applyQuaternion(_n.copy(_q).invert()); _q.identity(); for (const e of P) on(e);
-    if (neck) { const y = clamp(Math.atan2(dir().x, _d.z) / D2R, -130, 130), pp = clamp(-Math.asin(clamp(_d.y, -1, 1)) / D2R, -E.up, 74); for (const [c, k, q = 0] of neck) { c[1] = lerp(c[1], c[1] * 0.35 + y * k, w); c[0] += w * q * pp; on(c); } } dir();
+    if (neck) { const y = this.turned('nyw', Math.atan2(dir().x, _d.z) / D2R, 130, dt), pp = clamp(-Math.asin(clamp(_d.y, -1, 1)) / D2R, -E.up, 74); for (const [c, k, q = 0] of neck) { c[1] = lerp(c[1], c[1] * 0.35 + y * k, w); c[0] += w * q * pp; on(c); } } dir();
     // as he would have to turn it on his neck, and as far as that goes
-    const yw = clamp(Math.atan2(_d.x, _d.z) / D2R, -E.yaw, E.yaw), pt = clamp(-Math.asin(clamp(_d.y, -1, 1)) / D2R, -E.up, E.down);
+    const yw = this.turned('hyw', Math.atan2(_d.x, _d.z) / D2R, E.yaw, dt), pt = clamp(-Math.asin(clamp(_d.y, -1, 1)) / D2R, -E.up, E.down);
     hd[0] = lerp(hd[0], pt + hd[0] * 0.18, w * 0.85); hd[1] = lerp(hd[1], yw, w); if (hd.length > 2) hd[2] = lerp(hd[2], hd[2] * 0.5 - yw * 0.09, w);
     { const u = hd[0] * D2R, v = hd[1] * D2R; this.miss = Math.acos(clamp(_d.x * Math.sin(v) * Math.cos(u) - _d.y * Math.sin(u) + _d.z * Math.cos(v) * Math.cos(u), -1, 1)) / D2R; }   // what is left between where his face points and where you are, for the tests
   }

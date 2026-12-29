@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { loadRig, Rigged } from './rigged.js';
-import { frame, ik } from './limbs.js';
+import { frame, ik, pair } from './limbs.js';
 import { BONES, BIND, P } from './levi_rig.js';
 
 export const Z = 1.1, H0 = -P.FLOOR * Z, LONG = 4090 * Z, HEAD = 830 * Z;
@@ -102,7 +102,7 @@ export class Levi {
       if (tuck > 0.01) { const a = V3(D.e * (D.q === 'F' ? 330 : 270), -190, D.q === 'F' ? -520 : -470).applyMatrix4(B); p.lerp(a, tuck); n.lerp(_a.copy(sd).multiplyScalar(D.e), tuck).normalize(); d.lerp(_a.copy(fw).multiplyScalar(-1), tuck).normalize(); cu = lerp(cu, 0.25, tuck); }
       if (want) { p.lerp(want.p, want.k); if (want.n) n.lerp(want.n, want.k).normalize(); if (want.d) d.lerp(want.d, want.k).normalize(); cu = lerp(cu, want.cu ?? 0, want.k); sp = (want.sp ?? 0) * want.k; }
       d.addScaledVector(n, -d.dot(n)).normalize(); const an = _a.copy(p).addScaledVector(n, D.an * Z).clone(), pole = _b.copy(D.pole).transformDirection(B).clone(), [k, en, bn] = ik(h, an, D.L1 * Z, D.L2 * Z, pole); q.k.copy(k); q.an.copy(en); q.at = (q.at || V3()).copy(en).addScaledVector(n, -D.an * Z);
-      frame(M[D.b[0]], h, k, bn).scale(_s.set(Z, Z, Z)); frame(M[D.b[1]], k, en, bn).scale(_s.set(Z, Z, Z)); _x.crossVectors(d, n); M[D.b[2]].makeBasis(_x, d, n).scale(_s.set(Z, Z, Z)).setPosition(en);
+      pair(M[D.b[0]], M[D.b[1]], h, k, en, bn); M[D.b[0]].scale(_s.set(Z, Z, Z)); M[D.b[1]].scale(_s.set(Z, Z, Z)); _x.crossVectors(d, n); M[D.b[2]].makeBasis(_x, d, n).scale(_s.set(Z, Z, Z)).setPosition(en);
       D.fr.forEach(([b, r], j) => { M[b].copy(M[D.b[2]]).multiply(r).multiply(_m.makeRotationFromEuler(_e.set(-cu * (1 + 0.08 * j), 0, sp * (j - 1.5) * -D.e * 0.16, 'YXZ'))); });
     }
   }

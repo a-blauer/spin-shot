@@ -347,6 +347,7 @@ k0 = KEY; M.strand([tuple(k0 + V(-4 + 0.5 * math.cos(a), -9 + math.sin(a) * 9, m
 for i, (dz, L, cc) in enumerate(((-6, 20, IRON), (0, 24, BRASS), (6, 18, IRONL))): a = k0 + V(-5.5 - i * 1.2, -17, dz); d = unit(V(-0.08, -1, dz * 0.03)); M.strand([tuple(a + V(0, math.sin(g) * 3.6 - 3, math.cos(g) * 3.6)) for g in [j / 7 * TAU for j in range(7)]], (1.2, 1.2), 'keys', cc, sec=ngon(4, 45), n=7, close=True, up=lambda p, t: (1, 0, 0), mat=PLAIN, rigid=True, tag='keys', bev=0, lit=0.6); twig([a + d * 6, a + d * L], [1.4, 1.4], 'keys', cc, sec=ngon(6, 90), n=2, mat=PLAIN, ends=('open', 'round'), tag='keys', lit=0.6); [twig([a + d * y, a + d * y + V(0, 0, 5)], [(1.3, 1.5)] * 2, 'keys', cc, sec=ngon(4, 45), n=2, mat=PLAIN, ends=('open', 'cut'), endcol=cc, tag='keys', lit=0.6) for y in (L - 2, L - 6)]
 print(f'[{time.time() - T0:.1f}s] crowns, moss, lights')
 
+M.two = True   # (NOTES 558) drawn from both sides: the far half of a crown and the lining of his coat are seen from within
 d = M.finish(reach=56, tint=(0.70, 0.56, 0.47)); print(f'[{time.time() - T0:.0f}s] shaded, {d} hidden triangles left out'); M.report()
 here = os.path.dirname(os.path.abspath(__file__)); num = lambda v: [round(float(x), 3) for x in v]
 P_ = dict(HIP=HIP, BEL=BELP, CHE=CHE, NEK=NEK, SNO=SNO, JAW=JAWP, SH=SH, EL=EL, WR=WR, HP=HPJ, KN=KN, AN=AN, NC=NC, NZ=NZ, LMP=LMP, SPD=SPD, SCK=SCK, KEY=KEY); P_ = {k: num(v) for k, v in P_.items()}; P_['tail'] = [num(p) for p in TAILP]; P_['jaw0'] = JAW0; P_['nt'] = NT; 

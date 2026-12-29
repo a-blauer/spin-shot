@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { loadRig, Rigged } from './rigged.js';
-import { bend, frame, ik } from './limbs.js';
+import { bend, frame, ik, pair } from './limbs.js';
 import * as W from './props_wild.js';
 import { gnome } from './rules_ch1.js';
 import { animateCharacter } from './character.js';
@@ -94,8 +94,8 @@ export class OldOne {
   pose(P, dt) {
     const pel = this.pel; pel.position.copy(P.p); pel.quaternion.copy(P.q); pel.updateMatrixWorld(true); const T = this.tr; T.position.copy(V3(0, J.waist[1] - J.pel[1], 0).applyMatrix4(pel.matrixWorld)); T.quaternion.copy(P.q).multiply(P.tq); T.updateMatrixWorld(true);
     const inT = (v) => v.applyQuaternion(T.quaternion);
-    for (const A of this.arms) { const s = T.localToWorld(V3(A.e * J.sh[0], J.sh[1] - J.waist[1], J.sh[2])), H0 = this.hold[A.i], H = typeof H0 === 'function' ? H0() : H0, w = H || P.h[A.i], k = H && H.rate ? 1 - Math.exp(-H.rate * dt) : 1 - Math.exp(-(this.st === 'up' ? 7 : 26) * dt); if (!A.p) { A.p = w.p.clone(); A.d.copy(w.d); A.n.copy(w.n); } A.p.lerp(w.p, k); A.d.lerp(w.d, k).normalize(); A.n.lerp(w.n, k); if (A.n.lengthSq() < 0.01) A.n.copy(w.n); const [el, wr, n] = ik(s, A.p, A1, A2, inT(V3(A.e * 0.55, this.st === 'lie' ? -0.1 : 0.3, -0.75))); frame(A.up, s, el, n); frame(A.lo, el, wr, n); frame(A.hand, wr, wr.clone().addScaledVector(A.d, 400), A.n); A.w = wr; }
-    this.legs.forEach((Q, i) => { const hp = V3(Q.e * J.hp[0], 0, 0).applyMatrix4(pel.matrixWorld), f = P.f[i], fw = V3(Q.e * 0.2, 0.12, 1).applyQuaternion(this.st === 'up' ? eu(0, this.feet[i].a, 0) : P.q).add(V3(0, this.st === 'up' ? 0 : this.st === 'lie' ? 0.15 : 0.6, 0)), [kn, an, n] = ik(hp, f.p, L1, L2, fw); frame(Q.th, hp, kn, n); frame(Q.sh, kn, an, n); Q.ft.makeRotationFromQuaternion(f.q).setPosition(an); Q.an = an; Q.kn = kn; });
+    for (const A of this.arms) { const s = T.localToWorld(V3(A.e * J.sh[0], J.sh[1] - J.waist[1], J.sh[2])), H0 = this.hold[A.i], H = typeof H0 === 'function' ? H0() : H0, w = H || P.h[A.i], k = H && H.rate ? 1 - Math.exp(-H.rate * dt) : 1 - Math.exp(-(this.st === 'up' ? 7 : 26) * dt); if (!A.p) { A.p = w.p.clone(); A.d.copy(w.d); A.n.copy(w.n); } A.p.lerp(w.p, k); A.d.lerp(w.d, k).normalize(); A.n.lerp(w.n, k); if (A.n.lengthSq() < 0.01) A.n.copy(w.n); const [el, wr, n] = ik(s, A.p, A1, A2, inT(V3(A.e * 0.55, this.st === 'lie' ? -0.1 : 0.3, -0.75))); pair(A.up, A.lo, s, el, wr, n); frame(A.hand, wr, wr.clone().addScaledVector(A.d, 400), A.n); A.w = wr; }
+    this.legs.forEach((Q, i) => { const hp = V3(Q.e * J.hp[0], 0, 0).applyMatrix4(pel.matrixWorld), f = P.f[i], fw = V3(Q.e * 0.2, 0.12, 1).applyQuaternion(this.st === 'up' ? eu(0, this.feet[i].a, 0) : P.q).add(V3(0, this.st === 'up' ? 0 : this.st === 'lie' ? 0.15 : 0.6, 0)), [kn, an, n] = ik(hp, f.p, L1, L2, fw); pair(Q.th, Q.sh, hp, kn, an, n); Q.ft.makeRotationFromQuaternion(f.q).setPosition(an); Q.an = an; Q.kn = kn; });
     if (this.rig) this.rig.pose([pel.matrixWorld, T.matrixWorld, ...this.arms.flatMap((A) => [A.up, A.lo, A.hand]), ...this.legs.flatMap((Q) => [Q.th, Q.sh, Q.ft])]); this.face(dt);
   }
   face(dt) {

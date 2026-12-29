@@ -19,7 +19,7 @@ import { frandRange } from './data.js';
 import { toonMaterial } from './render.js';
 import { PRIM, shapeId } from './world.js';
 import { addBlight, madeHere } from './blight.js';
-import { frame, ik } from './limbs.js';
+import { frame, ik, Sure, pair } from './limbs.js';
 import { V3, clamp, lerp, flat, ground, facing, near, blow, nextGid, AMBER, fresh } from './bosskit.js';
 import { Alive } from './alive.js';
 import * as P2 from './props_lamp.js';
@@ -80,7 +80,9 @@ export class Lamplighter {
     return S;
   }
   sample(c) { const K = A[this.n]; if (!K) return this.base(c); const at = (k) => k[1][c] || this.base(c), t = this.t; let i = 0; while (i < K.length - 1 && K[i + 1][0] <= t) i++; const p = K[i], q = K[i + 1]; if (!q) return at(p).slice(); const u = EASE[q[2] || 's'](clamp((t - p[0]) / Math.max(0.001, q[0] - p[0]), 0, 1)), a = at(p), b = at(q); return a.map((v, j) => v + (b[j] - v) * u); }
+  sure(k, v, w) { const K = this.K || (this.K = {}); return K[k] || (K[k] = new Sure(v, w)); }
   tick(dt) {
+    this.dts = dt;   // (NOTES 558) for the limbs: limbs.js Sure
     const B = this.B, f0 = B.feet; if (f0) { let ds = 0; if (this.fx0 !== undefined) { const y = B.yaw3 || 0; ds = (f0.x - this.fx0) * Math.sin(y) + (f0.z - this.fz0) * Math.cos(y); if (Math.abs(ds) > 220) ds = 0; } this.fx0 = f0.x; this.fz0 = f0.z; this.sp += (ds / Math.max(dt, 1e-3) - this.sp) * Math.min(1, dt * 7); this.st = clamp(Math.abs(this.sp) / 360, 0, 1.15); if (this.st < 0.04) this.st = 0; const a = this.gk; this.gk += ds / (B.baseScale || 3) / (2 * this.half()) * DUTY; if (this.st > 0.12 && !this.n) { if (Math.floor(this.gk) !== Math.floor(a)) this.fell = 1; else if (Math.floor(this.gk + 0.5) !== Math.floor(a + 0.5)) this.fell = -1; } }
     this.mix = Math.min(1, this.mix + dt / 0.16); const k = EASE.s(this.mix), C = this.cur; for (const c of CH) { const s = this.sample(c); if (this.from && k < 1) for (let j = 0; j < s.length; j++) s[j] = lerp(this.from[c][j], s[j], k); C[c] = s; }
     { const L = this.alive; L.springs(C, dt, this.n); L.look(this, dt, [[C.pv[3], C.pv[4], C.pv[5]], C.ch], C.nk); if (L.on && L.w > 0.01) C.ln[1] = lerp(C.ln[1], clamp(L.a.y, -120, 120) - 0.8 * (C.pv[4] + C.ch[1] + C.nk[1]), L.w); }
@@ -100,8 +102,8 @@ export class Lamplighter {
     const sh = (e) => V3(e * DM.sh[0], DM.sh[2], 0).applyMatrix4(m[1]), stow = clamp(L[0] * 1.4, 0, 1), hr = V3(...C.hr), po = turn(M4(), C.po[0], C.po[1], 0).multiply(turn(_m, 0, 0, C.po[2])).setPosition(hr).multiply(tr(0, -C.pg[0], 0));
     if (stow > 0) { const onb = M4().copy(m[1]).multiply(tr(6, 20, -30)).multiply(turn(_m, 0, 0, -28)); this.mixM(m[16], po, onb, EASE.s(stow)); } else m[16].copy(po);
     const hands = [hr.clone(), V3(...C.hl)]; if (C.tw[0] > 0 && stow < 0.5) hands[1].lerp(V3(0, C.pg[0] - 58, 0).applyMatrix4(m[16]), C.tw[0]); if (L[0] > 0.4) for (const [i, e] of [[0, 1], [1, -1]]) hands[i].lerp(V3(e * 21, L[2] < 100 ? -96 : 0, 0).applyMatrix4(m[18]), clamp((L[0] - 0.4) / 0.5, 0, 1));
-    for (const [i, e] of [[0, 1], [1, -1]]) { const s = sh(e), [k, t, n] = ik(s, hands[i], DM.up, DM.fore, V3(e * 0.9, -0.5, -0.55)), o = 4 + i * 3; frame(m[o], s, k, n); frame(m[o + 1], k, t, n); const grip = L[0] > 0.5 ? X1.setFromMatrixColumn(m[18], 1) : i && C.tw[0] < 0.5 ? null : X1.setFromMatrixColumn(m[16], 1); Z1.copy(t).sub(k).normalize(); if (grip) { X1.normalize(); Z1.addScaledVector(X1, -Z1.dot(X1)).normalize(); Y1.crossVectors(Z1, X1); m[o + 2].makeBasis(X1, Y1, Z1).setPosition(t); } else { Y1.set(0, 1, 0.1).addScaledVector(Z1, -Z1.y).normalize(); X1.crossVectors(Y1, Z1).normalize(); Y1.crossVectors(Z1, X1); m[o + 2].makeBasis(X1, Y1, Z1).setPosition(t); } }
-    for (const [i, e] of [[0, 1], [1, -1]]) { const f = C[i ? 'fl' : 'fr'], h = V3(e * 19, -4, 0).applyMatrix4(m[0]), [k, t, n] = ik(h, V3(f[0], f[1], f[2]), DM.thigh, DM.shin, V3(e * 0.22, 0.1, 1)), o = 10 + i * 3; frame(m[o], h, k, n); frame(m[o + 1], k, t, n); turn(m[o + 2], f[3], f[4], 0).setPosition(t); }
+    for (const [i, e] of [[0, 1], [1, -1]]) { const s = sh(e), [k, t, n] = ik(s, hands[i], DM.up, DM.fore, V3(e * 0.9, -0.5, -0.55), this.sure('a' + i), m[1], this.dts), o = 4 + i * 3; pair(m[o], m[o + 1], s, k, t, n); const grip = L[0] > 0.5 ? X1.setFromMatrixColumn(m[18], 1) : i && C.tw[0] < 0.5 ? null : X1.setFromMatrixColumn(m[16], 1); Z1.copy(t).sub(k).normalize(); if (grip) { X1.normalize(); Z1.addScaledVector(X1, -Z1.dot(X1)).normalize(); Y1.crossVectors(Z1, X1); m[o + 2].makeBasis(X1, Y1, Z1).setPosition(t); } else { Y1.set(0, 1, 0.1).addScaledVector(Z1, -Z1.y).normalize(); X1.crossVectors(Y1, Z1).normalize(); Y1.crossVectors(Z1, X1); m[o + 2].makeBasis(X1, Y1, Z1).setPosition(t); } }
+    for (const [i, e] of [[0, 1], [1, -1]]) { const f = C[i ? 'fl' : 'fr'], h = V3(e * 19, -4, 0).applyMatrix4(m[0]), [k, t, n] = ik(h, V3(f[0], f[1], f[2]), DM.thigh, DM.shin, V3(e * 0.22, 0.1, 1)), o = 10 + i * 3; pair(m[o], m[o + 1], h, k, t, n); turn(m[o + 2], f[3], f[4], 0).setPosition(t); }
     // the snuffer hangs from the head of the pole, mouth down
     { const H = V3(P2.SNUFF[0], P2.SNUFF[2], P2.SNUFF[1]).applyMatrix4(m[16]), S = this.sw; m[17].makeRotationX(-S.z * 0.5 + 0.04 * wind).multiply(_m.makeRotationZ(S.x * 0.5)).setPosition(H); }
     for (const [i, e] of [[0, 1], [1, -1]]) m[19 + i].copy(m[0]).multiply(tr(e * 14, DM.belt + 4, -17)).multiply(turn(_m, -b[3] * 0.8 - 6 - 20 * st + wind * (0.6 + 0.3 * e), 0, e * (4 + wind * 0.5))); m[21].copy(m[1]).multiply(tr(-16, DM.neck[2] + 4, 12)).multiply(turn(_m, -C.ch[0] * 0.9 - 14 * st + wind * 2, 0, 6 + wind * 1.4));
