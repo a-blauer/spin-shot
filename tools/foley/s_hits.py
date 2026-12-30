@@ -1,0 +1,25 @@
+"""What shots, blades and fists do to things. The Blight is fungus: spongy caps, stringy stalks, spore dust. It thocks, snaps and puffs."""
+from kit import *
+def cap(f=230, ms=2.4, wet=0.0, fib=0.4, dust=0.25, hard=1.0):
+    return lay((nrm(hit(lump(f, 'cap', 16, 1.3, 0.35), ms / hard, None, 0.5, 0.12)), 0, 1), (nrm(hit(lump(f * 3.6, 'stalk', 12, 0.7), 0.35, None, 0.6, 0.2)), 0, 0.42 * hard), (nrm(tear(0.055, 900, size=1.1, press=[1, .5, .1])), 0.001, fib), (puff(0.13, 0.7, 0, 0.002), 0.004, dust), *([(nrm(bubbles(0.07, 420, (3, 9), 120, 0.05, 0.22)), 0.003, wet)] if wet else []))
+S('S_HitFlesh', 6, lambda i: cap(u(200, 290), u(1.8, 2.8), 0.12, u(.3, .5)), air=0.66, dense=0.4)
+S('S_HitFlesh2', 4, lambda i: lay((cap(u(120, 160), 3.6, 0.3, 0.5, 0.3, 1.1), 0, 1), (snap(lump(u(420, 560), 'stalk', 14), 7, 0.012, 0.3, 'fibre', 0.03), 0.0, 0.5), (nrm(strew('blob', 0.12, 60, 20, 0.8)), 0.03, 0.22)), air=0.62, dense=0.5)
+def wall(i): f = u(620, 1250); return lay((nrm(hit(lump(f, 'stone', 26, 0.7, 0.35), 0.14, None, 0.7, 0.35)), 0, 1), (nrm(strew('grit', 0.10, 3200, 200, 1.0, 0.03)), 0.002, 0.34), (nrm(strew('pebble', 0.22, 70, 14, 0.7, 0.1)), 0.03, 0.22), (thud(u(170, 220), 'cork', 3, 12), 0, 0.45))
+S('S_HitWall', 6, wall, air=0.88, dense=0.4)
+def whirr(i):
+    d = 0.42; r = env([(0, u(150, 190)), (d, u(74, 96))], d, True); t = np.cumsum(r) / SR; w = (0.5 + 0.5 * np.sin(2 * np.pi * t)) ** 2.2; s = swish(d, env([(0, 150), (0.1, 120), (d, 70)], d), 0.010, (0.7, 1), 6, 2.0, 0.15, 0.5) * w * np.exp(-t_(d) / 0.13)
+    return lay((wall(i), 0, 0.75), (nrm(s), 0.006, 0.9), (nrm(hit(bar(u(1700, 2300), 'lead', 0.3, k=1.2), 0.08)), 0.0, 0.2))
+S('S_Ricochet', 4, whirr, air=0.85)
+S('S_HitMarker', 5, lambda i: lay((nrm(hit(join(cup(u(1500, 1720), 'shell', 0.55, 5, 0.02), tube(u(880, 960), 5, 3, True, 0.5)), 0.13, None, 0.2, 0.15)), 0, 1), (nrm(hit(lump(u(2900, 3300), 'shell', 6, 0.3), 0.05)), 0, 0.25)), air=0.9, dense=0.5, r=0.006)
+S('S_Headshot', 4, lambda i: lay((cork(u(500, 580)), 0, 0.9), (snap(join(lump(u(1250, 1500), 'shell', 16, 0.9), lump(520, 'shell', 6, 0.6)), 5, 0.006, 0.10, 'nut', 0.02, 0.8), 0.0, 1.0), (cap(u(250, 300), 2, 0.2, 0.3, 0.3), 0.006, 0.55)), air=0.8, dense=0.5)
+S('S_Crit', 4, lambda i: lay((nrm(hit(join(cup(u(1640, 1800), 'tin', 0.9, 7, 0.012), gain(cup(u(700, 760), 'tin', 0.4, 3), 0.4)), 0.09, None, 0.2, 0.12)), 0, 0.9), (nrm(hit(lump(u(560, 640), 'oak', 14, 0.6), 0.35, None, 0.3)), 0, 0.6), (nrm(hit(cup(u(1640, 1800) * 1.02, 'tin', 0.5, 6), 0.08)), 0.021, 0.35)), air=0.85, dense=0.4)
+S('S_Kill', 5, lambda i: lay((snap(lump(u(380, 480), 'stalk', 18, 1.2), 9, 0.016, 0.35, 'fibre', 0.03, 1.1), 0, 1), (thud(u(92, 112), 'cap', 8, 14), 0.02, 0.95), (puff(0.22, 1.0, 0, 0.003), 0.022, 0.6), (nrm(hit(tube(u(290, 340), 4, 4, True), 0.7)), 0.016, 0.4)), air=0.55, dense=0.5)
+def gore(k=1.0): return lay((slime(0.34, 1.2 * k), 0, 0.9), (snap(lump(u(300, 380) / k, 'stalk', 18), 12, 0.02, 0.5, 'fibre', 0.05, 1.3), 0, 0.7), (nrm(strew('blob', 0.42, 60, 12, 1.0 * k, 0.2)), 0.05, 0.6), (thud(u(84, 104) / k, 'flesh', 7, 14), 0.018, 0.9), (puff(0.3, 1.3 * k), 0.02, 0.5))
+S('S_Gib', 5, lambda i: gore(), air=0.6, dense=0.6)
+S('S_Splat', 5, lambda i: lay((nrm(hit(lump(u(190, 260), 'flesh', 16, 1.4, 0.35), 1.6, None, 0.7, 0.2)), 0, 1), (slime(0.2, 0.8, 1.2), 0.002, 0.7), (nrm(strew('blob', 0.2, 60, 15, 0.7)), 0.04, 0.35)), air=0.75, dense=0.4)
+def cutting(i): return lay((rub(arc(0.07, 230, 0.4), np.hanning(n_(0.07)), lump(1500, 'stalk', 14), 0.7, None, 8000), 0, 0.55), (nrm(tear(0.075, 2300, size=0.8, press=[.4, 1, .3])), 0.004, 0.7), (cap(u(240, 320), 2, 0.3, 0.2, 0.15), 0.016, 0.7), (nrm(hit(bar(u(2300, 3000), 'steel', 0.12, k=0.12, n=6), 0.05)), 0.0, 0.12))
+S('S_Blade', 4, cutting, air=0.8, dense=0.3)
+S('S_Blunt', 5, lambda i: lay((nrm(hit(lump(u(120, 150), 'cap', 16, 1.2, 0.35), 3.2, None, 0.5, 0.1)), 0, 1), (nrm(hit(bar(u(330, 400), 'oak', u(.1, .3), k=0.5), 0.6, None, 0.4)), 0, 0.55), (snap(lump(u(500, 640), 'stalk', 12), 5, 0.004, 0.3, 'fibre', 0.02), 0.0, 0.35)), air=0.6, dense=0.5)
+S('S_Swing', 4, lambda i: lay((swish(0.24, arc(0.24, u(36, 42), 0.5), 0.017, (0.35, 1), 9, 2.4), 0, 1), (cloth(0.18, 90), 0.01, 0.14)), air=0.8)
+S('S_SwingBig', 4, lambda i: lay((swish(0.38, arc(0.38, u(30, 34), 0.52), 0.045, (0.3, 1), 10, 2.2), 0, 1), (swish(0.36, arc(0.36, 36, 0.52), 0.016, (0.4, 1), 7, 2.4), 0, 0.3), (cloth(0.3, 100), 0.02, 0.18), (creak(soft([(0, 40), (0.2, 90)], 0.2), lump(520, 'leather', 12), jit=0.3), 0.03, 0.05)), air=0.6)
+S('S_Spit', 4, lambda i: lay((nrm(tear(0.10, 700, size=1.4, press=[.2, .6, 1, .4], kind='blob')), 0, 0.5), (cork(u(260, 320)), 0.085, 0.8), (slime(0.2, 0.8, 1.0), 0.088, 0.7), (swish(0.2, arc(0.2, 30, 0.2), 0.03), 0.09, 0.3)), air=0.7, dense=0.3)

@@ -5136,3 +5136,29 @@ A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance
 - **Numbers.** Bot 4:35 and 4:52 (health 4.2, was 5.1; the old one 6:12 with the same bot), hurt 33 to 148 a minute. Somebody who keeps moving and gets out of a mark after 0.38 s: 3 to 5 hits a minute at first, 3 to 8, 3 to 6.
   The fight costs 0.72 ms a step (0.61 before). `late.py` 0. Two and three players: same moves, acts, bell, end; at most 122 apart.
 - Not checked: how it feels, and the sounds by ear.
+
+## 573. The sounds made anew (user, 2026-12-29 18:21)
+"we have a lot of sound effects that are stereotypical "claude" sound effects … we need to remake any sounds from scratch so theyre unqiue to our game"
+- What was wrong: the old kit (`tools/sfx`) put everything together out of the same few parts: a sine that drops (thud, boom), a burst of filtered noise (click, whoosh), an FM bell, a plucked string going up A minor (level up, upgrade, win),
+  a saw through four formants (every voice). Shots were library recordings, all from the same range, with the same echo after 0.13 s, and an oscillator thump under each made by the browser.
+- **`tools/foley`** is a new kit. Nothing sweeps, nothing is a tone generator. A sound is a contact between things, and what a thing sounds like follows from what it is (`kit.py`):
+  - bodies by their modes (bar, tine held at one end, board, disc, cup, skin, lump, tube) and stuff they are made of (`MAT`: how much a mode loses a turn, how much whatever its pitch, more for the high ones); `hit` presses two things
+    together for so many ms (soft and heavy long, small and hard short); things bounce and rattle (`bounces`, `rattle`).
+  - `rub`: a tip read over a rough line of heights at the speed it moves; `creak`: holds and lets go; `snap`, `tear`, `strew`: crowds of small contacts, few big, many small.
+  - air: `swish` (each bit of a stick sings at the speed it goes by its thickness), `blow` (breath through hollows), `puff` (spores), `powder` (a hard front, then a crowd of small blasts, each a jump of pressure and a sag) and `boom` (the air
+    in front of it, heavily damped).
+  - water: `bubbles` by their size, `splash`, `slime`. Waves in pipes and strings: `reed`, `horn`, `bottle`, `gut`, `wheel` (hurdy-gurdy), `twang` (jaw harp). `throat`: a tube of flesh with a tongue in it, folds that miss a beat.
+  - `place`: the walls of a room, one after the other. The gnomes' own five notes (`JI`: 1, 8/7, 4/3, 3/2, 7/4; root 139 Hz): neither major nor minor, no runs up the scale.
+  - Takes are the same thing done again (another place on the board, another force), not the same file at another speed.
+- **Guns** (`s_guns.py`): 38, three to five takes each: charge, barrel hollows, chest, then lock, spring, stock, brass. Measured against the recordings (how long it stays loud, how much is bass, how peaky: `feat.py`). The Will-o'-Wisp is
+  breath over a bottle, the Tesla Coil a jar letting go forty times, the Boomerangs a slat turning, the crossbow a gut string and a board. Legendary guns play their gun's own shot (they fell back to a stand-in before).
+- **The rest of the first part**: steps, jumps, hands on a gun (`s_body`), hits: the Blight is fungus, it thocks, snaps and puffs; a hit is a tap on a nutshell, a headshot a cork and a cracked nut, a crit a spoon on a tin cup (`s_hits`);
+  menus and prizes: box lids, latches, coins, thumb piano, spoons, frame drum, jaw harp, hurdy-gurdy (`s_ui`); voices (`s_beasts`); blasts, sparks, fire, frost, tricks (`s_magic`).
+- **`spaces.js`**: the echo is that of the place now (15 kinds: open, forest, marsh, street, court, hall, cistern, cave, crypt …); it was one hall for the whole game. `descent.where()`.
+- `gunsound.js` only plays files; team mates' shots come from where they stand. A kill's sound does not climb with the streak any more.
+- All single files are in three packs now (`pk_core`, `pk_guns`, `pk_ui`; `foley/pack.py`): 176 files fewer in public/audio and on the artifact. Packs are looked at anew each time (`cache: 'no-cache'`), since the places of the sounds in
+  them come with the code.
+- Levels: each plays as loud as the one it replaces (`levels.json`; loudest 100 ms, K-weighted). `listen.py` writes down what the bot's game plays, `mix.py` mixes it with the old and the new set: level 6, 30 s: -18.2 and -18.9 dB, the same
+  things on top. `atest.py`: every sound decodes, every gun fires, every place's echo in under 25 ms.
+- Not checked: how any of it sounds. That is for the user's ears.
+- To do: the thirteen level packs, the beds (S_Amb…), the score (audio.js `score`).

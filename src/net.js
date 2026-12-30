@@ -303,7 +303,7 @@ export const Net = {
     } else if (mode === 'Flame') {
       for (let k = 0; k < 4; k++) { const at = muzzle.clone().addScaledVector(aim, 60 + k * 30); g.fx.add({ pos: at, vel: aim.clone().multiplyScalar(1100 + Math.random() * 300).add(new THREE.Vector3((Math.random() - 0.5) * 160, (Math.random() - 0.5) * 160, (Math.random() - 0.5) * 160)), drag: 1.6, gravity: -90, life: 0.5, size0: 26, size1: 150, rot: Math.random() * 360, rotVel: 120, c0: [1, 0.85, 0.4, 1], c1: [1, 0.3, 0.05, 1], fadeOut: 0.5, tex: 'FX_Flame', glow: 0.9 }); }
     }
-    if (W) gunSound(g.audio, W.name, Math.max(0.08, 0.6 / (1 + d / 900)), mode === 'Flame' || mode === 'Beam');
+    if (W) gunSound(g.audio, W.name, 0.7, mode === 'Flame' || mode === 'Beam', muzzle);
   },
   // the host dropped: hold the line and keep trying the same lobby for a while before carrying on alone
   rejoinTick() {

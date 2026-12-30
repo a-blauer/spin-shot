@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { Radio } from './radio.js';
 import { TRIM, VAR, LOOPS } from './audio_trim.js';
 import PACKS from './audio_packs.json';
+import { spaceOf, PLACE } from './spaces.js';
 export const voiceOf = (E) => (E && E.boss && { GraftStag: 'S_StagRoar', Lamplighter: 'S_LampRoar', Gaffer: 'S_GafferRoar', Mouldwarp: 'S_MoleRoar', Gilded: 'S_GiltRoar', Rootworm: 'S_WormRoar' }[E.boss.art]) || 'S_BossRoar';   // (NOTES 459) a boss with a voice of its own
 
 // ---- The mix ---------------------------------------------------------------------------------------------------
-// Every sound is synthesised by tools/sfx (no samples) and mastered there. A file's peak says nothing about how loud it
-// sounds, so each has a trim (audio_trim.js, generated) that puts its loudest 100 ms where its job needs it: the
+// Every sound is made in tools/foley (NOTES 573): things knocked, rubbed, blown and broken, worked out from what they are, no samples and no tone
+// generators. A file's peak says nothing about how loud it sounds, so each has a trim (audio_trim.js, generated) that puts its loudest 100 ms where its job needs it: the
 // player's gun and explosions on top, hit feedback and the player's own pain just under, creature voices and rewards
 // behind that, foley and interface lowest.
 // Dry bus: interface, rewards and hit confirmation. No room reverb, and never muffled when you are hurt.
@@ -73,20 +74,6 @@ export class Audio {
       }
     }, 60);
   }
-  // Body for a gunshot, layered under the sample: a pitched-down thump and a filtered noise crack sized by `weight` (0..1).
-  gunPunch(weight) {
-    const ctx = this.ctx; if (!ctx || ctx.state !== 'running') return;
-    const t = ctx.currentTime, w = Math.max(0, Math.min(1, weight));
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(190 - w * 60, t); o.frequency.exponentialRampToValueAtTime(58, t + 0.09 + w * 0.12);
-    g.gain.setValueAtTime(0.2 + w * 0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12 + w * 0.2);
-    o.connect(g); g.connect(this.gunBus); o.start(t); o.stop(t + 0.4);
-    if (!this._nz) { this._nz = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate); const d = this._nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    const s = ctx.createBufferSource(), ng = ctx.createGain(), bp = ctx.createBiquadFilter();
-    s.buffer = this._nz; bp.type = 'bandpass'; bp.frequency.value = 2600 - w * 1400; bp.Q.value = 0.7;
-    ng.gain.setValueAtTime(0.12 + w * 0.2, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.05 + w * 0.1);
-    s.connect(bp); bp.connect(ng); ng.connect(this.gunBus); s.start(t); s.stop(t + 0.3);
-  }
   // Three levels the player sets. Master is the output trim (0.8 is the level the mix was balanced at); sound effects
   // is everything that is not music: the world, the guns, their reverb and the interface.
   setMasterVol(v) { this.masterVol = v; if (this._out) this._out.gain.value = 0.95 * v / 0.8; }
@@ -101,18 +88,6 @@ export class Audio {
   setMuffle(k) {
     k = Math.max(0, Math.min(1, k)); if (!this.muffle || Math.abs(k - this.muffleK) < 0.04) return;
     this.muffleK = k; this.muffle.frequency.setTargetAtTime(k <= 0 ? 20000 : 16000 * Math.pow(0.075, k), this.ctx.currentTime, 0.2);
-  }
-  // The weight under a gunshot: the recordings have almost nothing below 250 Hz, so the chest thump is built here. A sine
-  // dropping through 190-60 Hz, with a quieter octave above it so the punch still reads on speakers with no bass.
-  gunBody(weight, vol = 1) {
-    const ctx = this.ctx; if (!ctx || ctx.state !== 'running' || weight <= 0) return;
-    const t = ctx.currentTime, w = Math.min(1, weight), f0 = 190 - 60 * w, f1 = 68 - 14 * w, dur = 0.09 + 0.16 * w, g0 = (0.2 + 0.3 * w) * vol;
-    for (const [mul, gain, type] of [[1, g0, 'sine'], [2, g0 * 0.3, 'triangle']]) {
-      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type;
-      o.frequency.setValueAtTime(f0 * mul, t); o.frequency.exponentialRampToValueAtTime(f1 * mul, t + 0.05 + 0.06 * w);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.003); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(g); g.connect(this.gunBus); o.start(t); o.stop(t + dur + 0.05);
-    }
   }
   unlock() {
     if (!this.ctx) {
@@ -149,11 +124,9 @@ export class Audio {
       // Music: its own level, ducked under gunfire and explosions.
       this.musicBus = ctx.createGain(); this.musicBus.gain.value = 1; this.musicBus.connect(this.muffle);
       // Room reverb, fed only by the world and the gun, and only their mids: reverb on bass is mud, on highs is hiss.
-      const len = Math.floor(ctx.sampleRate * 0.9), ir = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
-      const verb = ctx.createConvolver(); verb.buffer = ir;
+      const verb = ctx.createConvolver(); this.verb = verb; verb.normalize = false; this.spaces = new Map(); this.space(this.where || 'open');
       const vIn = hp(320), vLP = ctx.createBiquadFilter(); vLP.type = 'lowpass'; vLP.frequency.value = 5200;
-      const wet = ctx.createGain(); wet.gain.value = 0.5;
+      const wet = ctx.createGain(); wet.gain.value = 1;
       const sW = ctx.createGain(); sW.gain.value = 0.3; const sG = ctx.createGain(); sG.gain.value = 0.2;
       this.master.connect(sW); sW.connect(vIn); this.gunBus.connect(sG); sG.connect(vIn);
       vIn.connect(vLP); vLP.connect(verb); verb.connect(wet); wet.connect(this.sfxBus);
@@ -169,7 +142,7 @@ export class Audio {
     return p;
   }
   // (NOTES 483) sounds of one part of the game lie one after the other in one file (tools/sfx/pack.py)
-  pack(i) { const P = this.packs || (this.packs = []); return P[i] || (P[i] = fetch(this.base + PACKS.files[i] + '.mp3').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).catch((e) => { P[i] = null; throw e; })); }
+  pack(i) { const P = this.packs || (this.packs = []); return P[i] || (P[i] = fetch(this.base + PACKS.files[i] + '.mp3', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).catch((e) => { P[i] = null; throw e; })); }
   preload(names) { if (this.ctx) for (const n of names) for (let k = 0; k < (VAR[n] || 1); k++) this.load(k ? n + '_' + k : n); }
   take(name) { const n = VAR[name]; if (!n) return name; let k = Math.floor(Math.random() * n); if (k === this.lastTake.get(name)) k = (k + 1) % n; this.lastTake.set(name, k); return k ? name + '_' + k : name; }
   setListener(pos, fwd, up) {
@@ -214,23 +187,23 @@ export class Audio {
       const bus = DRY.has(name) ? this.uiBus : this.master;
       if (DUCK[name] && (!pos || pos.distanceTo(this.listener.pos) < 2500)) this.duck(DUCK[name], 0.25);
       if (pos) {
-        const p = this.ctx.createPanner();
-        p.panningModel = 'equalpower';
-        p.distanceModel = 'inverse';
-        p.refDistance = 350;
-        p.maxDistance = 6000;
-        p.rolloffFactor = 1.2;
-        if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } else p.setPosition(pos.x, pos.y, pos.z);
-        // air between you and it takes the top off: full range up close, about 2.5 kHz at 50 metres
-        const d = pos.distanceTo(this.listener.pos);
-        if (d > 900) { const air = this.ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = Math.max(2500, 16000 * Math.pow(0.5, (d - 900) / 1500)); g.connect(air); air.connect(p); } else g.connect(p);
-        p.connect(bus);
+        this.place(g, pos).connect(bus);
       } else g.connect(bus);
       src.start();
     };
     const b = this.buffers.get(file);
     if (b) go(b); else this.load(file).then(go);
   }
+  // from a gain to where it is in the world: how far, which side, and the air between that takes the top off
+  place(g, pos) {
+    const p = this.ctx.createPanner(), d = pos.distanceTo(this.listener.pos);
+    p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = 350; p.maxDistance = 6000; p.rolloffFactor = 1.2;
+    if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } else p.setPosition(pos.x, pos.y, pos.z);
+    if (d > 900) { const air = this.ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = Math.max(2500, 16000 * Math.pow(0.5, (d - 900) / 1500)); g.connect(air); air.connect(p); } else g.connect(p);   // full range up close, about 2.5 kHz at 50 metres
+    return p;
+  }
+  // (NOTES 573) what the world gives back: hills, a wood, a hall, a cave (spaces.js). The guns and the creatures sound of the place you are in
+  space(kind) { this.where = kind; if (!this.ctx || !this.verb || this.verbOf === kind) return; this.verbOf = kind; let b = this.spaces.get(kind); if (!b) this.spaces.set(kind, b = spaceOf(this.ctx, kind)); this.verb.buffer = b; }
   loop(name, vol) {
     if (!this.ctx) return; if (this.hush) vol = 0;
     let L = this.loops.get(name);
@@ -251,5 +224,5 @@ export class Audio {
     L.gain.gain.setTargetAtTime(vol * (TRIM[name] || 1), this.ctx.currentTime, 0.8);
   }
   // one bed of room tone at a time: the named one comes up, the others go down
-  ambience(name, vol) { for (const n of Object.keys(LOOPS)) if (n !== 'S_AmbCasino') this.loop(n, n === name ? vol : 0); }
+  ambience(name, vol, where) { this.space(PLACE[where] || 'open'); for (const n of Object.keys(LOOPS)) if (n !== 'S_AmbCasino') this.loop(n, n === name ? vol : 0); }
 }
