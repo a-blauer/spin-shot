@@ -39,6 +39,7 @@ import { buildCistern, cisternAir } from './ch4_cistern.js';
 import { buildHeart, heartAir } from './ch5_heart.js';
 import { buildRed, redAir } from './ch6_red.js';
 import { buildFling, flingAir } from './ch6_fling.js';
+import { buildBowl, bowlAir } from './ch6_bowl.js';
 
 const APART = 2800;   // (NOTES 462) how much room is kept between one destination and the next
 const C = (h) => new THREE.Color(h);
@@ -122,6 +123,9 @@ export const DEST_DEFS = [
   // (NOTES 577) Their town, on three hills, at dusk (rules_fling.js); its chief on his wolf (boss_skarn.js). pw: its power, if not the next one
   { key: 'fling', horde: 0.86, pw: 23, region: 5, name: 'Flingtown', hx: 5200, hy: 11700, H: 4200, flip: 1, bed: 'S_AmbWind', build: buildFling, ambient: flingAir, boss: 'Skarn and Grimtooth', cast: { s: ['Nipper', 'Nipper', 'Slinger', 'Slicer'], m: ['Basher', 'Basher', 'Slicer', 'Doorman'], h: ['Lump'], f: ['Flapper'], gold: ['Swiper'], hv: 0.08, cap: { Lump: 6, Slinger: 14, Doorman: 9, Flapper: 7, Slicer: 22 } }, folk: ['gob1', 'gob2', 'gobwolf'],
     air: { own: true, dusk: 0.85, creep: 0, sky: 0x47427c, fog: 0xd08a70, fogStart: 4600, fogDensity: 0.000036, fogMax: 0.72, sun: [-0.78, 0.30, 0.30], lit: [1.24, 0.86, 0.66, 1.02], shadow: [0.44, 0.37, 0.62, 0.86], sprite: [1.02, 0.90, 0.88], shade: [0.26, 0.18, 0.38, 0.32, 1.2] } },
+  // (NOTES 578) The goblins' fighting pit at night, with a crowd (stands.js) and a troll (tiny_ai.js) in it (rules_bowl.js)
+  { key: 'bowl', horde: 0.92, pw: 25, region: 5, name: 'The Bowl', hx: 5200, hy: 9200, H: 4200, flip: 1, bed: 'S_AmbBowl', build: buildBowl, ambient: bowlAir, cast: { s: ['Nipper', 'Nipper', 'Slinger', 'Boomer'], m: ['Basher', 'Basher', 'Slicer', 'TallFella', 'Drummer'], h: ['Lump'], f: ['Flapper'], gold: ['Swiper'], hv: 0.07, cap: { Lump: 5, Slinger: 13, Drummer: 4, TallFella: 9, Boomer: 9, Flapper: 5, Slicer: 18 } }, folk: ['gob1', 'gob2', 'gob3', 'gobtiny'],
+    air: { own: true, dusk: 1, creep: 0, sky: 0x1b1d4c, fog: 0x5c3e62, fogStart: 5600, fogDensity: 0.000034, fogMax: 0.66, sun: [-0.36, 0.44, 0.74], lit: [1.08, 0.92, 0.84, 1.03], shadow: [0.44, 0.37, 0.60, 0.88], sprite: [1.0, 0.92, 0.92], shade: [0.31, 0.24, 0.45, 0.30, 1.18] } },
 ];
 // (NOTES 462) five to a row, each row as deep as its deepest map and each column as wide as its widest (they were squares of 20,000 before)
 const COLX = [], ROWY = []; { const wide = (c) => Math.max(...DEST_DEFS.filter((_, i) => i % 5 === c).map((D) => D.hx)), deep = (r) => Math.max(...DEST_DEFS.filter((_, i) => Math.floor(i / 5) === r).map((D) => D.hy)); let x = 0, y = -10800; for (let c = 0; c < 5; c++) { if (c) x += wide(c - 1) + APART + wide(c); COLX.push(x); } for (let r = 0; r * 5 < DEST_DEFS.length; r++) { y -= deep(r); ROWY.push(y); y -= deep(r) + APART; } }

@@ -20,3 +20,4 @@ import './rules_ribs.js';
 import './rules_jaws.js';
 import './rules_red.js';
 import './rules_fling.js';
+import './rules_bowl.js';

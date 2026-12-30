@@ -4,7 +4,7 @@
 from gob_kit import *
 ROCK_ = hexc(0x7b8590); M = Folk('tiny', 300, grain=2.1, seed=93, skin=ROCK_); M.dye = {'skin': [0x7a9a48], 'cloth': [0x9a4a32]}
 M.tones = [ROCK_, sh(ROCK_, 1.09), sh(ROCK_, 0.90), mixc(ROCK_, hexc(0x8a8a70), 0.22), mixc(ROCK_, hexc(0x5a6a78), 0.25)]; M.dark = hexc(0x4a5560); M.pale = hexc(0xb4b0a2); M.pink = mixc(ROCK_, hexc(0xb87468), 0.5)
-WH = [hexc(0xd8d2c0), hexc(0xc2bba8), hexc(0xe6e0d0), hexc(0xa89f8c)]; M.sew('mane', ('mane',), tris=(9000, 3200), soft=0.7)
+WH = [hexc(0xd8d2c0), hexc(0xc2bba8), hexc(0xe6e0d0), hexc(0xa89f8c)]; M.soften = {'mane': (0.66, 40)}; M.sew('mane', ('mane', 'goatee'), tris=(9000, 3200), soft=0.7)
 KN_, AN_, HP_ = V(58, 52, -26), V(52, 20, -58), V(36, 78, -62); MID_ = unit(unit(AN_ - KN_) - unit(HP_ - KN_)); LEG_ = lambda p, t: ('LegF' if p[0] > 0 else 'LegB') + ('3' if t in ('foot', 'toe', 'nail') or p[1] < 20 else '2' if float((V(abs(p[0]), p[1], p[2]) - KN_) @ MID_) > 0 else '1'); M.boneof = {'LegFront': LEG_, 'LegBack': LEG_}
 M.part('Body', (0, 110, -40)); M.part('Head', (0, 214, 82), [[0, 218, 104], [0, 192, 104]]); M.part('Ears', (0, 226, 98))
 bel = lambda q, n, t: mixc(sh(M.st(0), 1.0 - 0.10 * max(0.0, float(n[1]))), M.pale, 0.55 * max(0.0, 0.6 * float(n[2]) - float(n[1]) * 0.5) * sstep(210, 120, float(q[1])))
@@ -30,7 +30,7 @@ X_ = V(1, 0, 0); ax_ = unit(V(0, 0.52, 0.85)); UPB = unit(cross(ax_, X_)); UPB =
 for r_, (z, y, R, L, w, n) in enumerate(((-44, 188, 72, 84, 30, 11), (-22, 201, 78, 80, 30, 12), (2, 213, 82, 74, 29, 13), (26, 223, 77, 64, 27, 12), (48, 228, 60, 52, 24, 10), (66, 229, 45, 40, 21, 8))): tuftrow(V(0, y - R * 0.62, z), X_, unit(V(0, 0.95, -0.30)), R, L, w, n, -1.62 + 0.07 * (r_ % 2), 1.62 + 0.07 * (r_ % 2), V(0, -0.10, -0.80), T=7.5)
 for i in range(5): z = -52 - i * 7; y = 186 - i * 21; L = 66 - i * 5; [M.clump([(k * 15, y + 6, z + 10), (k * 19 + M.rr.uniform(-3, 3), y - L * 0.42, z - 13), (k * 14 + M.rr.uniform(-5, 5), y - L, z - 12)], 27 - i * 2, 7, 'Body', WH[int(i * 2 + k + 4) % 4], up=(k * 0.4, 0.35, -0.9), st=4, under=True, tag='mane') for k in ((-1, 0, 1) if i % 2 == 0 else (-0.5, 0.5))]
 for i, a in enumerate(np.linspace(-1.75, 1.75, 11)):      # his beard, hung along the edge of his jaw
-    c = p(math.sin(a) * 1.10, -0.74 - 0.10 * math.cos(a), 0.18 + 0.86 * math.cos(a)); L = 30 + 16 * math.cos(a); M.clump([c + V(0, 5, 0), c + V(math.sin(a) * 6, -L * 0.45, math.cos(a) * 7), c + V(math.sin(a) * 4, -L, math.cos(a) * 1 - 4)], 15, 5.2, 'Head', WH[(i * 2) % 4], up=(math.sin(a), -0.2, max(0.15, math.cos(a))), st=4, under=True, tag='mane')
+    c = p(math.sin(a) * 1.10, -0.74 - 0.10 * math.cos(a), 0.18 + 0.86 * math.cos(a)); L = 30 + 16 * math.cos(a); M.clump([c + V(0, 5, 0), c + V(math.sin(a) * 6, -L * 0.45, math.cos(a) * 7), c + V(math.sin(a) * 4, -L, math.cos(a) * 1 - 4)], 15, 5.2, 'Head', WH[(i * 2) % 4], up=(math.sin(a), -0.2, max(0.15, math.cos(a))), st=4, under=True, tag='goatee')
 for s in (-1, 1):
     for i, (x, y, z) in enumerate(((0.86, 0.10, 0.05), (0.80, 0.52, -0.10), (0.52, 0.86, -0.10))): c = p(s * x, y, z); M.clump([c, c + V(s * 14, 5 - i * 1, -13), c + V(s * 20, -5 - 7 * (2 - i), -32)], 17, 5, 'Head', WH[(i + 1) % 4], up=(s, 0.5, 0.2), st=4, under=True, tag='mane')
 M.tuft(p(0, 0.98, -0.05), [(-0.35, 1, -0.5), (0.3, 1, -0.6), (0, 1, -0.9), (0.1, 0.8, 0.1)], 30, 15, 'Head', WH[0], bend=(0.1, -0.5, -0.8))

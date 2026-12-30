@@ -183,6 +183,43 @@ export const PETS = {
       wing([[0, -1.2, 0], [5.4, -2.8, 0], [10, -6.2, 0], [10.4, -12.4, 0], [10.6, -18, 0], [13.4, -22, 0]], wave([[0, -2.4, 0], [1.2, -8.4, 0], [4, -12.6, 0], [7, -15.4, 0], [8.4, -19.4, 0], [12, -22.8, 0]], 0.3), -0.8, [[0, null], [0.8, AD], [0.88, B]], [[0, null]], [[0.42, 0.46, 2]]);
       wing([[0, 2, 0], [6, 7.4, 0], [12, 9.4, 0], [17.6, 8, 0]], wave([[0, -2.6, 0], [6, -4.6, 0], [11.6, -3, 0], [17.4, 7, 0]]), 0.6, [[0, GD], [0.1, null], [0.78, AD], [0.86, B]], [[0, null]], [[0.52, 0.44, 2.4]]); });
       moves(K, w, (t) => { const g = 0.16 + 0.3 * (0.5 + 0.5 * Math.sin(t * 1.15)) + (t % 9 < 0.9 ? 0.26 * Math.sin(t * 34) : 0); w.rotation.y = -q * g; }); } },
+  // (NOTES 578) Tiny, as small as his name: he sits hunched over a ham, the iron still round his neck and his wrists, a mane of coarse hair down his back
+  troll(K, s) { if (s > 0) return; const A = K.SH.a, H = K.SH.b, D = sh(A, 0.7), I = 0x7a5a4c, I2 = 0xa8806a, NAIL = 0x3a2c2a, b = K.perch(); K.R.bird = b; b.position.x -= 1.5; b.rotation.y = -0.14; b.scale.multiplyScalar(0.92);
+    const skin = (p, n) => mx(sh(A, 0.88 + 0.2 * n[1]), 0xc8a0a0, 0.10 * Math.max(0, n[2])), lock = (T, P, r, c) => T.horn(P, r, c, { sides: 7, flat: 0.55, step: 0.8, tip: 0.12 });
+    KIT.toy(b, 'trb', (T) => { const C = new Clay();
+      C.ball([0, 6, -1.6], [6, 5.8, 5.6], { id: 1 }).ball([0, 12.2, -0.8], [6.9, 5, 5.2], { k: 3, id: 1 }).ball([0, 14.6, -2.6], [5.4, 3.4, 4], { k: 2.5, id: 1 });
+      for (const q of S2) { C.ball([q * 6.8, 13.4, -0.4], [3.3, 3.2, 3.3], { k: 1.6, id: 2 }); C.bone([q * 3.4, 2.6, 0], [q * 5.4, 4.4, 5], 3, 2.3, { k: 1, id: 3 }).bone([q * 5.4, 4.4, 5], [q * 5, 1.5, 6.6], 2, 1.7, { k: 0.5, id: 3 }).ball([q * 5.1, 1.05, 8.2], [2, 1.15, 2.6], { k: 0.8, id: 3 }); }
+      // the arm on his far side props him up; the near one holds the ham
+      C.bone([7, 13, -0.2], [9.8, 7.8, 0.4], 2.5, 2, { k: 0.9, id: 4 }).bone([9.8, 7.8, 0.4], [9, 3.2, 3.8], 2.3, 1.8, { k: 0.5, id: 4 }).ball([8.8, 1.9, 4.9], [2.2, 1.9, 2.3], { k: 0.5, id: 4 });
+      C.bone([-7, 13, -0.2], [-10.4, 8.4, 1.4], 2.5, 2, { k: 0.9, id: 5 }).bone([-10.4, 8.4, 1.4], [-7.6, 9.6, 6.6], 2.3, 1.8, { k: 0.5, id: 5 }).ball([-6.5, 10.1, 8.2], [2.1, 2.1, 2.1], { k: 0.5, id: 5 });
+      T.clay(C.mesh(0.62, skin, []));
+      for (const q of S2) for (let i = 0; i < 3; i++) { const x = q * 5.1 + (i - 1) * 1.35; T.oval('c', [x, 1, 10.1], [0, 0.2, 1], [0, 1, 0], 0.78, 0.86, 1, skin([0, 0, 0], [0, 0.3, 1]), 9, 3); T.horn([[x, 1.2, 10.7], [x, 1, 11.7], [x, 0.3, 12.3]], 0.55, NAIL, { sides: 6, step: 0.7, tip: 0.1 }); }
+      // fingers: four round the ham, four knuckles on the ground
+      for (let i = 0; i < 4; i++) { const y = 8.7 + i * 0.95; T.cord('c', [[-7.7, y, 8.9], [-6.9, y + 0.05, 10.3], [-5.5, y + 0.1, 10.2], [-5, y, 9.1]], 0.62, skin([0, 0, 0], [0, 0.2, 0.6]), 7); const x = 7.4 + i * 0.95; T.cord('c', [[x, 2.7, 6.6], [x, 1.5, 7.5], [x, 0.5, 6.7]], 0.6, skin([0, 0, 0], [0, 0.2, 0.6]), 7); }
+      // the ham: a bone with its two knobs, the meat with a bite out of it
+      T.turn('c', [-6.4, 5.6, 8.8], nrm([0.06, 1, 0.1]), [[0, -1.3], [0.5, -1.25], [0.9, -0.7], [0.7, -0.2], [0.58, 0.6], [0.58, 6]], 0xf0e2c4, { seg: 10 }); T.oval('c', [-5.8, 4.6, 8.7], [0.3, -1, 0], [0, 0, 1], 0.7, 0.7, 0.7, 0xf0e2c4, 9, 3);
+      const M = new Clay(), d = nrm([-0.62, 0.42, 0.66]), c0 = add([-6, 15.3, 9.4], mul(d, 1.5)), X = nrm(cross([0, 1, 0], d)), Y = cross(d, X), rr = (p) => { const e = sub(p, c0); return Math.hypot(dot(e, X), dot(e, Y) * 0.92); };
+      M.ball([-6, 15.3, 9.4], [3.3, 3.8, 3.2], { id: 1 }).bone([-6.25, 11.9, 9.2], [-6.05, 13.6, 9.4], 1.0, 2.2, { k: 0.9, id: 1 }).slab(add(c0, mul(d, 4)), [12, 12, 8], 0.2, { ax: [X, Y, d], cut: true, k: 0.3 });
+      T.clay(M.mesh(0.5, (p, n, side) => (side(0) ? sh(0x7c3a20, 0.85 + 0.3 * n[1]) : side(2) ? 0xf4ead2 : side(1) ? sh(0xc85a50, 0.94 + 0.1 * hash(Math.round(p[1] * 2))) : 0xf0dcb8), [(p) => dot(sub(p, c0), d) + 0.32, (p) => rr(p) - 2.15, (p) => rr(p) - 0.7]));
+      // iron: a cuff on each wrist with a ring in it, and the collar
+      for (const [p, n, r] of [[[9.15, 4.1, 3.1], nrm([-0.2, -1, 0.75]), 2.15], [[-8.5, 9.2, 5], nrm([0.5, 0.2, 1]), 2.15]]) { T.turn('m', p, n, [[r - 0.2, -0.9], [r + 0.42, -0.8], [r + 0.62, 0], [r + 0.42, 0.8], [r - 0.2, 0.9]], (i) => [I, I2, I2, I][i] || I, { seg: 18 }); }
+      T.hoop('m', [10.9, 2.9, 1.9], [1, 0, 0.3], 1.1, 0.3, I2, 14, 6); T.hoop('m', [11.2, 1.4, 1.4], [0.2, 0, 1], 0.95, 0.28, I, 14, 6); T.hoop('m', [-9.3, 6.4, 4.6], [1, 0, 0.6], 1.1, 0.3, I2, 14, 6);
+      T.turn('m', [0, 15.6, 2.6], nrm([0, 0.86, 0.6]), [[4.5, -0.9], [5.2, -0.7], [5.45, 0.1], [5.1, 0.9], [4.5, 1]], (i) => [I, I2, I2, I][i] || I, { seg: 26 }); T.hoop('m', [0, 19.2, -3.4], [1, 0, 0], 1.35, 0.42, I2, 16, 7);
+      // the mane: pale locks in rows, long ones down his back
+      for (const [n, y, z, w, l, r, dn] of [[7, 5.6, -5.6, 1.9, 6.4, 1.5, 1], [7, 9, -5.4, 2.2, 7.4, 1.6, 0.9], [7, 12.2, -5, 2.5, 7.6, 1.7, 0.75], [6, 15.4, -4.4, 2.3, 7, 1.6, 0.6], [5, 17.6, -2.8, 1.8, 6, 1.4, 0.45]]) for (let i = 0; i < n; i++) { const a = (i / (n - 1) - 0.5) * w, q = C.drop([Math.sin(a) * 18, y + 2, z - Math.cos(a) * 14], [-Math.sin(a) * 18, 0, Math.cos(a) * 14]); if (!q) continue; const o = q[1], k = l * (0.8 + 0.4 * hash(i * 3.1 + y)), f = [Math.sin(a) * 0.35, -dn, -(1.05 - dn * 0.6)]; lock(T, [add(q[0], mul(o, -0.5)), add(add(q[0], mul(o, 0.9)), mul(f, k * 0.35)), add(add(q[0], mul(o, 1.1)), mul(f, k * 0.72)), add(add(q[0], mul(o, 0.5)), mul(f, k))], r, sh(H, 0.84 + 0.3 * hash(i * 1.9 + y * 2))); }
+      // a cloth of rags round his middle
+      for (let i = 0; i < 4; i++) { const a = (i / 3 - 0.5) * 0.86, c = [0xb04030, 0xd8a03a, 0x2f8a7a, 0x7a4a2a][i % 4], x = Math.sin(a), z = Math.cos(a); T.cut('c', [x * 6, 2.9, -1.4 + z * 5.4], [z, 0, -x], [0, 1, 0], [x, 0.1, z], [[-1.3, 1.6], [1.3, 1.6], [1.1, -1.4], [0.3, -2.3], [-1, -1.5]], { th: 0.3, bev: 0.1, col: c, edge: sh(c, 0.7) }); }
+    });
+    const h = KIT.grp(b, 0, 16.6, 4.6); KIT.toy(h, 'trh', (T) => { const C = new Clay();
+      C.bone([0, -1, -2.4], [0, 1, 0], 4, 3.8, { id: 1 }).ball([0, 2, 0.6], [4.4, 3.7, 4], { k: 1.6, id: 1 }).ball([0, -1.5, 2.4], [4.5, 2.5, 3.6], { k: 1, id: 2 }).ball([0, 1.7, 4.3], [1.7, 1.25, 1.5], { k: 0.7, id: 3 }); for (const q of S2) C.ball([q * 1.9, 3.5, 3.5], [2.1, 0.95, 1.4], { k: 0.6, id: 4 }).ball([q * 3.1, 0.7, 2.6], [1.5, 1.3, 1.5], { k: 0.8, id: 5 }); C.ball([0, -0.55, 6.4], [3, 0.34, 1.6], { cut: true, k: 0.25 });
+      T.clay(C.mesh(0.5, skin, []));
+      for (const q of S2) { T.eye([q * 1.75, 2.3, 4.05], nrm([q * 0.3, 0.05, 1]), [0, 1, 0], 0.92, { iris: 0xf0b428, lid: D, lidW: 0.3 }); T.oval('c', [q * 0.72, 1.25, 5.62], nrm([q * 0.3, -0.35, 1]), [0, 1, 0], 0.36, 0.3, 0.12, sh(A, 0.3), 8, 1);
+        T.horn([[q * 2.5, -1.1, 5.1], [q * 2.75, 0.3, 5.6], [q * 2.6, 1.5, 5.5]], 0.62, 0xf0e2c4, { sides: 8, step: 0.6, tip: 0.12 });
+        T.loft('c', [[q * 3.9, 1.7, 0.4], [q * 5.4, 2.4, -0.2], [q * 6.8, 3, -1.2]], (t) => [1.7 * (1 - t * 0.8), 0.6 * (1 - t * 0.6)], (t, a) => (Math.cos(a) > 0.5 && t < 0.7 ? mx(A, 0xd89090, 0.3) : sh(A, 0.96)), { up: [0, 0, 1], sides: 10, ends: [1, 0.5] }); T.hoop('m', [q * 5.6, 1.1, -0.1], [0.2, 0, 1], 0.72, 0.2, GOLD, 12, 6); }
+      for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.3, x = Math.sin(a) * 4, z = 2.2 + Math.cos(a) * 3.2, l = 4.8 - Math.abs(i - 4) * 0.5; lock(T, [[x * 0.92, -1.9, z - 0.7], [x * 1.04, -3.2, z + 0.3], [x, -3.2 - l * 0.55, z + 0.1], [x * 0.9, -3 - l, z - 0.5]], 1.05, sh(H, 0.88 + 0.26 * hash(i * 2.3))); }
+      for (let i = 0; i < 5; i++) { const k = i - 2; lock(T, [[k * 0.8, 4.8, 0.6 - i % 2], [k * 1.1, 6.6, -0.4], [k * 1.5, 7.6, -2.2], [k * 1.7, 7.4, -4]], 0.9, sh(H, 0.9 + 0.2 * hash(i * 4.7))); }
+    });
+    moves(K, h, (t) => { const [y, z] = glance(t, 2.8, 17, 0.55), c = Math.max(0, Math.sin(t * 0.7)) ** 6; h.rotation.y = -0.1 + y * (1 - c) - 0.35 * c; h.rotation.z = z * 0.4 + 0.05 * c * Math.sin(t * 11); h.rotation.x = 0.03 * Math.sin(t * 1.9) + 0.06 * c * Math.sin(t * 11 + 1); }); },
   // cast in gold on a walnut stand: a gnome on guard with his gun beside him. A glint goes round it
   goldgnome(K, s) { if (s > 0) return; const A = K.SH.a, D = sh(A, 0.66), M = sh(A, 0.86), H = mx(A, 0xfff4c8, 0.5), b = K.perch(); K.R.bird = b; b.position.x -= 1; b.position.y += 1.2; b.rotation.y = -0.2; b.scale.multiplyScalar(0.79);
     KIT.toy(b, 'ggn', (T) => { const up = [0, 1, 0], y0 = 5.2;

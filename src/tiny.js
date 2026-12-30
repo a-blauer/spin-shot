@@ -13,11 +13,13 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // the joints as they were carved
 const WAIST = V3(0, 112, -44), HIPS = V3(0, 78, -62), HEAD = V3(0, 214, 82), JAW = V3(0, 218, 104), EAR = [V3(33, 226, 98), V3(-33, 226, 98)];
 export const COLLAR = V3(0, 278, 50), BACK = V3(0, 250, -30), CHEST = V3(0, 170, 88);
-const limb = (b, on, s, J) => { const r = J.map(([x, y, z]) => V3(x * s, y, z)), d = r[2].clone().sub(r[0]).normalize(), n = r[1].clone().sub(r[0]); n.addScaledVector(d, -n.dot(d)).normalize(); return { b, on, r, l1: r[0].distanceTo(r[1]), l2: r[1].distanceTo(r[2]), e: r[3].clone().sub(r[2]), n, s }; };
+const limb = (b, on, s, J) => { const r = J.map(([x, y, z]) => V3(x * s, y, z)), d = r[2].clone().sub(r[0]).normalize(), n = r[1].clone().sub(r[0]); n.addScaledVector(d, -n.dot(d)).normalize(); return { b, on, r, l1: r[0].distanceTo(r[1]), l2: r[1].distanceTo(r[2]), e: r[3].clone().sub(r[2]), n, s, q: new THREE.Quaternion().setFromUnitVectors(r[3].clone().sub(r[2]).normalize(), r[2].clone().sub(r[1]).normalize()) }; };
 const ARM = [[90, 206, 40], [124, 122, 14], [110, 40, 62], [112, -38, 80]], LEG = [[36, 78, -62], [58, 52, -26], [52, 20, -58], [57, 0, -42]];
 export const LIMBS = [limb(7, 2, 1, ARM), limb(10, 2, -1, ARM), limb(13, 1, 1, LEG), limb(16, 1, -1, LEG)];
+// (he is carved with his arms and legs held away from him, folk.py's spread: 40 degrees about the shoulder, 7 about the hip. This takes that back)
+for (const [i, L] of LIMBS.entries()) L.U = new THREE.Matrix4().makeTranslation(L.r[0].x, L.r[0].y, L.r[0].z).multiply(new THREE.Matrix4().makeRotationZ(-(i < 2 ? 40 : 7) * D2R * L.s)).multiply(new THREE.Matrix4().makeTranslation(-L.r[0].x, -L.r[0].y, -L.r[0].z));
 // where each of them stands when he stands (contact with the ground), and when in the stride it comes down: walking, running
-const STAND = [[112, 0, 122], [-112, 0, 122], [60, 0, -46], [-60, 0, -46]], ORDER = [[0.27, 0.77, 0, 0.5], [0.42, 0.52, 0, 0.09]];
+const STAND = [[126, 0, 122], [-126, 0, 122], [60, 0, -46], [-60, 0, -46]], ORDER = [[0.27, 0.77, 0, 0.5], [0.42, 0.52, 0, 0.09]];
 const CH = { h: [2.6, 0.8], z: [3.0, 0.85], bp: [2.5, 0.78], br: [2.4, 0.75], by: [2.6, 0.8], hp: [2.6, 0.75], hy: [2.2, 0.8], hr: [2.4, 0.75], cp: [2.7, 0.74], cy: [2.5, 0.76], cr: [2.6, 0.74], dp: [3.2, 0.66], dy: [2.9, 0.72], dr: [2.9, 0.62], jaw: [6, 0.75], ear: [4.4, 0.4], rag: [2.0, 0.3] };
 const KEYS = Object.keys(CH);
 // a hand or a foot that is not on the ground: where its knuckles (its sole) are, in his own frame; a: how it is tipped; f: 1 it goes on in the line of his arm
@@ -27,15 +29,16 @@ const up = (o, G, k) => { G.up = max(G.up, k); o.bp = -46 * k; o.h = 8 * k; o.z 
 export const TINY = {
   // both fists, over his head and down in front of him. They land at 0.82
   slam(o, G, t) { const a = ease(t / 0.55), b = ein((t - 0.60) / 0.22), c = ease((t - 1.15) / 0.55), k = a * (1 - b); up(o, G, k); o.bp = mix(-52 * a, 17, b) * (1 - c); o.h = mix(12 * a, -30, b) * (1 - c); o.z = mix(-6 * a, 24, b) * (1 - c); o.cp = mix(-14 * a, 13, b) * (1 - c); o.dp = mix(20 * a, -14, b) * (1 - c); o.jaw = mix(18 * a, 38, b) * (1 - c); o.ear = -30 * a * (1 - c); const w = sin(t * 34) * 2 * a * (1 - b);
-    G.up = b < 1 ? a : 1 - c; both(G, mix(mix(112, 54, a), 48, b), mix(mix(30, 372, a), 0, b) + w, mix(mix(90, 6, a), 178, b), mix(-20 * a, 0, b), 1 - b); G.snap = b > 0 ? 4 : 1; if (b >= 1) { G.up = 1 - c; } },
+    G.up = b < 1 ? a : 1 - c; both(G, mix(mix(112, 60, a), 62, b), mix(mix(30, 440, a), 0, b) + w, mix(mix(110, -50, a), 262, b), mix(-14 * a, 0, b), 1 - 0.25 * b); G.snap = b > 0 ? 4 : 1; if (b >= 1) { G.up = 1 - c; } },
   // the back of one hand along the floor, from far out on that side to the other. It is in front of him at 0.62
-  swipe(o, G, t) { const s = G.sd, a = ease(t / 0.42), b = ease((t - 0.46) / 0.32), c = ease((t - 0.92) / 0.5), i = s > 0 ? 0 : 1; o.by = 0; o.cy = mix(34 * a, -40, b) * s * (1 - c); o.hy = mix(12 * a, -16, b) * s * (1 - c); o.cr = mix(-12 * a, 8, b) * s * (1 - c); o.bp = mix(-9 * a, 7, b) * (1 - c); o.h = -14 * a * (1 - c); o.dy = mix(-18 * a, 14, b) * s * (1 - c); o.dp = 6 * a * (1 - c); o.jaw = (10 * a + 26 * b) * (1 - c); G.arm[i] = c < 1 ? a * (1 - c) : 0; const w = mix(1.35, -1.05, b), r = mix(150, 250, sin(Math.PI * b) * 0.6 + 0.4 * b);
-    at(G, i, sin(w) * r * s + 20 * s, mix(92 * a, 26, ease((t - 0.44) / 0.10)), cos(w) * r * 0.9 + 14, -26, 0.85); G.snap = b > 0 && c <= 0 ? 4 : 1; },
+  swipe(o, G, t) { const s = G.sd, a = ease(t / 0.42), b = ease((t - 0.46) / 0.32), c = ease((t - 0.92) / 0.5), i = s > 0 ? 0 : 1; o.by = 0; o.cy = mix(34 * a, -40, b) * s * (1 - c); o.hy = mix(12 * a, -16, b) * s * (1 - c); o.cr = mix(-12 * a, 8, b) * s * (1 - c); o.bp = mix(-9 * a, 7, b) * (1 - c); o.h = -14 * a * (1 - c); o.dy = mix(-18 * a, 14, b) * s * (1 - c); o.dp = 6 * a * (1 - c); o.jaw = (10 * a + 26 * b) * (1 - c); G.arm[i] = c < 1 ? a * (1 - c) : 0; const w = mix(1.35, -0.5, b), r = mix(235, 330, sin(Math.PI * b) * 0.7 + 0.3 * b);
+    at(G, i, sin(w) * r * s + 20 * s, mix(120 * a, 24, ease((t - 0.44) / 0.10)), cos(w) * r * 0.86 + 24, -18, 0.9); G.snap = b > 0 && c <= 0 ? 4 : 1; },
   // he takes something that is in front of him (0.36), holds it up to have a look at it, and away with it (1.06)
   toss(o, G, t) { const s = G.sd, i = s > 0 ? 0 : 1, a = ease(t / 0.34), b = ease((t - 0.42) / 0.40), d = eout((t - 1.0) / 0.13), c = ease((t - 1.30) / 0.5), k = b * (1 - c); up(o, G, 0.75 * k); G.up = 0; o.bp = mix(mix(8 * a, -34, b), 4, d) * (1 - c); o.h = mix(-20 * a, 6, b) * (1 - c); o.cy = mix(mix(-8 * a, 30, b), -34, d) * s * (1 - c); o.cp = mix(8 * a, 0, b) * (1 - c); o.dp = mix(-8 * a, 22, b) * (1 - c); o.dy = -10 * b * s * (1 - c); o.jaw = mix(6 * a, 34, d) * (1 - c);
-    G.arm[i] = max(a, 0) * (1 - c); G.arm[1 - i] = 0.95 * k; at(G, 1 - i, -128 * s, 118, 70, 0, 0.8); const hx = mix(mix(mix(112, 24, a), 128, b), 40, d), hy = mix(mix(mix(20, 34, a), 330, b), 250, d), hz = mix(mix(mix(90, 196, a), -36, b), 214, d); at(G, i, hx * s, hy, hz, 0, 1); G.snap = d > 0 && c <= 0 ? 4 : 2; },
+    G.arm[i] = max(a, 0) * (1 - c); G.arm[1 - i] = 0.95 * k; at(G, 1 - i, -128 * s, 118, 70, 0, 0.8); const l = ease((t - 0.74) / 0.22), hx = mix(mix(mix(mix(112, 30, a), 92, b), 176, l), 34, d), hy = mix(mix(mix(mix(20, 30, a), 296, b), 420, l), 214, d), hz = mix(mix(mix(mix(110, 262, a), 196, b), -120, l), 318, d); at(G, i, hx * s, hy, hz, 0, 1); G.snap = d > 0 && c <= 0 ? 4 : 2; },
   // up he gets, and drums on his chest with both fists; and then he lets them all hear it
-  beat(o, G, t) { const k = ease(t / 0.45) * (1 - ease((t - 2.15) / 0.5)), r = ease((t - 1.25) / 0.25) * k, f = t * 24, q = k * (1 - r); up(o, G, k); G.up = k; o.dp = mix(30, -8, r) * k; o.jaw = mix(12, 46, r) * k; o.cp = -8 * r * k; o.dr = 5 * sin(t * 9) * k; o.cr = 3 * sin(f) * q; const a = max(0, sin(f)), b = max(0, -sin(f)); at(G, 0, mix(56, 190, r), mix(214, 190, r) - 6 * a, mix(mix(96, 60, a), 30, r), -30, 1); at(G, 1, -mix(56, 190, r), mix(214, 190, r) - 6 * b, mix(mix(96, 60, b), 30, r), -30, 1); void q; G.snap = 2; },
+  beat(o, G, t) { const k = ease(t / 0.45) * (1 - ease((t - 2.15) / 0.5)), r = ease((t - 1.35) / 0.25) * k, f = (t - 0.42) * 15.5, a = max(0, sin(f)) ** 0.7, b = max(0, -sin(f)) ** 0.7, q = k * (1 - r); up(o, G, k); G.up = k; o.dp = mix(28, -8, r) * k; o.jaw = mix(12 + 8 * (a + b), 48, r) * k; o.cp = -8 * r * k + 3 * (a + b) * q; o.dr = 6 * (a - b) * q; o.cr = 4 * (b - a) * q; o.cy = 7 * (b - a) * q;
+    at(G, 0, mix(mix(128, 40, a), 292, r), mix(mix(222, 246, a), 292, r), mix(mix(128, 2, a), -10, r), -10, 1); at(G, 1, -mix(mix(128, 40, b), 292, r), mix(mix(222, 246, b), 292, r), mix(mix(128, 2, b), -10, r), -10, 1); G.snap = 3; },
   // on all fours, his head out and his mouth open as far as it goes
   roar(o, G, t) { const a = ease(t / 0.3), b = ease((t - 0.35) / 0.2), c = ease((t - 1.5) / 0.4), w = sin(t * 38) * 2.2 * b * (1 - c); o.bp = (-7 * a + 13 * b) * (1 - c); o.h = (8 * a - 22 * b) * (1 - c); o.dp = (16 * a - 32 * b) * (1 - c) + w; o.jaw = (10 * a + 42 * b) * (1 - c); o.cp = 7 * b * (1 - c); o.ear = -34 * b * (1 - c); o.cr = w; },
   // at the end of his chain: everything he has against it, and it holds
@@ -64,7 +67,7 @@ const lay = (out, r0, r1, n0, a, b, n) => { _y.copy(r1).sub(r0).normalize(); _z.
 export class TinyGait {
   constructor(B) {
     this.B = B; this.t = Math.random() * 9; this.ph = 0; this.P = new Float32Array(32); this.kids = {}; this.leg = 100; this.k = 0; this.spin = 0; this.ear = [0, 0, 0, 0]; this.rag = [0, 0]; this.S = { four: 1 }; this.c = {}; this.o = {}; for (const k of KEYS) { this.c[k] = [0, 0]; this.o[k] = 0; }
-    this.F = LIMBS.map(() => ({ x: 0, y: 0, z: 0, a: 0, u: -1, T: 0.3, sx: 0, sy: 0, sz: 0, p: 0 })); this.own = LIMBS.map(() => [0, 0, 0, 0, 0]); this.arm = [0, 0]; this.ak = [0, 0]; this.upK = 0; this.lgK = 0; this.has = false; this.sp = 0; this.tv = 0; this.lk = [0, 0]; this.sd = 1; this.steps = []; this.floor = null; this.key = -1; this.cur = LIMBS.map((L, i) => [...STAND[i], 0, 0]); this.cv = LIMBS.map(() => [0, 0, 0]);
+    this.F = LIMBS.map(() => ({ x: 0, y: 0, z: 0, a: 0, u: -1, T: 0.3, sx: 0, sy: 0, sz: 0, p: 0 })); this.own = LIMBS.map(() => [0, 0, 0, 0, 0]); this.arm = [0, 0]; this.ak = [0, 0]; this.upK = 0; this.lgK = 0; this.has = false; this.sp = 0; this.tv = 0; this.lk = [0, 0]; this.sd = 1; this.steps = []; this.floor = null; this.key = -1; this.cur = LIMBS.map((L, i) => [...STAND[i], 0, 0]); this.tip = LIMBS.map(() => V3());
   }
   under(i, out) { const B = this.B, s = B.baseScale || 1, r = STAND[i], c = cos(B.yaw3 || 0), q = sin(B.yaw3 || 0), z = r[2] + (this.o.z || 0) * 0.3; return out.set(B.feet.x + (r[0] * c + z * q) * s, 0, B.feet.z + (-r[0] * q + z * c) * s); }
   tick(dt, S) {
@@ -101,16 +104,20 @@ export class TinyGait {
     for (let e = 0; e < 2; e++) turnAt(M[5 + e], M[3], EAR[e], 0, (e ? 1 : -1) * -g('ear'), (e ? -1 : 1) * g('ear') * 0.4); M[19].copy(M[1]); M[20].copy(M[2]); M[22].copy(M[2]); turnAt(M[21], M[1], V3(0, 88, -56), g('rag') - g('hp') * 0.5 - g('bp') * 0.4, 0, -g('hr') * 0.5);
     for (let i = 0; i < 4; i++) {
       const L = LIMBS[i], F = this.F[i], a = _c.copy(L.r[0]).applyMatrix4(M[L.on]).clone(), own = this.mine(i), q = this.own[i], dx = (F.x - A.x) / s, dz = (F.z - A.z) / s, P = this.cur[i]; P[0] = mix(dx * C - dz * Q, q[0], own); P[1] = mix((F.y - A.y) / s, q[1], own); P[2] = mix(dx * Q + dz * C, q[2], own); const an = mix(F.a, q[3], own), fw = own * q[4];
-      // the hand: upright on its knuckles, or going on in the line of the arm
-      const E = _b.copy(L.e); if (fw > 0.01) { _y.set(P[0] - a.x, P[1] - a.y, P[2] - a.z).normalize(); _q.setFromUnitVectors(_n.copy(L.e).normalize(), _y); _q2.identity().slerp(_q, fw * 0.92); } else _q2.identity(); _q2.multiply(_q.setFromAxisAngle(_x.set(1, 0, 0), an * D2R)); E.applyQuaternion(_q2); const hq = _q2.clone();
-      const k = V3(P[0], P[1], P[2]).sub(E), d = k.clone().sub(a); let D = d.length(); const lim = (L.l1 + L.l2) * 0.995, lo = abs(L.l1 - L.l2) + 12; if (D > lim || D < lo) { const D1 = clamp(D, lo, lim); k.copy(a).addScaledVector(d, D1 / max(D, 0.01)); D = D1; } d.normalize();
       // which way the joint in the middle goes: elbows out and back, knees out and ahead
-      if (i < 2) _n.set(L.s * mix(0.62, 1.0, own), mix(0.1, -0.25, own), mix(-0.9, -0.35, own)); else _n.set(L.s * 0.62, 0.1, 1); _n.transformDirection(M[L.on]); _n.addScaledVector(d, -_n.dot(d)).normalize(); const n = _n.clone(), u = (L.l1 * L.l1 + D * D - L.l2 * L.l2) / (2 * D), m = a.clone().addScaledVector(d, u).addScaledVector(n, Math.sqrt(max(0, L.l1 * L.l1 - u * u)));
-      lay(M[L.b], L.r[0], L.r[1], L.n, a, m, n); lay(M[L.b + 1], L.r[1], L.r[2], L.n, m, k, n); const pw = M[L.b + 2]; pw.makeRotationFromQuaternion(hq); _a.copy(L.r[2]).applyMatrix4(pw); pw.setPosition(k.x - _a.x, k.y - _a.y, k.z - _a.z);
+      if (i < 2) _n.set(L.s * mix(0.62, 1.0, own), mix(0.1, -0.25, own), mix(-0.9, -0.35, own)); else _n.set(L.s * 0.62, 0.1, 1); _n.transformDirection(M[L.on]); const pole = _n.clone(), p = V3(P[0], P[1], P[2]), k = V3(), m = V3(), n = V3(), hq = new THREE.Quaternion().setFromAxisAngle(_x.set(1, 0, 0), an * D2R), E = V3(), up_ = hq.clone();
+      // two bones from a to k, bent towards the pole: where the joint is (m), and k itself if it is out of his reach
+      const solve = (l2) => { const d = _b.copy(k).sub(a), lim = (L.l1 + l2) * 0.995, lo = abs(L.l1 - l2) + 8; let D = d.length(); if (D > lim || D < lo) { const D1 = clamp(D, lo, lim); k.copy(a).addScaledVector(d, D1 / max(D, 0.01)); D = D1; } d.normalize(); n.copy(pole).addScaledVector(d, -pole.dot(d)).normalize(); const u = (L.l1 * L.l1 + D * D - l2 * l2) / (2 * D); m.copy(a).addScaledVector(d, u).addScaledVector(n, Math.sqrt(max(0, L.l1 * L.l1 - u * u))); };
+      // the hand: upright on its knuckles, or going on in the line of his forearm (then the two of them are one long bone)
+      E.copy(L.e).applyQuaternion(hq); if (fw > 0.01) { const le = L.e.length(); k.copy(p); solve(L.l2 + le); _b.copy(k).sub(m).normalize(); E.lerp(_b.multiplyScalar(le), fw).setLength(le); }
+      k.copy(p).sub(E); solve(L.l2); lay(M[L.b + 1], L.r[1], L.r[2], L.n, m, k, n); if (fw > 0.01) { _q.setFromRotationMatrix(M[L.b + 1]).multiply(L.q).multiply(up_); hq.copy(up_).slerp(_q, fw); }
+      lay(M[L.b], L.r[0], L.r[1], L.n, a, m, n); const pw = M[L.b + 2]; pw.makeRotationFromQuaternion(hq); _a.copy(L.r[2]).applyMatrix4(pw); pw.setPosition(k.x - _a.x, k.y - _a.y, k.z - _a.z); this.tip[i].copy(L.r[3]).applyMatrix4(pw); for (let j = 0; j < 3; j++) M[L.b + j].multiply(L.U);
     }
     return M;
   }
-  // a place on him, in the world: b the bone, p where it was carved
+  // his knuckles (0 left, 1 right) and the soles of his feet (2, 3), in the world
+  hand(i, root, out) { this.bones(this.key < 0 ? 0 : this.key); return out.copy(this.tip[i]).applyMatrix4(root); }
+  // a place on him, in the world: b the bone, p where it was carved (not for his arms and legs: hand())
   on(b, p, root, out) { return out.copy(p).applyMatrix4(this.bones(this.key < 0 ? 0 : this.key)[b]).applyMatrix4(root); }
   pose() { return [0, 0, 0, 1, 0, 0]; } flex() { return 0; } flex2() { return 0; } trunk() { return [0, 0, 0]; }
   matrix(P, out, frame) { const M = this.bones(frame), r = P.role, b = r === 'Body' ? 2 : r === 'Head' ? 3 : r === 'Ears' ? 3 : r === 'ArmFront' ? 7 : r === 'ArmBack' ? 10 : r === 'LegFront' ? 13 : r === 'LegBack' ? 16 : 1; return out.copy(M[b]).multiply(_m.makeTranslation(P.rest[0] + P.off[0], P.rest[1] + P.off[1], P.rz || 0)); }

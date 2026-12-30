@@ -2,7 +2,7 @@
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); from kit import *; import json
 OUT = sys.argv[1]; reset(); world('#a08c78', 0.8); R = random.Random(11)
 T = math.radians(50); K = 1 / math.sin(T); W, H = 16.0, 9.0   # picture units across and up; world y = up * K
-L = {26: (2.75, 1.55), 27: (8.1, 1.45), 28: (13.25, 1.75), 29: (10.9, 3.95), 30: (5.2, 4.1)}
+L = {26: (2.75, 1.55), 27: (8.1, 1.45), 28: (13.25, 2.0), 29: (10.9, 3.95), 30: (5.2, 4.1)}
 P = {n: np.array([x, y * K]) for n, (x, y) in L.items()}
 def cr(p0, p1, p2, p3, t): return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3)
 def curve(A, n=20): A = [np.array([a, b * K]) for a, b in A]; A = [2 * A[0] - A[1]] + A + [2 * A[-1] - A[-2]]; return np.array([cr(*A[i:i + 4], t) for i in range(len(A) - 3) for t in np.linspace(0, 1, n, endpoint=False)] + [A[-2]])
@@ -49,9 +49,19 @@ at('f_Basher', x - .62, u + .0, -20, .25); at('f_Nipper', x - .30, u - .10, 14, 
 x, u = L[27]; at('mr_flA', x - 1.42, u - .02, 0, .1); at('mr_flB', x + .02, u + .22, 0, .1); at('mr_flC', x + 1.48, u - .04, 0, .1); at('mr_flBr', x + 1.0, u + .06, 0, .1, dz=.27)
 def fly(nm, x, u, z, rot, tip, s): y = u * K; put(nm, (x, y, zat(x, y) + z), rot, s=s, tilt=(tip, 0), mat=vmat(.6, 0, True, 1.1, 1.02))
 fly('f_Basher', x - .60, u + .10, 1.02, -30, 40, .20); at('f_Nipper', x - 1.62, u - .30, 20, .24); at('f_Slinger', x - .12, u - .30, -14, .24); at('f_Grimtooth', x + 1.42, u - .40, 24, .26); at('f_Skarn', x + 1.86, u - .32, -20, .26)
+# the pit: Tiny on his chain, those who came to watch on the steps, and those who are still on their way in through the king's mouth
+x, u = L[28]; bz = .28 * .1 / 100; at('mr_bowl', x, u, 180, .1); at('f_TinyRoar', x - .26, u - .02, 20, h=.66, dz=.15, sat=.7, val=.66)
+rows = [(2640 + 90 + 300 * k + 150, 90 + 165 * k) for k in range(6)]; pals = ['f_NipCheer', 'f_BasCheer', 'f_SliWave', 'f_SliSit', 'f_SlcCheer']
+for k in (0, 2, 4):
+    r, z = rows[k]
+    for i in range(10 + 2 * k):
+        for lo, hi in ((108, 214), (326, 432)):
+            a = math.radians(lo + (hi - lo) * (i + .5 + .3 * (k % 4 == 2) + R.uniform(-.2, .2)) / (10 + 2 * k)); q = r * bz * 1000 / 10; gx, gy = x + math.cos(a) * r * .28 / 1000, u * K + math.sin(a) * r * .28 / 1000; nm = R.choice(pals)
+            put(nm, (gx, gy, zat(x, u * K) - .02 + .15 + z * .28 / 1000), math.degrees(a) - 90 + R.uniform(-20, 20), h=(.17 if 'Sit' not in nm else .15), mat=vmat(.6, 0, True, 1.1, 1.02))
+for i, (dx, du, nm, a) in enumerate([(-.12, -.80, 'f_Nipper', 172), (.10, -.86, 'f_Slinger', 188), (.02, -.96, 'f_Nipper', 200), (-.46, -.94, 'f_Basher', 150), (.44, -.98, 'f_Slicer', 214), (.30, -1.10, 'f_Nipper', 160)]): at(nm, x + dx, u + du, a, .17, dz=.15 if du > -.97 else 0)
 # ---- the goblins' hills
-for nm, x, u, s in [('mr_mesa1', 7.1, 3.05, .085), ('mr_mesa0', 11.1, 2.75, .08), ('mr_mesa2', 9.3, 2.95, .075), ('mr_mesa3', 13.0, 2.45, .09), ('mr_mesa2', 11.0, 4.6, .08), ('mr_mesa0', 4.6, 4.75, .075), ('mr_butte0', .55, 2.35, .08), ('mr_butte1', 15.4, 3.9, .08), ('mr_butte3', .5, 4.35, .07), ('mr_butte2', 14.4, 4.55, .07), ('mr_butte1', 2.6, 2.75, .06), ('mr_butte0', 12.2, 1.35, .05), ('mr_arch', 3.4, 4.35, .09), ('mr_table', 9.2, 3.75, .08), ('mr_needle', 6.6, 4.05, .07), ('mr_needle', 15.2, 1.2, .07), ('mr_table', 7.0, .5, .05)]: at(nm, x, u, 0, s)
-KEEP = [(x26, y26, 2.75, .95) for x26, y26 in [L[26]]] + [(5.6, .66, .75, .5)] + [(L[27][0], L[27][1], 2.4, .8)]   # nothing of the land's own on top of what is told there
+for nm, x, u, s in [('mr_mesa1', 7.1, 3.05, .085), ('mr_mesa0', 11.1, 2.75, .08), ('mr_mesa2', 9.3, 2.95, .075), ('mr_mesa3', 15.1, 3.2, .08), ('mr_mesa2', 11.0, 4.6, .08), ('mr_mesa0', 4.6, 4.75, .075), ('mr_butte0', .55, 2.35, .08), ('mr_butte1', 15.4, 3.9, .08), ('mr_butte3', .5, 4.35, .07), ('mr_butte2', 14.4, 4.55, .07), ('mr_butte1', 2.6, 2.75, .06), ('mr_butte0', 11.3, 1.5, .05), ('mr_arch', 3.4, 4.35, .09), ('mr_table', 9.2, 3.75, .08), ('mr_needle', 6.6, 4.05, .07), ('mr_needle', 15.2, 1.2, .07), ('mr_table', 7.0, .5, .05)]: at(nm, x, u, 0, s)
+KEEP = [(x26, y26, 2.75, .95) for x26, y26 in [L[26]]] + [(5.6, .66, .75, .5)] + [(L[27][0], L[27][1], 2.4, .8)] + [(L[28][0], L[28][1] - .7, 1.5, 1.9)]   # nothing of the land's own on top of what is told there
 placed = []
 for names, h0, n in [(('mr_boul', 'mr_boul2'), (.12, .3), 46), (('mr_juni', 'mr_juni2'), (.24, .42), 34), (('mr_pear', 'mr_barrel', 'mr_agave', 'mr_sage', 'mr_sage'), (.10, .2), 120)]:
     c = 0

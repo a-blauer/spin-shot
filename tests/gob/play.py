@@ -19,6 +19,7 @@ async def main():
         await pg.expose_function('__snap', snap); await pg.goto(f'http://127.0.0.1:{s.server_address[1]}/index.html?test'); await pg.wait_for_function('!!(window.__dmh && window.__dmh.player && window.__levels)', timeout=240000); 
         if not os.environ.get('HUD'): await pg.add_style_tag(content='canvas:not(:first-of-type){visibility:hidden!important}')
         await pg.evaluate("async(k)=>{for(const q of k)await __loadFolk(q)}", [q for q in os.environ.get('FOLK', 'gob1').split(',') if q]); await pg.evaluate(ENTER, [KEY, '']); print(await pg.evaluate(RUN, [open(SCR).read(), bool(os.environ.get('GUN'))]), flush=True); await b.close()
+        if os.environ.get('KEEP'): os.makedirs(os.environ['KEEP'], exist_ok=True); [im.convert('RGB').save(f"{os.environ['KEEP']}/{n:02d}.png") for n, im in enumerate(L)]
         if L: c = int(os.environ.get('COLS', '3')); c = min(c, len(L)); R = (len(L) + c - 1) // c; S = Image.new('RGB', (c * W, R * H)); [S.paste(im, ((i % c) * W, (i // c) * H)) for i, im in enumerate(L)]; k = min(1, 1920 / S.width); S = S.resize((int(S.width * k), int(S.height * k)), Image.LANCZOS) if k < 1 else S; S.save(OUT, quality=88); print(OUT, S.size)
     s.shutdown()
 asyncio.run(main())

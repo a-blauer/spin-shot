@@ -35,6 +35,7 @@ export const LEVEL_LINE = {
   crown: 'The top of the great oak under the moon. Half of it is blooming, half is dead, and a strange new tree stands in the middle.',
   redroad: 'The dwarves’ road through the red hills. Goblins have taken it, and they ride boars.',
   fling: 'The goblins’ town, built on three hills. They get around by catapult. The chief rides a giant wolf.',
+  bowl: 'The goblins’ fighting pit at night. A chained troll hits anyone who gets close, and the crowd throws things.',
   cistern: 'The flooded hall at the bottom of the well. The old kings kept a giant axolotl here as a pet. Nobody has fed it for a thousand years.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room

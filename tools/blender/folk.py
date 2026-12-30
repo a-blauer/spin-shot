@@ -3,6 +3,7 @@
 # folk_pack.mjs puts all of them into public/folk_<set>.json. Space as in rig.py: x to its left hand (x > 0 is the Front side), y up, z ahead; one unit a centimetre.
 #   python3 gob_basher.py            sculpts one, writes out/folk/<Name>.json and pub/beh_<name>.json for the studio (tools/look/look.py)
 # What is dyed: skin and cloth come in several colours, picked for each creature in the game. A piece in GSKIN takes the first dye, one in CLOTH the second (dye=0: it stays as painted).
+from scipy.spatial import cKDTree
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from carve import *
@@ -279,6 +280,9 @@ class Folk(Carve):
             see = fw.seen({'V': Pr, 'N': fw.vnormals(Pr, H['T']), 'A': H['A']}, air, far); hd = hd * fw.unstep(see, 0.10, 0.30)      # what nobody sees needs no facets
             lods = []
             for t in tr[:2]: v, tt = fw.cut(H, t, hd); v = v - fw.vnormals(v, tt) * 0.45 * k if g != 'skin' and t == tr[1] else v; P_, N_, (C_, W_, cv_), ix = fw.corners(H, v, tt, [C, W, cv]); lods.append((P_, N_, np.clip(C_, 0, 1), W_, cv_, ix))
+            if g in getattr(self, 'soften', {}):      # (NOTES 578) long hair is lit as the body under it is, more than lock by lock: (how much, over how far)
+                q_, R_ = self.soften[g]
+                for i_, (P_, N_, *z_) in enumerate(lods): kt = cKDTree(P_); nb = kt.query_ball_point(P_, R_); Ns = np.array([np.mean(N_[b_], 0) for b_ in nb]); Ns /= np.maximum(np.linalg.norm(Ns, axis=1, keepdims=True), 1e-6); N2 = N_ * (1 - q_) + Ns * q_; N2 /= np.maximum(np.linalg.norm(N2, axis=1, keepdims=True), 1e-6); lods[i_] = (P_, N2, *z_)
             wh.append((g, lods, H)); print(f"  {g}: {len(H['V'])} fine corners, facets {' / '.join(str(len(l[5])) for l in lods)}")
         for li, M in ((0, self), (1, self.lo)): self.relay(M, [q for g_ in groups for q in g_[1]], [{'V': lods[li][0], 'T': lods[li][5]} for g, lods, H in wh], k)
         for gi, (g, lods, H) in enumerate(wh):
@@ -307,9 +311,10 @@ class Folk(Carve):
             if r_.startswith('Leg') or r_.startswith('Arm'):
                 n = {'ArmFront': 'ArmF', 'ArmBack': 'ArmB', 'LegFront': 'LegF', 'LegBack': 'LegB'}[r_]
                 if J is None or t == 'shield': return {n + '1': 1.0}
+                if t == 'chain': return {n + '2': 1.0}      # (what hangs from the irons on a wrist goes with the irons)
                 a, b = V(J[0]), V(J[1]); d = unit(b - a); L = float(np.linalg.norm(b - a)); q = p if t in ('pants', 'sleeve', 'wing', 'line') else self.mid[kk]
                 if r_ in getattr(self, 'flap', ()): u = sstep(abs(a[0]) - 0.06 * height, abs(a[0]) + 0.06 * height, abs(q[0])); return {n + '1': 1 - u, n + '2': u}
-                up = unit(V(self.piv[r_]) - a); m = unit(d - up); e = float((q - a) @ m); u = sstep(-0.18 * L, 0.18 * L, e); v = 1.0 if t in ('foot', 'toe', 'nail', 'palm', 'finger', 'thumb', 'hoof') and float((q - b) @ d) > -0.35 * L else sstep(0.94 * L, 1.04 * L, float((q - a) @ d)); return {n + '1': (1 - u) * (1 - v), n + '2': u * (1 - v), n + '3': v}
+                up = unit(V(self.piv[r_]) - a); m = unit(d - up); e = float((q - a) @ m); u = sstep(-0.18 * L, 0.18 * L, e); v = 1.0 if t in ('foot', 'toe', 'nail', 'palm', 'finger', 'thumb', 'hoof') and (float((q - b) @ d) > -0.35 * L or r_ in getattr(self, 'boneof', {})) else sstep(0.94 * L, 1.04 * L, float((q - a) @ d)); return {n + '1': (1 - u) * (1 - v), n + '2': u * (1 - v), n + '3': v}
             b = self.bone_of({'role': r_, 'tag': t}, p); return b if isinstance(b, dict) else {b: 1.0}
         self.span, self.mid = {}, {}; by = {}
         for i, kk in enumerate(self.K): by.setdefault(kk, []).append(i)

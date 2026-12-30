@@ -130,7 +130,7 @@ export const COSMETICS = {
     { id: 'dragon', name: 'Little Dragon', a: 0x2f8a5a, b: 0xe8c060, ml: 7 }, { id: 'moth', name: 'Moon Moth', a: 0xb8e6c4, b: 0xf6f2e6, ml: 15 }, { id: 'dragonpads', name: 'Dragonscale Pads', a: 0x1c6a4c, b: 0xe0a83e, ml: 23 },
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'antlers', name: 'Hunter\u2019s Antlers', a: 0x6a4428, b: 0xcdb48a, ch: 'elite25' }, { id: 'tusks', name: 'Behemoth Tusks', a: 0x4a3a34, b: 0xeadfc2, ch: 'hard8' }, { id: 'crystals', name: 'Crystal Pads', a: 0x5a5a66, b: 0x4ad0d8, ch: 'lvgun14' },
-    { id: 'goldgnome', name: 'Golden Gnome', a: 0xe8b03a, b: 0xf6e0a0, ch: 'legend10' }, { id: 'magpie', name: 'Magpie', a: 0x16181e, b: 0x2a6ad0, ch: 'win_frost' }, { id: 'orbit', name: 'Circling Spores', a: 0xf2e8d5, b: 0x9be24a, ch: 'maps6' },
+    { id: 'goldgnome', name: 'Golden Gnome', a: 0xe8b03a, b: 0xf6e0a0, ch: 'legend10' }, { id: 'magpie', name: 'Magpie', a: 0x16181e, b: 0x2a6ad0, ch: 'win_frost' }, { id: 'troll', name: 'Little Troll', a: 0x7c7086, b: 0xc4b2ac, ch: 'lvgun28' }, { id: 'orbit', name: 'Circling Spores', a: 0xf2e8d5, b: 0x9be24a, ch: 'maps6' },
   ],
   waist: [
     { id: 'belt', name: 'Plain Belt' }, { id: 'holster', name: 'Holster', a: 0x4E3324, b: 0x2a2a32 }, { id: 'twin', name: 'Twin Holsters', a: 0x3a2a22, b: 0x46464e, need: ['kills', 700] },
