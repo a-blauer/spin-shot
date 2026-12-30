@@ -35,7 +35,7 @@ def fade(x, a=0.0004, r=0.012):
     x = np.array(x, float); na, nr = min(len(x) // 2, n_(a)), min(len(x) // 2, n_(r)); w = np.ones(len(x)); w[:na] = np.linspace(0, 1, na); w[-nr:] *= 0.5 * (1 + np.cos(np.linspace(0, np.pi, nr))); return (x.T * w).T
 def lay(*parts, d=None):
     """things put together: x, or (x, when), or (x, when, how much)"""
-    it = [(p, 0.0, 1.0) if not isinstance(p, tuple) else (p[0], p[1], p[2] if len(p) > 2 else 1.0) for p in parts]; st = any(np.ndim(p[0]) == 2 for p in it); n = n_(d) if d else max(n_(max(s, 0)) + len(x) for x, s, g in it)
+    it = [(p, 0.0, 1.0) if not isinstance(p, tuple) else (p[0], p[1], p[2] if len(p) > 2 else 1.0) for p in parts]; st = any(np.ndim(p[0]) == 2 for p in it); n = n_(d) if d else max(int(round(max(s, 0) * SR)) + len(x) for x, s, g in it)
     o = np.zeros((n, 2)) if st else np.zeros(n)
     for x, s, g in it:
         x = np.asarray(x, float); i = int(round(max(0, s) * SR)); j = min(n, i + len(x))
@@ -208,9 +208,9 @@ def tear(d, rate=700, b=None, lo=600, press=None, size=1.0, kind='fibre'):
     t = when(d, rate, None, None if press is None else press); return crowd(grains(kind, 14, size), t, heavy(len(t), 1.5, 0.12) * R.uniform(0.5, 1, len(t)), d + 0.04)
 
 # ================================================================== air
-def hiss(d, dark=0.0):
+def hiss(d, dark=0.0, rough=1.0):
     """air torn into eddies: big slow ones carrying small quick ones, so it never lies as flat as made-up noise does"""
-    n = n_(d); x = R.standard_normal(n); a = lp(R.standard_normal(n), 28, 1); b = lp(R.standard_normal(n), 190, 1); x *= np.exp(0.55 * a / (a.std() + 1e-9)) * np.exp(0.35 * b / (b.std() + 1e-9)); return lp(x, 9000 * (1 - dark) + 300, 1) / 3
+    n = n_(d); x = R.standard_normal(n); a = lp(R.standard_normal(n), 28, 1); b = lp(R.standard_normal(n), 190, 1); x *= np.exp(0.55 * rough * a / (a.std() + 1e-9)) * np.exp(0.35 * rough * b / (b.std() + 1e-9)); return lp(x, 9000 * (1 - dark) + 300, 1) / 3
 @nb.njit(cache=True, fastmath=True)
 def _aeol(v, dia, amp, noise, sr, q):
     n = v.shape[1]; y = np.zeros(n)
@@ -221,15 +221,15 @@ def _aeol(v, dia, amp, noise, sr, q):
             if r < 0.05: r = 0.05
             s = (1 - r * r) * math.sqrt(1.0) ; z = s * noise[e, i] + 2 * r * math.cos(w) * y1 - r * r * y2; y2 = y1; y1 = z; y[i] += z * amp[e] * (v[e, i]) ** 2.6
     return y
-def swish(d, speed, dia=0.012, reach=(0.25, 1.0), n=9, q=2.6, near=0.5, wide=0.25):
+def swish(d, speed, dia=0.012, reach=(0.25, 1.0), n=9, q=2.6, near=0.5, wide=0.25, by=True):
     """a stick or blade through the air (Aeolian: each bit of it sings at the speed it goes, by how thick it is). speed: m/s at the tip, a curve; near: when it passes you"""
-    s = np.asarray(speed, float); r = np.linspace(reach[0], reach[1], n); v = s[None, :] * r[:, None]; ds = dia * (1 + wide * R.standard_normal(n)); no = np.stack([hiss(len(s) / SR) for _ in range(n)]); y = _aeol(v, np.abs(ds), 1 / np.arange(1, n + 1)[::-1] ** 0.3, no, float(SR), q); t = np.linspace(0, 1, len(s)); g = 1 / (0.25 + ((t - near) / 0.35) ** 2); return nrm(y * g)
+    s = np.asarray(speed, float); r = np.linspace(reach[0], reach[1], n); v = s[None, :] * r[:, None]; ds = dia * (1 + wide * R.standard_normal(n)); no = np.stack([hiss(len(s) / SR) for _ in range(n)]); y = _aeol(v, np.abs(ds), 1 / np.arange(1, n + 1)[::-1] ** 0.3, no, float(SR), q); t = np.linspace(0, 1, len(s)); g = 1 / (0.25 + ((t - near) / 0.35) ** 2) if by else 1; return nrm(y * g)
 def arc(d, v, at=0.55, sharp=2.4):
     """the speed of a swing: up to v at `at`, and out"""
     t = t_(d) / d; return v * np.where(t < at, np.clip(np.sin(np.pi / 2 * np.minimum(t, at) / at), 0, 1) ** sharp, np.clip(np.cos(np.pi / 2 * np.clip((t - at) / (1 - at), 0, 1)), 0, 1) ** (sharp * 0.8)) + 0.4
-def blow(d, press, cav=((700, 3), (1900, 4), (3800, 3)), dark=0.1, dry=0.25):
+def blow(d, press, cav=((700, 3), (1900, 4), (3800, 3)), dark=0.1, dry=0.25, rough=1.0):
     """breath or bellows through a gap into a hollow: cav = [(Hz, how sharp), …]"""
-    x = hiss(d, dark) * np.asarray(press, float); o = dry * x
+    x = hiss(d, dark, rough) * np.asarray(press, float); o = dry * x
     for i, (f, q) in enumerate(cav): w = 2 * np.pi * f / SR; r = np.exp(-w / (2 * q)); o = o + signal.lfilter([1 - r * r], [1, -2 * r * np.cos(w), r * r], x) * (0.8 ** i)
     return nrm(o)
 def puff(d=0.25, size=1.0, wet=0.0, a=0.004):
@@ -295,7 +295,7 @@ def _lip(f, press, lip, noise, n, sr, dark, q, open_):
     return y
 def horn(f, press, lip=0.98, dark=0.35, breath=1.0, q=5.0, open_=0.12, bell=1.0):
     """lips against a cow's horn or a brass pipe. f and press are curves"""
-    f = np.asarray(f, float); n = len(f); y = _lip(f, np.asarray(press, float), lip, R.standard_normal(n) * breath, n, float(SR), dark, q, open_); y = drive(nrm(hp(y, 45, 2)), 1.2 + bell); return nrm(0.45 * y + bell * 1.6 * hp(y, 950, 1))
+    f = np.asarray(f, float) * 0.949; n = len(f); y = _lip(f, np.asarray(press, float), lip, R.standard_normal(n) * breath, n, float(SR), dark, q, open_); y = drive(nrm(hp(y, 45, 2)), 1.2 + bell); return nrm(0.45 * y + bell * 1.6 * hp(y, 950, 1))
 @nb.njit(cache=True, fastmath=True)
 def _jet(f, press, q, noise, n, sr, gain_):
     y = np.zeros(n); y1 = 0.0; y2 = 0.0; N = 4096; dl = np.zeros(N); w = 0
@@ -403,6 +403,23 @@ def jingle(n=5, d=0.12, f=3600, v=1.0): return nrm(crowd([nrm(hit(cup(f * u(.8, 
 def cork(f=560, v=1.0):
     """a cork out of a bottle"""
     return nrm(lay((nrm(hit(tube(f, 4.5, 5, True, 0.75), 0.35, None, 0.3)), 0.004, 1), (nrm(rub(np.linspace(30, 90, n_(0.03)), np.linspace(.2, 1, n_(0.03)), lump(1300, 'cork', 10), 0.6)), 0, 0.3), (blow(0.05, np.exp(-t_(0.05) / 0.012), ((f * 2.2, 1.5), (3000, 1.5)), 0, 0.3), 0.005, 0.25))) * v
+def E_(d, a=0.1, hold=0.6, top_=0.85, p=1.0): a = min(a, d * .8); return soft([(0, 0), (a, 1), (min(d * .97, max(d * hold, a + d * .05)), top_), (d, 0)], d) ** p
+def quake(d, e=None, f=58, rate=46, m='cork', n=14):
+    """the ground: many dull heavy knocks under one another"""
+    e = E_(d) if e is None else e; g = [thud(f * u(.7, 1.7), m, u(9, 17), 12) for _ in range(n)]; t = when(d, rate); return nrm(crowd(g, t, R.uniform(.3, 1, len(t)) * np.interp(t, np.linspace(0, d, len(e)), e), d + .3))
+def grind(d, v=30, f=240, m='stone', e=None, grit=.25, rough=.95, top_=None):
+    """stone over stone, iron over stone: v a speed or a curve (cm/s)"""
+    v = np.asarray(v, float) * np.ones(n_(d)); e = E_(d) if e is None else e; top_ = top_ or min(4200, max(1000, f * 10)); w = .3 + .7 * np.clip(np.abs(lp(R.standard_normal(n_(d)), 11, 1)) * 32, 0, 1.6); return nrm(lay((rub(v * w, e * w, lump(f, m, 24, 1.2), rough, None, top_, .3), 0, 1), (creak(np.clip(v * .8, 4, 60) * np.ones(n_(d)), lump(f * 1.3, m, 24, 1.4, .35), jit=.45, own=.05)[:n_(d)] * e, 0, .5), (nrm(strew('grit', d, 1500, 1500, 1.3)[:n_(d)]) * e, 0, grit), (nrm(strew('pebble', d, 70, 70, 1.2)[:n_(d)]) * e, 0, grit)))
+def rolling(d, turns, f=120, m='oak', e=None, bump=.6, m2='stone'):
+    """something round on a floor: turns a second, a curve; it is never quite round"""
+    r = np.asarray(turns, float) * np.ones(n_(d)); e = E_(d) if e is None else e; ph = np.cumsum(r) / SR; w = (1 - bump) + bump * np.clip(.5 + .5 * np.sin(2 * np.pi * ph) + .25 * np.sin(4 * np.pi * ph + 1), 0, 1.4) ** 1.5; return nrm(lay((rub(r * 55 + 2, e * w, lump(f, m, 20, 1.3, .5), 1.05, None, 2600), 0, 1), (creak(np.maximum(r * 7, 3), lump(f * 2.1, m2, 16, .8), jit=.4, own=.05)[:n_(d)] * e * w, 0, .35)))
+def steam(d, e=None, c=((1700, 1.6), (4300, 1.6)), chat=0.15, low=0.3):
+    """out of a valve: it hisses, and the valve cannot keep still"""
+    e = E_(d, .02, .5, .7) if e is None else e; t = t_(d); v = 1 - chat * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(38 + 9 * lp(R.standard_normal(len(t)), 3, 1) * 40) / SR)); return nrm(lay((hp(blow(d, e * v, c, 0, .5, .35), 700, 1), 0, 1), (blow(d, e, ((320, 1.2), (760, 1.3)), .3, .1, .6), 0, low * .6)))
+def plate_(f, m='iron', k=.6, ms=.4, d=None): return nrm(hit(join(board(f, m, 1.7, 1.0, (.27, .33), k=k, top=11000), gain(lump(f * 3.2, m, 14, k * .5, .3), .5)), ms, d, .4, .15))
+def chain_(d, r0=60, r1=None, size=1.3, e=None, drag_=.25): x = strew('link', d, r0, r1, size, None, 14, 1.8)[:n_(d)]; e = np.ones(n_(d)) if e is None else e; return nrm(lay((nrm(x) * e, 0, 1), (rub(120 * e + 2, e, lump(1300, 'iron', 14, .3), .85, None, 6500), 0, drag_)))
+def through(x, b, wet=.6): y = ring(b, np.asarray(x) * .02, len(x) / SR)[:len(x)]; return nrm((1 - wet) * nrm(x) + wet * nrm(y))
+def sag_(a, b, d, bend=.5): return a * (b / a) ** (np.linspace(0, 1, n_(d)) ** bend)
 # ================================================================== places
 def place(x, size=(5, 4, 2.7), hard=0.75, dark=0.5, wet=0.3, src=(0.35, 0.3, 0.45), ear=(0.62, 0.7, 0.55), tail=0.4, stereo=True, width=0.18, order=5):
     """in a room: the walls it really has give the sound back one after the other, each time duller; then a tail"""

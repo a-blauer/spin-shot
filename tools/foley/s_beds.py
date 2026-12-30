@@ -1,0 +1,51 @@
+"""What the air of a place sounds like: loops of eight seconds or more that join their own ends. Wind is twigs and leaves, a hall is what happens in it a long way off."""
+from kit import *
+from s_p_works import plate_, cogs, tickle, chuff, steam, fire, belt
+from s_p_wood import bees
+from s_p_hill import sing, gem
+from s_p_heart import string, beat
+L = 8.0
+def slow(d, lo, hi, n=5):
+    """a curve that wanders and comes round"""
+    t = t_(d); s = sum(np.sin(2 * np.pi * k * t / L + u(0, 6.28)) / k ** .6 for k in range(1, n + 1)); s = (s - s.min()) / (s.max() - s.min() + 1e-9); return lo + (hi - lo) * s
+def two(f): return np.stack([f(), f()], 1)
+def gust(d, v, twig=.006, leaf=.35, deep=.5): x = lay((nrm(swish(d, v, twig, (.5, 1), 8, 2.0, by=False)), 0, 1), (nrm(swish(d, v * .8, twig * 5, (.5, 1), 6, 1.6, by=False)), 0, deep)); w = (v - v.min()) / (v.max() - v.min() + 1e-9); return nrm(x) + leaf * nrm(nrm(strew('leaf', d, 420, 420, 1.4)[:n_(d)]) * (.15 + .85 * w ** 1.5))
+def bed(make, ev=(), far=(9, 7, 4), wet=.5, tail=1.4, dark=.6, mix=1.0, len_=L):
+    """make(d): stereo ground of it. ev: (sound, when, where, how loud) things that happen, heard through the place"""
+    y = loop(len_, lambda d: shelf(shelf(hp(make(d), 60), 240, -9, False), 1500, 5)); y = y / (np.sqrt(np.mean(y ** 2)) + 1e-9) * .1 * mix
+    if ev: e = lay(*[(pan(nrm(x), p), t, g) for x, t, p, g in ev], d=len_ + .5); dry = e * .5; o = place(e, far, .75, dark, wet, tail=tail); o[:len(dry)] += 0; y = y + round_(o, len_)[:len(y)] * 1.15
+    k = n_(.5); return np.concatenate([y[-k:], y, y[:k]])
+def B(name, f, **k): S('S_Amb' + name, 1, lambda i: f(), loops=True, own=True, br='96k', r=0, peak_=-5, **k)
+def drop(f=None, big=1.0): r = u(1.6, 3.2) * big; return lay((nrm(bubble(r, .02, 1.6)), .004, 1), (nrm(hit(lump(u(1500, 2600), 'stone', 8, .3), .06)), 0, .3), (nrm(bubble(r * .6, .02)), .03, .3))
+def drips(n, g=.3, big=1.0): return [(drop(big=big), t, u(-.8, .8), g * u(.4, 1)) for t in R.uniform(0, L, n)]
+def air_(d, c=((130, 1.2), (320, 1.3)), lo=.5, hi=1.0, dark=.6): return blow(d, slow(d, lo, hi), c, dark, 0, .5)
+def ticks(n, make, g): return [(make(), t, u(-.8, .8), g * u(.4, 1)) for t in R.uniform(0, L, n)]
+B('Wind', lambda: bed(lambda d: two(lambda: gust(d, slow(d, 2.6, 7.5)))))
+B('Water', lambda: bed(lambda d: two(lambda: nrm(bubbles(d, 620, (1.1, 9), 620, .02, .7)[:n_(d)] * slow(d, .6, 1)) + .5 * air_(d, ((420, 1.1), (1100, 1.1)), .6, 1, .3)), [(splash(.5, .7, .5), u(0, L), u(-.8, .8), .25) for _ in range(3)]))
+def rails():
+    e = []
+    for k in range(4):
+        for j, (t, g) in enumerate(((0, .9), (.16, .8), (.62, .55), (.78, .45))): e.append((lay((plate_(150, 'iron', .2, .8), 0, .6), (thud(62, 'cork', 11), 0, 1)), k * 2.0 + t, (-.2, -.2, .5, .5)[j], g))
+    return e + [(chuff(120, .6), k * .5 + .1, .1, .22) for k in range(16)]
+B('Train', lambda: bed(lambda d: two(lambda: nrm(rolling(d, 3.0, 82, 'iron', np.ones(n_(d)), .3, 'iron')) + .5 * nrm(quake(d, np.ones(n_(d)), 50, 34)[:n_(d)]) + .35 * gust(d, slow(d, 9, 13), .01, .05)), rails(), wet=.12, tail=.4))
+def pigeon(): return lay(*[(throat(.16, sag_(330, 300, .16) * (1 + .06 * np.sin(2 * np.pi * 24 * t_(.16))), [(0, 'u'), (1, 'u')], .5, .4, .2, .1, 0, .3, E_(.16, .04, .6, .8)), k * .21, .6 + .2 * (k == 1)) for k in range(3)])
+def murmur(d): return nrm(lay(*[(lp(throat(u(.16, .3), u(100, 210) * np.ones(1), [(0, 'uh'), (.5, ('a', 'o', 'e', 'u')[int(R.integers(4))]), (1, 'm')], u(.85, 1.1), .3, .2, .1, 0, .5, None), 900, 1), t, u(.2, 1)) for t in R.uniform(0, d - .35, int(d * 9))], d=d))
+B('Halt', lambda: bed(lambda d: two(lambda: .7 * murmur(d) + .8 * air_(d)), [(lay((nrm(hit(board(180, 'oak', 1.4), .5)), 0, 1), (tickle(1200, 'brass'), 0, .5)), k * 1.0, -.3, .30 + .06 * (k % 2)) for k in range(8)] + [(pigeon(), t, u(-.8, .8), .22) for t in (1.7, 5.3)] + [(chuff(110, .4, .9), t, .6, .22) for t in (.4, 2.4, 4.4, 6.4)], far=(40, 24, 14), wet=.6, tail=2.0))
+B('Brew', lambda: bed(lambda d: two(lambda: nrm(bubbles(d, 90, (5, 18), 90, .03, .6)[:n_(d)]) * .5 + .7 * air_(d) + .5 * nrm(belt(d, np.ones(n_(d)) * .7, 105)[:n_(d)] if False else quake(d, np.ones(n_(d)), 54, 24)[:n_(d)])), [(chuff(100, .8), k * 1.0, -.4, .34) for k in range(8)] + [(nrm(hit(cup(u(1500, 2300), 'glass', .5, 5), .06)), t, u(-.8, .8), .14 * u(.4, 1)) for t in R.uniform(0, L, 12)] + [(thud(150, 'leather', 6), k * .8 + .3, .5, .14) for k in range(10)], far=(24, 18, 10), wet=.45, tail=1.0))
+B('Iron', lambda: bed(lambda d: two(lambda: nrm(fire(d, slow(d, .6, 1), 1.6)[:n_(d)]) + .5 * nrm(quake(d, np.ones(n_(d)), 44, 22)[:n_(d)])), [(lay((plate_(230, 'iron', 1, .3), 0, 1), (nrm(hit(bar(520, 'steel', .3), .15)), 0, .4)), t, .5, .22) for t in (.9, 1.75, 2.6, 5.6, 6.45)] + [(chain_(1.4, 24, 10, 1.6), 3.7, -.6, .16)], far=(34, 24, 16), wet=.6, tail=1.6))
+B('Yard', lambda: bed(lambda d: two(lambda: gust(d, slow(d, 1.6, 4.2), .008, .12)), ticks(9, lambda: tickle(u(1200, 2600)), .16) + drips(5, .22) + [(creak(soft([(0, 10), (.5, 22), (1.1, 9)], 1.1), board(130, 'iron', 2, 1.4), jit=.3), 4.6, -.6, .12), (plate_(170, 'iron', .8, .7), 6.9, .7, .08)], far=(40, 30, 12), wet=.35, tail=.8))
+B('Hive', lambda: bed(lambda d: two(lambda: lp(bees(d, 26, 150, 235), 1500, 2) + .16 * bees(d, 5, 205, 270) + .4 * air_(d)), [(creak(soft([(0, 6), (.5, 15), (1.0, 7)], 1.0), board(105, 'oak', 1.9, k=1.4), jit=.35), t, p, .16) for t, p in ((2.1, -.5), (6.0, .6))] + drips(4, .12, 1.6), far=(10, 10, 16), wet=.4, tail=.7))
+B('Mine', lambda: bed(lambda d: two(lambda: air_(d, ((95, 1.4), (230, 1.5), (520, 1.5)), .3)), drips(8, .3) + [(lay((nrm(hit(bar(900, 'iron', .2, k=.5), .1)), 0, .7), (nrm(hit(lump(420, 'stone', 18, .7), .3)), 0, 1)), t, .7, .13) for t in (.6, 1.45, 2.3, 4.9, 5.75)] + [(lay((steam(.7), 0, .3), (thud(66, 'cork', 12), .62, 1)), k * 2.0 + .2, -.6, .22) for k in range(4)] + [(creak(soft([(0, 9), (.9, 5)], .9), board(120, 'oak', 2), jit=.4), 3.5, .2, .12)], far=(12, 40, 6), wet=.7, tail=1.8))
+B('Glim', lambda: bed(lambda d: np.stack([lay(*[(sing(d, f * (1 + .002 * c), slow(d, .1, 1, 3)), 0, g) for f, g in ((220, 1), (330, .6), (385, .4))])[:n_(d)] * .5 + .8 * air_(d) for c in range(2)], 1), [(lay((drop(), 0, .5), (gem(f, 1.0, .08, 1.4), .003, 1)), t, u(-.8, .8), .22 * u(.5, 1)) for t, f in zip(np.sort(R.uniform(0, L, 7)), R.choice([660, 754, 880, 990, 1155], 7))], far=(24, 30, 12), wet=.7, tail=2.4))
+B('Hold', lambda: bed(lambda d: two(lambda: air_(d, ((62, 2.2), (124, 2), (260, 1.6)), .4)), drips(3, .26, 1.4) + ticks(5, lambda: nrm(hit(lump(u(300, 700), 'stone', 18, .7), .3)), .16) + [(blow(1.8, E_(1.8, .6, .6, .7), ((420, 5), (860, 5)), .1, .02), 3.0, .8, .08)], far=(50, 70, 24), wet=.8, tail=2.6))
+B('Tomb', lambda: bed(lambda d: two(lambda: .9 * air_(d) + .35 * nrm(bottle(np.full(n_(d), 98. * u(.99, 1.01)), slow(d, .05, .8, 4), 16, 2.6)) + .22 * nrm(bottle(np.full(n_(d), 147. * u(.99, 1.01)), slow(d, .02, .7, 5), 16, 2.6))), [(drop(big=1.7), t, -.2, g) for t, g in ((.8, .34), (1.5, .16), (4.9, .34), (5.6, .16))] + [(chain_(.9, 10, 4, 1.6), 6.6, .7, .1)], far=(18, 18, 30), wet=.75, tail=2.2))
+B('Cist', lambda: bed(lambda d: two(lambda: nrm(bubbles(d, 700, (.8, 6), 700, .02, .6)[:n_(d)]) * .8 + .6 * air_(d, ((300, 1.1), (900, 1.1)), .7, 1, .3)), drips(6, .34, 1.5) + [(blow(2.2, E_(2.2, .9, .6, .7), ((150, 2), (420, 2)), .4, .02), 2.6, .2, .22)], far=(60, 60, 14), wet=.8, tail=3.0))
+B('Cave', lambda: bed(lambda d: two(lambda: air_(d, ((110, 1.8), (270, 1.8), (610, 1.8)), .25)), drips(9, .34) + ticks(3, lambda: nrm(strew('pebble', .4, 30, 6)), .12), far=(20, 26, 10), wet=.75, tail=2.2))
+B('Stone', lambda: bed(lambda d: two(lambda: air_(d, ((80, 1.8), (190, 1.6), (420, 1.4)), .4)), drips(4, .24) + ticks(4, lambda: nrm(hit(lump(u(280, 600), 'stone', 18, .8), .4)), .16), far=(22, 18, 9), wet=.7, tail=1.8))
+B('Fire', lambda: bed(lambda d: two(lambda: nrm(fire(d, slow(d, .6, 1), 1.1)[:n_(d)]) + .4 * nrm(strew('spark', d, 40, 40, 1.4)[:n_(d)]))))
+B('Machine', lambda: bed(lambda d: two(lambda: nrm(rolling(d, 2.5, 100, 'iron', np.ones(n_(d)), .3, 'iron')) + .4 * nrm(cogs(d, 12, 12, 520)[:n_(d)])), [(chuff(120, .6), k * .8, 0, .3) for k in range(10)] + [(plate_(u(200, 300), 'iron', .8, .5), t, u(-.8, .8), .14) for t in (1.1, 4.3, 6.4)], far=(16, 14, 7), wet=.4, tail=.9))
+B('Wing', lambda: bed(lambda d: two(lambda: nrm(swish(d, slow(d, 7, 15), .16, (.6, 1), 7, 1.7, by=False)) + .3 * gust(d, slow(d, 4, 9), .008, .2)), [(creak(soft([(0, 5), (.8, 13), (1.6, 6)], 1.6), lump(140, 'leather', 22, 2.4), jit=.4), t, p, .2) for t, p in ((1.4, -.5), (5.2, .6))] + [(nrm(hit(bar(f, 'box', .22, k=1.6), .3)), t, .7, .10) for t, f in zip((3.1, 3.4, 3.95, 6.6, 7.1), (520, 594, 780, 693, 520))], far=(80, 60, 30), wet=.35, tail=1.0, len_=L), )
+B('Hoard', lambda: bed(lambda d: two(lambda: .9 * gust(d, slow(d, 3, 8), .02, 0) + .22 * nrm(sum(ring(np.array([[f], [.9], [1.]]), hiss(d) * slow(d, 0, 1, 4), d)[:n_(d)] for f in (147, 196, 220, 294)))), [(nrm(strew('coin', .7, 24, 8, .9, .3)), t, u(-.8, .8), .13) for t in (1.2, 3.9, 6.3)], far=(60, 60, 30), wet=.7, tail=2.2))
+B('Ribs', lambda: bed(lambda d: two(lambda: .9 * gust(d, slow(d, 3, 7), .03, 0) + .3 * nrm(sum(bottle(np.full(n_(d), f * u(.995, 1.005)), slow(d, .02, .7, 4), 18, 2.2) for f in (87, 116, 131)))), [(creak(soft([(0, 6), (.7, 15), (1.4, 7)], 1.4), lump(190, 'leather', 20, 2.2), jit=.4), 2.4, -.5, .16), (nrm(hit(lump(260, 'bone', 20, 1.6), .7)), 6.1, .6, .14)], far=(30, 60, 24), wet=.6, tail=1.6))
+B('Heart', lambda: bed(lambda d: two(lambda: .8 * nrm(fire(d, slow(d, .4, .8), 1.8)[:n_(d)]) + .5 * air_(d, ((70, 1.8), (180, 1.6)), .5)), [(string(f, 2.6, 1.6), t, p, .14) for t, f, p in ((.7, 52, -.4), (3.2, 69, .5), (5.8, 58.5, 0))] + [(beat(38, 26), t, 0, g) for t, g in ((1.0, .34), (1.34, .22), (5.0, .34), (5.34, .22))], far=(24, 26, 14), wet=.5, tail=1.2))
+B('Jaws', lambda: bed(lambda d: two(lambda: .7 * gust(d, slow(d, 3, 8), .025, 0) + .35 * nrm(sum(bottle(np.full(n_(d), f * u(.995, 1.005)), slow(d, .02, .8, 5), 18, 2.2) for f in (98, 123, 147, 165)))), [(nrm(strew('coin', .4, 18, 6, .8, .2)), t, u(-.8, .8), .10) for t in (2.2, 6.6)] + [(beat(38, 26), t, 0, g) for t, g in ((3.6, .24), (3.94, .15))], far=(30, 40, 16), wet=.55, tail=1.6))

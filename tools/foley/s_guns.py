@@ -22,7 +22,7 @@ def slide_(d, v=40, at=0.02, loud=0.05, b=None, top_=7000): return (rub(arc(d, v
 def gas(d, at=0.01, loud=0.08, c=((900, 1.2), (2600, 1.5))): return (blow(d, np.exp(-t_(d) / (d * 0.28)) * (1 - np.exp(-t_(d) / 0.006)), c, 0.0, 0.3), at, loud)
 def thump(f=70, ms=6, loud=0.5, at=0.0, m='skin'): return (nrm(hit(skin(f, m, 0.7, 0.2), ms, None, 0.3)), at, loud)
 LEVEL = {'TeslaCoil': -12.5, 'Thunderhead': -11.5, 'WilloWisp': -17.5, 'HellfireHose': -17, 'Buzzsaw': -12.5, 'FanofKnives': -14, 'Carpenter': -15, 'ComeBackKid': -14.5, 'WilliamTell': -12, 'LoadedDice': -15, 'Gusher': -19, 'OldFaithful': -19}      # how loud those are that had no recording before
-def gun(name, n=3, dense=0.0, air=0.62): k = re.sub(r'[^A-Za-z]', '', name); return S('G_' + k, n, dense=dense, air=air, r=0.06, br='112k', up=1.0, **({'level': LEVEL[k]} if k in LEVEL else {}))
+def gun(name, n=3, dense=0.0, air=0.62): k = re.sub(r'[^A-Za-z]', '', name); return S('G_' + k, n, dense=dense, air=air, r=0.06, br='112k', up=2.0 if name == 'Copperhead' else 1.0, **({'level': LEVEL[k]} if k in LEVEL else {}))
 # ---------------------------------------------------------------- pistols
 @gun('Saloon Six', 3)
 def _(i): return add(blast(1.5, 0.95, 0.017, 0.085, 82, ((380, 1.6, 1), (980, 1.7, .7)), 1.0), metal('bar', 720, 0.006, 0.08, 0.6), clack(520, 0.13, 0.10), ratchet(2, 0.045, 2100, 0.15, 0.09), gas(0.22, 0.012, 0.10))

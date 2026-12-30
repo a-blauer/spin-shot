@@ -5,6 +5,7 @@ import { Radio } from './radio.js';
 import { TRIM, VAR, LOOPS } from './audio_trim.js';
 import PACKS from './audio_packs.json';
 import { spaceOf, PLACE } from './spaces.js';
+import { Score } from './score.js';
 export const voiceOf = (E) => (E && E.boss && { GraftStag: 'S_StagRoar', Lamplighter: 'S_LampRoar', Gaffer: 'S_GafferRoar', Mouldwarp: 'S_MoleRoar', Gilded: 'S_GiltRoar', Rootworm: 'S_WormRoar' }[E.boss.art]) || 'S_BossRoar';   // (NOTES 459) a boss with a voice of its own
 
 // ---- The mix ---------------------------------------------------------------------------------------------------
@@ -41,38 +42,11 @@ export class Audio {
     if (this.radio) this.radio.setActive(on);
     this.score(on && this.radio && this.radio.busy() ? 'off' : mode);
   }
-  // Small generative score (no samples): bass, plucked lead and drums on a 16-step loop in A minor.
-  // mode: 'off' | 'calm' | 'fight' | 'boss' | 'casino'
+  // the game's own score (score.js). mode: 'off' | 'calm' | 'fight' | 'boss' | 'casino' | 'village'
   score(mode) {
-    this.musicMode = mode;
-    if (!this.ctx || this._mus) return;
-    const ctx = this.ctx;
-    this.musicGain = ctx.createGain(); this.musicGain.gain.value = (this.musicVol ?? 0.5) * 0.8; this.musicGain.connect(this.musicBus);
-    const out = this.musicGain;
-    const noise = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    const tone = (t, f, dur, type, vol, cut) => { const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter(); o.type = type; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = cut; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02); };
-    const kick = (t) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.2); };
-    const hat = (t, v) => { const s = ctx.createBufferSource(), g = ctx.createGain(), hp = ctx.createBiquadFilter(); s.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 6000; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(hp); hp.connect(g); g.connect(out); s.start(t); s.stop(t + 0.06); };
-    const hz = (n) => 55 * Math.pow(2, n / 12);
-    const prog = { calm: [0, 0, 5, 7], fight: [0, 0, 5, 7], boss: [0, 1, 0, 6], casino: [3, 8, 5, 10], village: [3, 10, 8, 10] };   // roots, semitones above A (the village sits in C major)
-    const arp = [0, 7, 12, 15, 12, 7, 19, 15];
-    let step = 0, next = 0;
-    this._mus = setInterval(() => {
-      if (ctx.state !== 'running') return;
-      if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
-      while (next < ctx.currentTime + 0.25) {
-        const m = this.musicMode, bpm = m === 'boss' ? 132 : m === 'fight' ? 116 : m === 'casino' ? 104 : m === 'village' ? 92 : 84, sd = 60 / bpm / 4;
-        if (m && m !== 'off') {
-          const bar = Math.floor(step / 16) % 4, s = step % 16, root = (prog[m] || prog.calm)[bar], major = m === 'casino' || m === 'village';
-          if (m === 'village') { if (s % 8 === 0) tone(next, hz(root + 12), sd * 6, 'triangle', 0.12, 900); if (s % 2 === 0) { const vn = [0, 4, 7, 12, 7, 4, 9, 7][(s / 2) % 8 | 0]; tone(next, hz(root + 24 + vn), sd * 2.4, 'triangle', s % 4 ? 0.035 : 0.05, 2000); } if (s === 6 || s === 14) hat(next, 0.025); }
-          else if (s % 8 === 0 || (m !== 'calm' && s % 8 === 6)) tone(next, hz(root), sd * 3.5, 'sawtooth', 0.16, 320);
-          if (m !== 'village' && (m !== 'calm' ? s % 2 === 0 : s % 4 === 0)) { let n = arp[(s / 2) % 8 | 0]; if (major && n === 15) n = 16; tone(next, hz(root + 24 + n), sd * 1.6, 'triangle', m === 'calm' ? 0.05 : 0.07, 2400); }
-          if (m === 'fight' || m === 'boss') { if (s % 4 === 0 || (m === 'boss' && s === 14)) kick(next); if (s % 2 === 1) hat(next, 0.05); if (s === 4 || s === 12) hat(next, 0.14); }
-          if (m === 'casino' && (s % 4 === 2)) hat(next, 0.06);
-        }
-        step++; next += sd;
-      }
-    }, 60);
+    this.musicMode = mode; if (!this.ctx) return;
+    if (!this._mus) { this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = (this.musicVol ?? 0.5) * 0.8; this.musicGain.connect(this.musicBus); this._mus = new Score(this, this.musicGain); }
+    this._mus.set(mode);
   }
   // Three levels the player sets. Master is the output trim (0.8 is the level the mix was balanced at); sound effects
   // is everything that is not music: the world, the guns, their reverb and the interface.
@@ -141,7 +115,7 @@ export class Audio {
     this.loading.set(name, p);
     return p;
   }
-  // (NOTES 483) sounds of one part of the game lie one after the other in one file (tools/sfx/pack.py)
+  // (NOTES 483) sounds of one part of the game lie one after the other in one file (tools/foley/pack.py)
   pack(i) { const P = this.packs || (this.packs = []); return P[i] || (P[i] = fetch(this.base + PACKS.files[i] + '.mp3', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).catch((e) => { P[i] = null; throw e; })); }
   preload(names) { if (this.ctx) for (const n of names) for (let k = 0; k < (VAR[n] || 1); k++) this.load(k ? n + '_' + k : n); }
   take(name) { const n = VAR[name]; if (!n) return name; let k = Math.floor(Math.random() * n); if (k === this.lastTake.get(name)) k = (k + 1) % n; this.lastTake.set(name, k); return k ? name + '_' + k : name; }
@@ -224,5 +198,5 @@ export class Audio {
     L.gain.gain.setTargetAtTime(vol * (TRIM[name] || 1), this.ctx.currentTime, 0.8);
   }
   // one bed of room tone at a time: the named one comes up, the others go down
-  ambience(name, vol, where) { this.space(PLACE[where] || 'open'); for (const n of Object.keys(LOOPS)) if (n !== 'S_AmbCasino') this.loop(n, n === name ? vol : 0); }
+  ambience(name, vol, where) { this.space(PLACE[where] || 'open'); for (const n in LOOPS) if (/^S_Amb/.test(n)) this.loop(n, n === name ? vol : 0); }
 }

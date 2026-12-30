@@ -17,7 +17,7 @@ def glassharp(d, f, e): x = wheel(np.full(n_(d), f), .16 * e + .0005, 4.2, .08, 
 S('S_Beam', 2, lambda i: (lambda d, e: lay((glassharp(d, 293, e), 0, .7), (glassharp(d, 293 * 1.4142, e), .02, .5), (nrm(sparks(60, d, 1700)[:n_(d)]) * e, 0, .35), (blow(d, e, ((620, 2), (2300, 2)), 0, .2), 0, .3)))(.62, soft([(0, 0), (.06, 1), (.42, .9), (.62, 0)], .62)), air=0.8, r=0.08)
 def roarer(d, r0, r1, v0, v1, dia=.022, deep=.75):
     """a flat bit of wood whirled on a string"""
-    r = env([(0, r0), (d, r1)], d); ph = 2 * np.pi * np.cumsum(r) / SR; v = env([(0, v0), (d, v1)], d) * (1 + .22 * np.sin(ph)); s = swish(d, v, dia, (.92, 1.02), 5, 7, .5, .04); tw = 1 + deep * np.sin(ph * 5.02); return nrm(s * tw * (1 + .35 * np.sin(ph + 1)))
+    r = env([(0, r0), (d, r1)], d); ph = 2 * np.pi * np.cumsum(r) / SR; v = env([(0, v0), (d, v1)], d) * (1 + .22 * np.sin(ph)); s = swish(d, v, dia, (.92, 1.02), 5, 7, .5, .04, False); tw = 1 + deep * np.sin(ph * 5.02); return nrm(s * tw * (1 + .35 * np.sin(ph + 1)))
 S('S_Energy', 3, lambda i: (lambda d: lay((roarer(d, 5, 13, 20, 52) * soft([(0, 0), (.05, .5), (d * .85, 1), (d, .15)], d), 0, 1), (swish(d, env([(0, 14), (d, 40)], d), .03, (.8, 1), 5, 2.4), 0, .3), (creak(soft([(0, 26), (d, 120)], d), lump(880, 'rope', 12), jit=.12), 0, .14)))(.40), air=0.8, r=0.04)
 def flame(i): d = u(.62, .78); e = soft([(0, 0), (.05, 1), (.22, .62), (d, 0)], d); w = .55 + .45 * np.clip(np.abs(lp(R.standard_normal(n_(d)), 17, 1)) * 30, 0, 1.4); return lay((blow(d, e * w, ((105, 1), (300, 1.1), (820, 1.2), (2000, 1.2)), .25, .12), 0, 1), (puff(.3, 2.4, 0, .012), 0, .8), (nrm(strew('spark', d, 330, 60, 1.1, .35)), .03, .3), (flap(70, 1, .1, 14, .3), .02, .4))
 S('S_Flame', 5, flame, air=0.52, r=0.08)

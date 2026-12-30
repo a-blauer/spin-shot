@@ -5161,4 +5161,16 @@ A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance
 - Levels: each plays as loud as the one it replaces (`levels.json`; loudest 100 ms, K-weighted). `listen.py` writes down what the bot's game plays, `mix.py` mixes it with the old and the new set: level 6, 30 s: -18.2 and -18.9 dB, the same
   things on top. `atest.py`: every sound decodes, every gun fires, every place's echo in under 25 ms.
 - Not checked: how any of it sounds. That is for the user's ears.
-- To do: the thirteen level packs, the beds (S_Amb…), the score (audio.js `score`).
+- Part two (level packs, beds, music): 574.
+
+## 574. The sounds made anew, part two: the levels, the air, the band
+- The thirteen packs of the levels and their bosses (`s_p_wood, works, hill, hive, tomb, cist, hoard, wing, ribs, heart, jaws, cast`, and `gob` for the goblins to come): about 550 sounds, each from what it is in the game: the stag's horns are bone
+  and bark, the engine is a pipe that breathes and a wheel that knocks, the Rootworm grinds pebbles, Mouldwarp digs wet earth, the King's gold is a crowd of coins, the axolotl gulps and slaps on wet stone, the Mother Mold tears roots.
+- **The air in each level** (`s_beds.py`, 21 loops of 8 s): wind by its reeds and leaves, water by its bubbles, a hall's pipes, a hive's wings, drops in a cave with the drops' own notes. Small things happen in them (a chain, a bird, a rat, a creak), so a loop is not a hiss.
+  Little under 240 Hz, so that small speakers give them too.
+- **The music** for whoever has no songs in the radio (`score.js`, `tunes.json`, notes from `s_band.py`): it was a saw bass, a triangle arpeggio in A minor and a drum out of an oscillator. Now a few gnomes: thumb piano, lute, frame drum, slap, spoons, seed shaker, small bells,
+  jaw harp, bottle, horn, and a hurdy-gurdy that hums under it. In seven (fight, boss), six (village) and five (calm), on the gnomes' own five notes. The browser plays it step by step, a few thousandths of a second off, like hands. `band.py MODE SECS OUT.wav` plays it without the browser.
+  As loud as the old one or a little less (fight -19.0 against -17.5 dB).
+- No oscillator makes a sound in the game any more. `S_AmbCasino` is gone (the casino is shut), the old kit `tools/sfx` too.
+- Checked: all 1058 names load and decode, 15 echoes under 22 ms, all guns fire; the bot's levels 12, 20 and 24 mixed with the old and the new set: within 0.5 dB, the same sounds on top; every gun two seconds long at its own rate: -1 to +2 dB against the old one.
+  "Not possible" (S_Deny) 2.5 dB down, Copperhead 1 dB up. Not checked: how it sounds by ear.

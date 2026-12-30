@@ -3,8 +3,8 @@ import json, sys, re, os, numpy as np
 from kit import *; from look import load, sheet
 def mixdown(ev, which, t0=0, dur=30, seed_=3):
     r = np.random.default_rng(seed_); W = '/home/claude/dmh-web'
-    if which == 'old': js = open('/tmp/w33/audio_trim_old.js').read(); f_ = lambda n: next((p for p in (f'/tmp/w33/oldaudio/{n}.mp3', f'{W}/tools/sfx/out/{n}.mp3') if os.path.exists(p)), None)
-    else: js = open(W + '/src/audio_trim.js').read(); f_ = lambda n: next((p for p in (f'{HERE}/out/{n}.mp3', f'{W}/tools/sfx/out/{n}.mp3', f'/tmp/w33/oldaudio/{n}.mp3') if os.path.exists(p)), None)
+    if which == 'old': js = open('/tmp/w33/audio_trim_old.js').read(); f_ = lambda n: next((p for p in (f'/tmp/w33/oldaudio/{n}.mp3', f'/tmp/w33/oldsfx/out/{n}.mp3') if os.path.exists(p)), None)
+    else: js = open(W + '/src/audio_trim.js').read(); f_ = lambda n: next((p for p in (f'{HERE}/out/{n}.mp3', f'/tmp/w33/oldsfx/out/{n}.mp3', f'/tmp/w33/oldaudio/{n}.mp3') if os.path.exists(p)), None)
     T = {a: float(b) for a, b in re.findall(r'(\w+): ([\d.]+)[,}]', js[js.index('TRIM = {'):js.index('VAR =')])}; V = {a: int(b) for a, b in re.findall(r'(\w+): (\d+)[,}]', js[js.index('VAR = {'):js.index('LOOPS =')])}
     rec = {}
     if which == 'old':

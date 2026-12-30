@@ -1,1 +1,1 @@
-{"guns": ["s_guns"], "core": ["s_body", "s_hits", "s_beasts", "s_magic"], "ui": ["s_ui"]}
+{"wood": ["s_p_wood"], "works": ["s_p_works"], "hill": ["s_p_hill"], "hive": ["s_p_hive"], "tomb": ["s_p_tomb"], "cist": ["s_p_cist"], "hoard": ["s_p_hoard"], "wing": ["s_p_wing"], "ribs": ["s_p_ribs"], "heart": ["s_p_heart"], "cast": ["s_p_cast"], "jaws": ["s_p_jaws"], "gob": ["s_p_gob"], "guns": ["s_guns"], "core": ["s_body", "s_hits", "s_beasts", "s_magic"], "ui": ["s_ui"], "band": ["s_band"]}
