@@ -991,6 +991,7 @@ export class Enemy {
 
   // a boss on its way down: it bursts here and there along the body, quicker and quicker, and then all at once
   fallApart(dt) {
+    if (this.raidHeart) { if (this.deathAge > 2.05) { this.puppet.visible = false; this.remove = true; } return; }   // (NOTES 572) a Behemoth's end is its fight's own to show: no ball of fire in the middle of it
     const G = this.game, at = this.feet(), h = this.puppet.heightCm || 300, r = (this.puppet.bodyR || 100) * 1.1, BP = this.puppet.parts.find((P) => P.role === 'Body' && P.visible), mid = BP ? this.puppet.partWorld(BP) : at, sap = this.sap, gl = sap ? sap.glow : [1, 0.6, 0.3];
     this.burstT -= dt;
     if (this.burstT <= 0 && this.deathAge < 1.9) {

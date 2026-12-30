@@ -33,7 +33,7 @@ export const LEVEL_LINE = {
   web: 'The old train shed at the end of the line, at sunrise. Six engines are parked here, and the one from the Cinderworks arrived during the night.',
   root: 'Inside the dragon’s skull, with its jaws wide open. Enemies never stop coming, and they get stronger the longer you last. See how long you can survive.',
   crown: 'The top of the great oak under the moon. Half of it is blooming, half is dead, and a strange new tree stands in the middle.',
-  cistern: 'The flooded hall at the bottom of the well. The old kings kept a monster here and rang a bell to feed it. It’s blind, and it hasn’t eaten in a very long time.',
+  cistern: 'The flooded hall at the bottom of the well. The old kings kept a giant axolotl here as a pet. Nobody has fed it for a thousand years.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
 // (NOTES 263) the questions each stretch of the valley asks: a chance that a spawn is a swarm of small quick ones (pierce,

@@ -5108,3 +5108,31 @@ A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance
 - **Chapter bosses** (`bosskit.js ahead`): 12 % less.
 - **The great bell**: 460 across from its middle instead of 640 (`GB`), so the slam hits within 5.2 m instead of 7.2, the roll along the floor is 9.6 m wide instead of 13.2; 1.32 s of warning for the slam (1.15), 1.35 s for the roll (1.15), 1.9 s for the swing round (1.7).
 - Measured with `behthreat.py` (a player who keeps moving and gets out of a mark after 0.38 s; 90 s an act): Leviathan 8 / 6.7 / 12.7 hits a minute before, 4.7 / 2 / 6.7 after; the bell alone 14 hits in 90 s before, 5 after. Graft Sisters 15.3 / 12 / 17.3 before, 11.3 / 14.7 / 14.7 after (before the longer warning of the hands).
+
+## 572. The Leviathan made anew: half the size, on four feet, awake (user, 2026-12-29 17:45)
+"The axolotl boss is far too big- and his animations and behaviors need the most work. The hearing mechanic doesnt really add to the fight- and he spends too much time coiling on pillars."
+- **Body** (`axo.js`, new; the model from `beh_levi.py`, its bones unchanged): drawn at 0.5 instead of 1.1, its trunk at 0.86 of its length: 24 m from nose to tail instead of 54, its back about 3 m high. The old one (`levi.js`)
+  was laid along the way its neck had come, like a train; only the Mother Mold's mold copy of it still uses that.
+  - `axo.js` has a middle that goes somewhere (x, z, yaw, y); shoulders and hips each bend away from that; feet stay where they were set down and are lifted in turn (crosswise at a walk, bounding at a run); the neck
+    turns to what it looks at, whatever the shoulders do; every length of tail follows the one before it a little later, in the world's frame, so it whips by itself; gills, collar bell and belly come after everything.
+  - A fight writes numbers into `W` each frame (`still()` puts them back to rest), all of them go through springs. `flip()`: over backwards off a wall is the same as facing the other way.
+  - A foot that is told to be somewhere else at once gets there in a fifth of a second (`q.op`), so no move can make one jump. `tests/review/pops.py DIST ACT SECS`: which joint moves in a way it did not a frame before and after.
+- **Face**: big amber eyes that follow you (the eyeballs and lids are the game's, `P.eye` in `levi_rig.js`; it blinks, squints before a bite, shuts them when it shakes itself). They were small, milk white and out at the
+  sides, and its nostrils were taken for its eyes; those are two small slits now.
+- **Fight** (`leviathan.js`): no more hearing, no dinner bells, no climbing about on the vault, no winding round pillars. Between attacks it goes round you 11 m off, eyes on you (`prowl`; the host sends where to, four times a second).
+  - snap (2 to 4 bites, left and right), slap (hands), spin (tail once round: jump), over (up on its hands, its tail comes down over its head), slide (on its belly; drifts round and goes again at you, 1 to 4 times;
+    off a wall it turns over and goes on; from the second part on, what it slides into of the four middle pillars falls, two at most), leap (one jump on to a pillar, 0.5 s there, and off it at you), jet, shake (the water off
+    its back comes down as eight balls), song (get behind a pillar).
+  - Second part: the vault, as before. Third: it runs up a pillar, jumps to the great bell, comes down with it and roars from on top of it; then slam, whirl, bowl with it on its chain.
+  - It wakes up: asleep under the falling water with its nose under its tail; a stone rings the bell; a yawn, a stretch, it shakes itself, sees you, roars.
+  - Every hit of a move is aimed anew as its mark appears. Leads by 0.62 (571).
+  - Running into things (`slideLine`): its nose is 9.5 m before its middle, so what it slides at has to be thought of early. At a wall it is reared up by the time it gets there, its feet go up the wall and it comes over
+    backwards; at a pillar it butts it with its head at 9.2 m and turns over. A slide that would only graze a pillar is turned a little (at most 0.28) until it either hits it squarely or goes past. The same pillar was counted as
+    fallen twice (the next slide is planned 0.02 s before the bump): both sides count now what is down and what is due to go down in this move.
+- `cisternworks.js`: `Wake` (two sheets of water beside what slides), the great bell 300 across from its middle; the stars and the mirror in the water go by the smaller body. `fxsolid.js` kind 6, a drop of water: thrown-up water was the
+  same tumbling lump as stone and looked like ice.
+- `enemies.js fallApart`: no ball of fire two seconds after any Behemoth's death.
+- Sounds: S_LevShake, S_LevYawn (`sounds_x.py`).
+- **Numbers.** Bot 4:35 and 4:52 (health 4.2, was 5.1; the old one 6:12 with the same bot), hurt 33 to 148 a minute. Somebody who keeps moving and gets out of a mark after 0.38 s: 3 to 5 hits a minute at first, 3 to 8, 3 to 6.
+  The fight costs 0.72 ms a step (0.61 before). `late.py` 0. Two and three players: same moves, acts, bell, end; at most 122 apart.
+- Not checked: how it feels, and the sounds by ear.

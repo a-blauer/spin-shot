@@ -14,7 +14,7 @@ PACKS = {
     'hive': 'BoilerFall BrainGrow Brakes DeadHorn DeckTurn Grind IronStep MindRoar NerveHit NerveUp RodsUp SignalArm Tramp WheelRun',
     'tomb': 'BoneTap BoneFall CrownTake CrownFall CrownOn CrownOff CrownUse ThornUp StormHit SwordGo SwordHit SwordLift Censer CenserGo GraveOpen LidOff CoffinKick CoffinBreak MoleDig MoleUp MoleRoar MoleStep MoleFall '
             'SpadeHit SackSwing LampLash Drain SwordOut KingWake',
-    'cist': 'LevHiss LevSnap LevSlap LevStep LevCling LevTail LevCrack LevSlide LevGulp LevJet LevSong SongHit LevRoar LevDrop BellSmall BellDull BellBig BellSwing BellDrag BellIn '
+    'cist': 'LevShake LevYawn LevHiss LevSnap LevSlap LevStep LevCling LevTail LevCrack LevSlide LevGulp LevJet LevSong SongHit LevRoar LevDrop BellSmall BellDull BellBig BellSwing BellDrag BellIn '
             'ChainRun ChainLink HatBonk PillarCrack PillarFall VaultFall BrickFall GateGroan GateBreak WaterOut',
     'hoard': 'CoinStep CoinStep_1 CoinStep_2 CoinStep_3 CoinSlide CoinSlide_1 CoinSlide_2 ScaleClaw ScaleClaw_1 ScaleClaw_2 CoinRain CoinRain_1 Clack Clack_1 Hoop BallUp BallRoll BallRoll_1 BallRoll_2 BallSquash BallSquash_1 BallSquash_2 '
              'TailWake TailLift PawWake WebTear ClawPull ClawPull_1 PawOpen MimicWake MimicLick MimicLick_1 MimicLick_2 MimicChomp MimicChomp_1 MimicShut GoldTink GoldTink_1 GoldTink_2 GoldHop GoldStop GoldStep GoldStep_1 GoldStep_2 GoldLand '
@@ -27,6 +27,7 @@ PACKS = {
              'MoldSlam MoldSlam_1 MoldSlam_2 WhipUp WhipHit WhipHit_1 CoalUp CoalRoll CoalHit CoalHit_1 CoalHit_2 BlazeUp BlazeOn BlazeRoar BlazeRoar_1 BlazeRoar_2 BlazeOut RootsFly HeartCrack HeartBreak CapDown CopyGrow CopyHit CopyHit_1 CopyHit_2 CopyWhistle '
              'CopyChuff CopyChuff_1 CopyChuff_2 CopySwim CopySwim_1',
     'cast': 'GoldDraw GoldShot GoldShot_1 GoldShot_2 GoldLast GoldAway GoldSpin NoonBell NoonTick WildUp WildBolt WildBolt_1 WildBolt_2 WildDraw WildBig WildGather WildEnd',
+    'gob': 'BoarDie BoarGrunt BoarGrunt_1 BoarHit BoarHoof BoarHoof_1 BoarHoof_2 BoarSqueal BombFall ClothRip DoorBreak DoorHit DoorHit_1 FuseHiss GobAtk GobAtk_1 GobAtk_2 GobDie GobDie_1 GobDie_2 GobDrum GobGrow GobHorn GobLaugh GobLaugh_1 GobPanic GobPanic_1 GobShout GobShout_1 GobTalk0 GobTalk1 GobTalk2 GobTalk3 HexCast LockBreak LockHit LockHit_1 OgreDie OgreGrunt OgreGrunt_1 OgreRoar SaddleUp StakesBreak Stampede',
     'jaws': 'JawRoar JawSnap JawSnap_1 JawOpen VeinRun FangGold FangHit FangHit_1 RimClimb RimClimb_1 RimClimb_2',
 }
 os.makedirs(IN, exist_ok=True); at, files = {}, []

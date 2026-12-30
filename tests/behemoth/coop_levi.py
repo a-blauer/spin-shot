@@ -59,7 +59,7 @@ async def main():
             for k in range(n): await A.evaluate('__sim(6)'); await B.evaluate('__sim(6)'); await B.wait_for_timeout(8)
         for pg in (A,B): await pg.evaluate("(()=>{const r=__dmh.renderer||(__dmh.R&&__dmh.R.renderer);if(r)r.render=()=>{};return !!r;})()")   # NORENDER: only the game is run, nothing is drawn
         await both(14)
-        ST="""(() => { const g=__dmh,R=g.descent.raid; if(!R)return 'no fight'; const [x,y,a]=R.here(),E=g.boss; return {role:g.net.role,ph:R.ph,t:+R.t.toFixed(1),act:R.act,at:[x,y,a],side:R.side,mv:R.mv.map(m=>m.k.slice(2)+m.t.toFixed(1)).join(','),hp:E?+(E.health/E.maxHealth).toFixed(2):null,open:R.open_?1:0,has2:R.has2?1:0,sh:R.sh.map(q=>q.m.visible?1:0).join(''),bells:R.bells.L.map(b=>b.st).join(''),deaf:+R.deaf.toFixed(1),gate:R.gate.k,wat:+R.water.k.toFixed(2),cl:g.descent.cleared?1:0,hurt:Math.round(g.player.maxHealth-g.player.health)}; })()"""
+        ST="""(() => { const g=__dmh,R=g.descent.raid; if(!R)return 'no fight'; const [x,y,a]=R.here(),E=g.boss; return {role:g.net.role,ph:R.ph,t:+R.t.toFixed(1),act:R.act,at:[x,y,a],z:Math.round(R.pz),mv:R.mv.map(m=>m.k.slice(2)+m.t.toFixed(1)).join(','),hp:E?+(E.health/E.maxHealth).toFixed(2):null,open:R.open_?1:0,has2:R.has2?1:0,sh:R.sh.map(q=>q.m.visible?1:0).join(''),gate:R.gate.k,wat:+R.water.k.toFixed(2),cl:g.descent.cleared?1:0,hurt:Math.round(g.player.maxHealth-g.player.health)}; })()"""
         async def two(n):
             for k in range(n):
                 for pg in L: await pg.evaluate('__sim(4)')
@@ -73,10 +73,7 @@ async def main():
             if isinstance(a,dict) and isinstance(b,dict) and a['ph']==1: far.append(math.hypot(a['at'][0]-b['at'][0],a['at'][1]-b['at'][1]))
         await two(30); await say('at the start'); await two(60); await say('it wakes'); await two(110); await say('first moves')
         for i in range(14): await two(24); await gap()
-        await say('a while later'); print('how far apart its neck is on the two:', [round(q) for q in far[2:]], flush=True)
-        await B.evaluate("__dmh.descent.raid.struck(1,{x:0.7,y:0,z:0.7})"); await two(8); await say('the guest has struck a bell'); 
-        for i in range(12): await two(20)
-        await say('after the bell')
+        await say('a while later'); print('how far apart it is on the two:', [round(q) for q in far[2:]], flush=True)
         await A.evaluate("(()=>{const E=__dmh.boss;E.health=E.maxHealth*0.6;})()")
         for i in range(10): await two(26); await gap()
         await say('second part')
