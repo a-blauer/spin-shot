@@ -108,7 +108,6 @@ export class Leviathan extends Fight {
   stepped(p, v) { if (this.ph === PH.rise && this.t < 1) return; const g = this.g, d = g.player.pos.distanceTo(p); const [x, y] = this.loc(p), k = clamp(v / 1300, 0, 1); this.water.splash(x, y, 60 + 70 * k, 0.55 + 0.3 * k); if (d < 3400) { g.audio.playAt('S_LevStep', p, 0.20 + 0.20 * k, rnd(1.25, 1.5), 0.05); if (k > 0.6) g.shakeAt(p, 150); } }
   // a little of the vault comes away
   crumb(p, n = 1) { for (let i = 0; i < n; i++) this.g.fx.add({ pos: p.clone().add(V3(rnd(-60, 60), -20, rnd(-60, 60))), vel: V3(rnd(-60, 60), rnd(-80, 0), rnd(-60, 60)), gravity: 1500, life: 1.7, size0: rnd(14, 34), size1: 14, rot: rnd(0, 360), rotVel: rnd(-400, 400), groundY: 20, c0: [...BRICKS[i % 3], 1], fadeOut: 0.2, tex: 'FX_Disc' }); }
-  later_(t, fn) { this.lateQ.push([t, fn]); }
   on2(D, k, v) { if (!v || D['_' + k]) return false; D['_' + k] = true; return true; }
   // a blow that goes through the whole hall shakes something loose up there
   shake(n) { const T = this.g.time; if (!this.host || this.ph !== PH.fight || this.act < 2 || this.shT > T) return; this.shT = T + 4; this.later(0.12, () => { const p = this.ph === PH.fight ? this.spikes(n + Math.min(2, this.more()), 0.6) : []; if (p.length) this.cast('m_spike', p); }); }
