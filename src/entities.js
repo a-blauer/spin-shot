@@ -75,6 +75,7 @@ export class Projectiles {
       case 'Apple': P.body = thing('apple'); P.body.scale.setScalar(D * 1.3); g.add(P.body); break;   // (NOTES 431) a red grenade the shape of an apple, a stalk and a leaf
       case 'Loot': P.body = thing('loot'); P.body.scale.setScalar(D * 2.0); g.add(P.body); break;   // (NOTES 503) out of Old Mouldwarp's sack: a goblet of gold
       case 'Clod': P.body = thing('clod'); P.body.scale.setScalar(D * 1.35); g.add(P.body); break;
+      case 'Hatchet': P.wheel = new THREE.Group(); g.add(P.wheel); P.body = thing('hatchet'); P.body.scale.setScalar(D * 1.6); P.body.rotation.y = Math.PI / 2; P.wheel.add(P.body); break;   // (NOTES 577) end over end, its edge ahead
       case 'Bone': P.body = thing('bone'); P.body.scale.setScalar(D * 2.6); g.add(P.body); break;
       case 'Rivet': P.body = thing('rivet'); P.body.scale.setScalar(D * 1.5); g.add(P.body); break;   // (NOTES 475) red hot, out of the Gaffer's pipe
       case 'Lamp': P.body = thing('lamp'); P.body.scale.setScalar(D * 2.0); g.add(P.body); break;   // (NOTES 473) one of the lanterns off the Lamplighter's belt
@@ -231,7 +232,7 @@ export class Projectiles {
       if (P.vel.lengthSq() > 1) {
         if (P.spin) P.group.rotation.y += P.spin * dt;
         else if (P.kind === 'Saw') { P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0); P.wheel.rotation.x -= 25 * dt; }
-        else if (P.kind === 'Card') P.group.rotation.y += 15.7 * dt; else if (P.kind === 'Pick') P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0), P.body.rotation.x = -P.age * 13; else if (P.kind === 'Coin') { P.group.rotation.x += 14 * dt; P.group.rotation.y += 5 * dt; } else if (P.kind === 'Clod' || P.kind === 'Bone' || P.kind === 'Loot') { P.group.rotation.x += 8 * dt; P.group.rotation.z += 3 * dt; }
+        else if (P.kind === 'Card') P.group.rotation.y += 15.7 * dt; else if (P.kind === 'Pick') P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0), P.body.rotation.x = -P.age * 13; else if (P.kind === 'Hatchet') P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0), P.wheel.rotation.x = -P.age * 15; else if (P.kind === 'Coin') { P.group.rotation.x += 14 * dt; P.group.rotation.y += 5 * dt; } else if (P.kind === 'Clod' || P.kind === 'Bone' || P.kind === 'Loot') { P.group.rotation.x += 8 * dt; P.group.rotation.z += 3 * dt; }
         else if (P.kind === 'Stone') { P.group.rotation.x += 5 * dt; P.group.rotation.z += 3 * dt; } else if (P.kind === 'Lamp') { P.group.rotation.x += 7 * dt; P.group.rotation.z += 2 * dt; }
         else if (P.kind === 'Grenade' || P.kind === 'Apple' || P.kind === 'Bomb' || P.kind === 'Dynamite') { P.group.rotation.x += 12 * dt; if (P.hand) { P.handT = (P.handT || 0) + dt; const k = Math.min(1, P.handT / 0.17); P.group.scale.setScalar(0.26 + 0.74 * k * (2 - k)); if (k >= 1) P.hand = 0; } }   /* (NOTES 425) as small as it was in the hand */
         else P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), P.vel.clone().normalize());

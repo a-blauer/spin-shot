@@ -1,0 +1,31 @@
+import time
+from kit import *
+import look
+I=[]
+def add(n,f):
+    t=time.time(); seed(n); x=f(); I.append((n,x)); print(n,round(len(x)/SR,2),'s',round(time.time()-t,2),'took', 'NaN' if not np.isfinite(x).all() else '', shares(x))
+add('rub stone on wood',lambda: rub(arc(0.5,60),env([(0,0),(0.1,1),(0.4,.8),(0.5,0)],0.5),board(180,'oak')))
+add('nail on slate',lambda: rub(arc(0.4,140),env([(0,0),(0.05,1),(0.4,0)],0.4),lump(1900,'stone'),0.5))
+add('gravel',lambda: strew('pebble',0.5,240,20,fall=0.2))
+add('coins pouch',lambda: strew('coin',0.5,70,10,fall=0.3))
+add('swing stick',lambda: swish(0.35,arc(0.35,34),0.02))
+add('blade',lambda: swish(0.22,arc(0.22,52),0.006))
+add('bellows',lambda: blow(0.8,swell_(0.8)) if 0 else blow(0.8,soft([(0,0),(0.2,1),(0.6,.7),(0.8,0)],0.8)))
+add('puffball',lambda: puff(0.3))
+add('powder small',lambda: powder(0.3,1.0,1.4,fall=0.010,tail=0.05))
+add('powder big',lambda: powder(0.6,2.4,0.8,fall=0.024,tail=0.13))
+add('bubbles',lambda: bubbles(0.8,60,(1,7)))
+add('splash',lambda: splash(0.8,1.2))
+add('slime',lambda: slime(0.35))
+add('bag drone',lambda: reed(np.full(n_(0.9),196.0),soft([(0,0),(0.1,.75),(0.8,.8),(0.9,0)],0.9)))
+add('squeezebox leak',lambda: reed(soft([(0,150),(0.4,128),(0.9,84)],0.9),soft([(0,0),(0.15,.7),(0.6,.62),(0.9,0)],0.9),-0.45,0.6))
+add('cow horn',lambda: horn(np.full(n_(1.0),220.0),soft([(0,0),(0.12,.9),(0.8,.9),(1,0)],1.0)))
+add('bottle',lambda: bottle(330,soft([(0,0),(0.1,.9),(0.6,.8),(0.8,0)],0.8)))
+add('gut',lambda: gut(196,1.0))
+add('hurdy',lambda: wheel(np.full(n_(1.0),196.0),soft([(0,0),(0.1,.2),(0.9,.2),(1,0)],1.0)))
+add('jawharp',lambda: twang(82,1.0,[(0,500,1500),(0.3,900,2300),(1,350,1100)]))
+add('throat a',lambda: throat(0.8,soft([(0,110),(0.2,130),(0.8,80)],0.8),[(0,'uh'),(0.4,'a'),(1,'o')],amp=soft([(0,0),(0.08,1),(0.6,.8),(0.8,0)],0.8)))
+add('beast',lambda: throat(1.2,soft([(0,60),(0.3,85),(1.2,48)],1.2),[(0,'o'),(0.4,'a'),(1,'u')],size=2.4,rough=0.6,chaos=0.8,wet=0.5,amp=soft([(0,0),(0.1,1),(0.9,.8),(1.2,0)],1.2)))
+add('small',lambda: throat(0.3,soft([(0,420),(0.1,560),(0.3,300)],0.3),[(0,'e'),(1,'a')],size=0.5,amp=soft([(0,0),(0.03,1),(0.2,.8),(0.3,0)],0.3)))
+add('tear',lambda: tear(0.4,900,press=[.2,1,.8,.3]))
+look.sheet(I,'/tmp/snd/t2.png',6)

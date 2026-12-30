@@ -4,6 +4,8 @@
 // Degrees throughout. Pitch turns down toward its front (an arm: minus is up), yaw to its left, roll toward its left hand; elbow, knee, jaw and wrist by the way they bend.
 import * as THREE from 'three';
 import { FOLK, NB } from './folk.js';
+import { WolfGait } from './wolf.js';
+import { TinyGait } from './tiny.js';
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, clamp = (x, a, b) => max(a, min(b, x)), mix = (a, b, t) => a + (b - a) * t;
 export const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, eout = (t) => { t = 1 - clamp(t, 0, 1); return 1 - t * t * t; }, ein = (t) => { t = clamp(t, 0, 1); return t * t * t; };
 // where each number lives in a pose
@@ -108,7 +110,7 @@ export const STYLE = {
 
 // what one of them is in the middle of, told by name (kin.js: S.stance = { n, t }) and laid over all the rest. seat: he sits, his legs do not walk; spin: how far his whole body has
 // turned over (degrees); order: what goes over the wire is the place in ST
-export const ST = ['', 'ride', 'couch', 'lift', 'hurl', 'held', 'flee', 'cast', 'roll', 'cheer', 'toss', 'push', 'sit', 'light', 'wave', 'cower'];
+export const ST = ['', 'ride', 'couch', 'lift', 'hurl', 'held', 'flee', 'cast', 'roll', 'cheer', 'toss', 'push', 'sit', 'light', 'wave', 'cower', 'doze'];
 export const STANCES = {
   // on a boar: the lance held high as he goes, his free hand on the horn of the saddle
   ride(o, G, t) { G.seat = 1; const b = sin(G.t * 9 + G.k); set(o, AF, -26 + 4 * b, 0, 16, -44, -34); set(o, AB, -34, 22, -6, -34 + 4 * b, 0); o[TR] = 6 + 3 * b; o[TR + 1] = 0; o[TR + 2] = 3 * sin(G.t * 4.5); o[HD] = -4 - 3 * b; o[UP] = 0; o[JAW] = 6 + 5 * abs(b); },
@@ -129,6 +131,8 @@ export const STANCES = {
   toss(o, G, t) { STANCES.held(o, G, t); G.spin = t * 620; },
   push(o, G, t) { const s = sin(G.t * 6 + G.k); set(o, AF, -82, -4, 6, -14 + 6 * s, 0); set(o, AB, -82, 4, -6, -14 - 6 * s, 0); add(o, TR, 26 + 3 * s, 0, 0); o[HD] = -22; o[JAW] += 10; },
   sit(o, G, t) { G.seat = 2; const b = sin(G.t * 1.7 + G.k); set(o, AF, -30 + b * 2, -14, 6, -60, 0); set(o, AB, -26 - b * 2, 14, -6, -56, 0); o[TR] = 14 + b * 2; o[HD] = -10; o[HD + 1] = 18 * sin(G.t * 0.7 + G.k); },
+  // asleep where he sits: everything hangs, and the whole of him goes up and down with it
+  doze(o, G, t) { G.seat = 2; const b = sin(G.t * 1.16); set(o, AF, -14 + b * 3, -12, 4, -22, 0); set(o, AB, -10 + b * 3, 12, -4, -26, 0); o[TR] = 20 + b * 5; o[TR + 1] = 0; o[TR + 2] = 5; o[HD] = 26 + b * 4; o[HD + 1] = 10; o[HD + 2] = 9; o[JAW] = 10 + 10 * max(0, b); o[UP] = 0.012 * b; },
   // he holds it out, watches the fuse, and does not run
   light(o, G, t) { const k = ease(t / 0.2), a = sin(G.t * 34); add(o, TR, -10 * k + 2 * a, 0, 3 * a); o[UP] += -0.10 * k + 0.02 * a; o[JAW] = 34; o[HD] = -34 * k; o[HD + 2] = 5 * a; },
   wave(o, G, t) { const a = G.t * 10; set(o, AB, -158, 0, -16 + 26 * sin(a), -20, 0); o[HD + 1] = 10 * sin(a * 0.3); o[JAW] = 14; },
@@ -235,4 +239,4 @@ const LIMBS = [['ArmFront', 7, 1], ['ArmBack', 10, -1], ['LegFront', 13, 1], ['L
 const ROLE = ['Body', 'Body', 'Body', 'Head', 'Head', 'Ears', 'Ears', 'ArmFront', 'ArmFront', 'ArmFront', 'ArmBack', 'ArmBack', 'ArmBack', 'LegFront', 'LegFront', 'LegFront', 'LegBack', 'LegBack', 'LegBack', 'Tail', 'Prop', 'Body', 'Body'];
 const turned = (F) => { const X = []; for (const [r, b, sd] of LIMBS) { const a = (F.spread[r] || 0) * sd * D2R, q = F.at[r]; if (!a || !q) continue; const m = new THREE.Matrix4().makeRotationZ(-a); m.premultiply(new THREE.Matrix4().makeTranslation(q.p[0], q.p[1], q.p[2])); m.multiply(new THREE.Matrix4().makeTranslation(-q.p[0], -q.p[1], -q.p[2])); X[b] = X[b + 1] = X[b + 2] = m; } return X; };
 export const folkFrame = (n) => { FR.n = n; };
-export const gaitFor = (B) => (FOLK.has(B.creature) ? new Gait(B) : null);
+export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : new Gait(B));

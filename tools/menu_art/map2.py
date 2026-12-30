@@ -46,9 +46,12 @@ def at(nm, x, u, rot=0, s=.1, h=None, dz=0, sat=1.1, val=1.02):
 x, u = L[26]; at('mr_gate', x - .1, u + .55, 0, .1); at('mr_wagon', x + .62, u - .10, 24, .1); at('mr_pen', x + 1.55, u + .28, -6, .1); at('mr_stakes', x - 1.55, u - .05, 6, .1); at('mr_bridge', 5.6, .66, 0, .1, dz=.0 - zat(5.6, .66 * K) + .32)
 for i, (dx, du, a) in enumerate([(1.22, .34, 60), (1.72, .20, -120), (1.92, .46, 20)]): at('f_Boar', x + dx, u + du, a, .22)
 at('f_Basher', x - .62, u + .0, -20, .25); at('f_Nipper', x - .30, u - .10, 14, .24); at('f_Slinger', x + .06, u + .06, -30, .25); at('f_Basher', x - .92, u - .16, 30, .25); at('f_Lump', x - .15, u + .36, 8, .20)
+x, u = L[27]; at('mr_flA', x - 1.42, u - .02, 0, .1); at('mr_flB', x + .02, u + .22, 0, .1); at('mr_flC', x + 1.48, u - .04, 0, .1); at('mr_flBr', x + 1.0, u + .06, 0, .1, dz=.27)
+def fly(nm, x, u, z, rot, tip, s): y = u * K; put(nm, (x, y, zat(x, y) + z), rot, s=s, tilt=(tip, 0), mat=vmat(.6, 0, True, 1.1, 1.02))
+fly('f_Basher', x - .60, u + .10, 1.02, -30, 40, .20); at('f_Nipper', x - 1.62, u - .30, 20, .24); at('f_Slinger', x - .12, u - .30, -14, .24); at('f_Grimtooth', x + 1.42, u - .40, 24, .26); at('f_Skarn', x + 1.86, u - .32, -20, .26)
 # ---- the goblins' hills
-for nm, x, u, s in [('mr_mesa1', 8.2, 2.25, .1), ('mr_mesa0', 9.7, 1.75, .085), ('mr_mesa2', 6.9, 1.95, .085), ('mr_mesa3', 13.0, 2.45, .09), ('mr_mesa2', 11.0, 4.6, .08), ('mr_mesa0', 4.6, 4.75, .075), ('mr_butte0', .55, 2.35, .08), ('mr_butte1', 15.4, 3.9, .08), ('mr_butte3', .5, 4.35, .07), ('mr_butte2', 14.4, 4.55, .07), ('mr_butte1', 2.6, 2.75, .06), ('mr_butte0', 12.2, 1.35, .05), ('mr_arch', 3.4, 4.35, .09), ('mr_table', 9.2, 3.75, .08), ('mr_needle', 6.6, 4.05, .07), ('mr_needle', 15.2, 1.2, .07), ('mr_table', 7.0, .5, .05)]: at(nm, x, u, 0, s)
-KEEP = [(x26, y26, 2.75, .95) for x26, y26 in [L[26]]] + [(5.6, .66, .75, .5)]   # nothing of the land's own on top of what is told there
+for nm, x, u, s in [('mr_mesa1', 7.1, 3.05, .085), ('mr_mesa0', 11.1, 2.75, .08), ('mr_mesa2', 9.3, 2.95, .075), ('mr_mesa3', 13.0, 2.45, .09), ('mr_mesa2', 11.0, 4.6, .08), ('mr_mesa0', 4.6, 4.75, .075), ('mr_butte0', .55, 2.35, .08), ('mr_butte1', 15.4, 3.9, .08), ('mr_butte3', .5, 4.35, .07), ('mr_butte2', 14.4, 4.55, .07), ('mr_butte1', 2.6, 2.75, .06), ('mr_butte0', 12.2, 1.35, .05), ('mr_arch', 3.4, 4.35, .09), ('mr_table', 9.2, 3.75, .08), ('mr_needle', 6.6, 4.05, .07), ('mr_needle', 15.2, 1.2, .07), ('mr_table', 7.0, .5, .05)]: at(nm, x, u, 0, s)
+KEEP = [(x26, y26, 2.75, .95) for x26, y26 in [L[26]]] + [(5.6, .66, .75, .5)] + [(L[27][0], L[27][1], 2.4, .8)]   # nothing of the land's own on top of what is told there
 placed = []
 for names, h0, n in [(('mr_boul', 'mr_boul2'), (.12, .3), 46), (('mr_juni', 'mr_juni2'), (.24, .42), 34), (('mr_pear', 'mr_barrel', 'mr_agave', 'mr_sage', 'mr_sage'), (.10, .2), 120)]:
     c = 0

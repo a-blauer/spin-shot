@@ -16,7 +16,7 @@ const safeN2 = (v) => { const f = flat(v); const l = f.length(); return l > 1e-4
 const EyeYellow = [1, 0.93, 0.48];
 import { traitAura, traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
 import { X_ATTACKS, mechX, hitX, markX, deathX, attackX, thinkTotem, phaseX, phaseName, noWaves } from './bossx.js';
-import { ownPick, ownStand, ownTick, ownTouch, ownWaits } from './bossact.js';
+import { ownPick, ownStand, ownTick, ownTouch, ownWaits, ownWalk } from './bossact.js';
 import { onto } from './alive.js';
 import { kinLooks, kinOf, kinThink, kinTick, kinHurt, kinStrike, kinShoot, kinDeath } from './kin.js';
 import { loadFolk, sapOf, isFolk } from './folk.js';
@@ -999,7 +999,7 @@ export class Enemy {
 
   // a boss on its way down: it bursts here and there along the body, quicker and quicker, and then all at once
   fallApart(dt) {
-    if (this.raidHeart) { if (this.deathAge > 2.05) { this.puppet.visible = false; this.remove = true; } return; }   // (NOTES 572) a Behemoth's end is its fight's own to show: no ball of fire in the middle of it
+    if (this.raidHeart || this.boss.mech === 'skarn') { if (this.deathAge > 2.05) { this.puppet.visible = false; this.remove = true; } return; }   // (NOTES 572) a Behemoth's end is its fight's own to show: no ball of fire in the middle of it
     const G = this.game, at = this.feet(), h = this.puppet.heightCm || 300, r = (this.puppet.bodyR || 100) * 1.1, BP = this.puppet.parts.find((P) => P.role === 'Body' && P.visible), mid = BP ? this.puppet.partWorld(BP) : at, sap = this.sap, gl = sap ? sap.glow : [1, 0.6, 0.3];
     this.burstT -= dt;
     if (this.burstT <= 0 && this.deathAge < 1.9) {
@@ -1036,6 +1036,8 @@ export class Enemy {
       G.fx.withSap(this.sap, () => G.fx.gibs(loc, this.bodyColor, this.bodyScale, this.isBoss ? 34 : this.elite ? 16 : 10));
       this.puppet.visible = false;
       G.audio.playAt('S_Gib', loc, 1, 1, 0.1);
+    } else if (this.bossFall && this.boss.mech === 'skarn') {   // (NOTES 577) he only falls off his wolf (rules_fling.js)
+      this.puppet.startDeath(hitDir);
     } else if (this.bossFall) {
       G.fx.withSap(this.sap, () => { G.fx.gibs(loc, this.bodyColor, this.bodyScale, 10); G.fx.bloodBurst(loc, 240, this.sap ? this.sap.flesh : undefined); });
       this.puppet.deathRate = 0.55; this.puppet.startDeath(hitDir); this.burstT = 0.35;
@@ -1137,7 +1139,7 @@ export class Enemy {
           else if (this.fw === 'rush') sp = 1.5;
         }
         const dir = this.steer(want, sp, dt, d2);
-        if (this.boss.own && (d2 < ownStand(this) || (this.enterT > 0 && (this.enterT < 2.1 || ownWaits(this))))) this.stop(); else { this.moveToward(dir, sp); if (this.boss.own && this.enterT > 0) this.bossMoveOverride = 430; }
+        if (this.boss.own && !(this.enterT > 0) && ownWalk(this, dt, P)) { /* (NOTES 577) his feet are his own */ } else if (this.boss.own && (d2 < ownStand(this) || (this.enterT > 0 && (this.enterT < 2.1 || ownWaits(this))))) this.stop(); else { this.moveToward(dir, sp); if (this.boss.own && this.enterT > 0) this.bossMoveOverride = 430; }
       }
       if (dist < (this.boss.own ? ownTouch(this) : 220 * this.bodyScale * 0.5 + 120) && this.attackCd <= 0) {
         this.attackCd = 1.2; this.lungeT = 0.25;

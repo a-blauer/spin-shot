@@ -34,6 +34,7 @@ export const LEVEL_LINE = {
   root: 'Inside the dragon’s skull, with its jaws wide open. Enemies never stop coming, and they get stronger the longer you last. See how long you can survive.',
   crown: 'The top of the great oak under the moon. Half of it is blooming, half is dead, and a strange new tree stands in the middle.',
   redroad: 'The dwarves’ road through the red hills. Goblins have taken it, and they ride boars.',
+  fling: 'The goblins’ town, built on three hills. They get around by catapult. The chief rides a giant wolf.',
   cistern: 'The flooded hall at the bottom of the well. The old kings kept a giant axolotl here as a pet. Nobody has fed it for a thousand years.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
@@ -46,7 +47,7 @@ export function levels() {
   if (table) return table;
   const all = DEST_ARENAS.filter((a) => ARENAS[a] && ARENAS[a].dest).map((a, i) => ({ a, d: ARENAS[a].dest, i })), L = all.filter((q) => !q.d.behemoth);
   L.sort((p, q) => p.d.region - q.d.region || p.i - q.i);   // down the valley; within a region, in the order they were built
-  const base = L.map(({ a, d }, i) => ({ arena: a, key: d.key, name: d.name, region: d.region, power: i + 1, boss: !!d.boss, foeBoss: d.boss || '' }));   // (NOTES 448) d.boss: the boss made for this place
+  const base = L.map(({ a, d }, i) => ({ arena: a, key: d.key, name: d.name, region: d.region, power: d.pw || i + 1, boss: !!d.boss, foeBoss: d.boss || '' }));   // (NOTES 448) d.boss: the boss made for this place
   // (NOTES 228) a Behemoth level follows the boss levels that have one built (meta.js BEH_AFTER): a level that is only
   // that fight, at the power of the boss level before it. The numbers after it move up by one.
   table = [];

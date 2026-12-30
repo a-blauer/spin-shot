@@ -48,7 +48,7 @@ Chapter 1: DONE (1 King's Road, 2 Broken Gate + the Gatekeeper, 3 Lower Wards, 4
 
 ## Chapter 6: The Goblin Hills (region 5; needs mastery 3 to 7; its own folk, no Blight). Red rock country. The dwarves have lost their road; the goblins have a new king. On the banners he is huge; he is the smallest goblin there ever was, and his granny brews something that makes things grow
 - 26 **The Red Road** (key redroad, morning): the dwarves' road, the bridge, the yard where the goblins race. BOARS to ride and a herd to lead (built, NOTES 569)
-- 27 **Flingtown** (key fling, dusk): the goblins' town on three flat hills. CATAPULTS fling them, and you. Boss: Skarn on Grimtooth, a chief on a giant wolf
+- 27 **Flingtown** (key fling, dusk): the goblins' town on three flat hills. CATAPULTS fling them, and you. Boss: Skarn on Grimtooth, a chief on a giant wolf (built, NOTES 577)
 - 28 **The Bowl** (key bowl, night): the fighting pit, a crowd that throws things
 - 29 **Granny's Garden** (key granny, morning): giant vegetables; her brew makes YOU a giant for a while. Boss: Granny Gulp
 - 30 **King Pipsqueak** (key bigthrone): the king has drunk the whole pot. He shrinks as he is hurt
@@ -73,3 +73,4 @@ Moves and their answers: hand (step out of the red), arm along the floor (jump),
 - 25 (the jaws that closed when a gold fang was shot are out, NOTES 547) light that beats in the cracks of the bone; a horde that climbs in between teeth, drops in through eye sockets and jumps up at whoever stands on something; a dragon that catches you (NOTES 519).
 - (NOTES 514) Levels 21 and 22: the whole dragon (`props_whole.js`). Ways and mechanics as they were.
 - 26 riding a boar (over goblins, tents, a wall of stakes), a team that bolts with its wagon, a herd that follows whoever rides and rams a gate, padlocks, tents that let enemies out until they are ridden down (NOTES 569).
+- 27 catapults: small ones that throw you where you look, great ones that throw you over a gorge, enemies thrown at you from other hills (marks, can be shot in the air), an ogre thrown through a drawbridge; a boss on a mount who circles you, throws a bone for his wolf through you, is dragged behind it on a rope (NOTES 577).

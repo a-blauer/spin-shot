@@ -56,6 +56,7 @@ async def main():
         for key, n in ks:
             del logs[:]
             for pg in (A, B): await pg.evaluate("(n)=>{__Meta.setLevelPick(n);}", n)
+            for pg in (A, B): await pg.evaluate("async(k)=>{const D=(__levels().find(q=>q.key===k)||{}),A=__dmh&&window.__ARENAS?__ARENAS[D.arena]:null,F={redroad:['gob1'],fling:['gob1','gob2','gobwolf'],bowl:['gob1','gob2','gob3','gobtiny']}[k]||[];for(const q of F)try{await __loadFolk(q);}catch(e){}if(k==='fling')await __loadBoss('B_Skarn');void A;}", key)
             if first:
                 await A.evaluate("async()=>{await __dmh.net.host('Hosty');}"); await A.wait_for_timeout(600); code = await A.evaluate('__dmh.net.code'); await B.evaluate("async(c)=>{await __dmh.net.join(c,'Joiner');}", code); await B.wait_for_timeout(600); first = False
             await A.evaluate("__beginRun()"); await A.evaluate("__sim(20)"); await B.wait_for_timeout(500); await B.evaluate("__beginRun()"); await B.wait_for_timeout(500)

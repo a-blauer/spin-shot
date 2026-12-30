@@ -38,6 +38,7 @@ import { buildCourt } from './ch1_court.js';
 import { buildCistern, cisternAir } from './ch4_cistern.js';
 import { buildHeart, heartAir } from './ch5_heart.js';
 import { buildRed, redAir } from './ch6_red.js';
+import { buildFling, flingAir } from './ch6_fling.js';
 
 const APART = 2800;   // (NOTES 462) how much room is kept between one destination and the next
 const C = (h) => new THREE.Color(h);
@@ -118,6 +119,9 @@ export const DEST_DEFS = [
   // (NOTES 569) Chapter 6: the goblins. The dwarves' road through the red hills, in the morning (rules_red.js). cast: who lives here (descent.js rollRoster): small, ordinary, heavy, and who carries the sack
   { key: 'redroad', horde: 0.96, region: 5, name: 'The Red Road', hx: 5200, hy: 11700, H: 4200, flip: 1, bed: 'S_AmbWind', build: buildRed, ambient: redAir, cast: { s: ['Nipper', 'Nipper', 'Nipper', 'Slinger', 'Slinger'], m: ['Basher', 'Basher', 'Basher', 'Lancer'], h: ['Lump'], gold: ['Swiper'], hv: 0.09, cap: { Lump: 8, Slinger: 18 } }, folk: ['gob1'],
     air: { own: true, creep: 0, sky: 0x4fa0c8, fog: 0xf0c49c, fogStart: 6000, fogDensity: 0.000026, fogMax: 0.58, sun: [-0.66, -0.34, 0.48], lit: [1.20, 1.04, 0.84, 1.04], shadow: [0.50, 0.42, 0.56, 0.87], sprite: [1.04, 0.98, 0.90], shade: [0.34, 0.20, 0.30, 0.3, 1.2] } },
+  // (NOTES 577) Their town, on three hills, at dusk (rules_fling.js); its chief on his wolf (boss_skarn.js). pw: its power, if not the next one
+  { key: 'fling', horde: 0.86, pw: 23, region: 5, name: 'Flingtown', hx: 5200, hy: 11700, H: 4200, flip: 1, bed: 'S_AmbWind', build: buildFling, ambient: flingAir, boss: 'Skarn and Grimtooth', cast: { s: ['Nipper', 'Nipper', 'Slinger', 'Slicer'], m: ['Basher', 'Basher', 'Slicer', 'Doorman'], h: ['Lump'], f: ['Flapper'], gold: ['Swiper'], hv: 0.08, cap: { Lump: 6, Slinger: 14, Doorman: 9, Flapper: 7, Slicer: 22 } }, folk: ['gob1', 'gob2', 'gobwolf'],
+    air: { own: true, dusk: 0.85, creep: 0, sky: 0x47427c, fog: 0xd08a70, fogStart: 4600, fogDensity: 0.000036, fogMax: 0.72, sun: [-0.78, 0.30, 0.30], lit: [1.24, 0.86, 0.66, 1.02], shadow: [0.44, 0.37, 0.62, 0.86], sprite: [1.02, 0.90, 0.88], shade: [0.26, 0.18, 0.38, 0.32, 1.2] } },
 ];
 // (NOTES 462) five to a row, each row as deep as its deepest map and each column as wide as its widest (they were squares of 20,000 before)
 const COLX = [], ROWY = []; { const wide = (c) => Math.max(...DEST_DEFS.filter((_, i) => i % 5 === c).map((D) => D.hx)), deep = (r) => Math.max(...DEST_DEFS.filter((_, i) => Math.floor(i / 5) === r).map((D) => D.hy)); let x = 0, y = -10800; for (let c = 0; c < 5; c++) { if (c) x += wide(c - 1) + APART + wide(c); COLX.push(x); } for (let r = 0; r * 5 < DEST_DEFS.length; r++) { y -= deep(r); ROWY.push(y); y -= deep(r) + APART; } }
@@ -147,7 +151,7 @@ export function destAir(P, key, sun) {
 }
 
 // what is known of a place without building it
-const destInfo = (D) => ({ key: D.key, horde: D.horde || 1, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, castTop: D.castTop || 0, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '', cast: D.cast || null, folk: D.folk || null, stand: !!D.stand });
+const destInfo = (D) => ({ key: D.key, horde: D.horde || 1, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, castTop: D.castTop || 0, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '', cast: D.cast || null, folk: D.folk || null, stand: !!D.stand, pw: D.pw || 0 });
 export function destStub(d) { const D = DEST_DEFS[d], [cx, cy] = destOrigin(d); return { later: true, c: [cx, cy], hx: D.hx, hy: D.hy, H: D.H, zone: -1, theme: 0, boss: false, plinths: [], masses: [], dest: destInfo(D), title: D.name, spawns: 0 }; }
 // Build destination d as arena `ai` (its chunk) at its cell. M: the map kit; GM: the game (zones, walking grid).
 export function buildDest(M, GM, d, ai) {

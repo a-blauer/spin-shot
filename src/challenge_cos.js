@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { KIT } from './character.js';
 import { MK } from './mastery_cos.js';
 import * as GB from './props_gob.js';
+import * as FL from './props_fling.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), Zp = V(0, 0, 1), Yp = V(0, 1, 0);
 const GOLD = 0xe8b648, BRASS = 0xc9963e, IRON = 0x565c66, STEEL = 0xaab2bc, WOOD = 0x7a5232, DARK = 0x2c2018, LEATHER = 0x6a4428, BONE = 0xeadfc2, LEAF = 0x5a9a3a, SPORE = 0x9be24a;
 const { shade, mix, grp } = { shade: (c, k) => KIT.shade(c, k), mix: (a, b, k) => KIT.mix(a, b, k), grp: (p, x, y, z) => KIT.grp(p, x, y, z) };
@@ -193,6 +194,11 @@ export const BACKS = {
     for (const [x, y, rx, ry, c] of [[3, 2, 0.2, 0.3, 0xc8211b], [-13, 11, -0.24, -0.16, 0x2f6a4a], [15, -14, 0.3, -0.24, 0xe0ac2a]]) { const a = grp(g, x, y, -3); a.rotation.set(rx, ry, 0); rod(a, 0xc89a5a, [0, 0, 2], [0, 0, -34], 2); const L = []; for (let k = 0; k < 3; k++) { const q = k * 2.094; L.push({ p: V(Math.sin(q), Math.cos(q), -34), d: V(Math.sin(q) * 0.3, Math.cos(q) * 0.3, 0.95), n: V(Math.cos(q), -Math.sin(q), 0), l: 12, w: 7, c, c2: 0xc89a5a, cup: 0, P: [[0, 0.2], [0.1, 0.9], [0.6, 1], [1, 0.1]] }); } leaves(a, 'tga' + c, L); add(a, G.ball, DARK, 2.4, 2.4, 2.4, 0, 0, -34.6); }
     K.strip('tgst', LEATHER, (t) => [15 - 30 * t, 14 + 44 * t], 3.6, 1.2, false, 2); },
   // (NOTES 569) what the goblins leave behind is made with the goblins' own tools (props_gob.js): their banner on its crooked pole, beside the head
+  // (NOTES 577) small enough to carry, big enough to regret. It stands across your back, so it is seen from the side
+  // he carries it the way pedlars carry their goods: a frame of poles on his back with a shelf low down, the catapult standing on that and tied on
+  catapult(K) { const { back, add, G } = K, S = 0.195, Y = -19, Zc = -29, g = grp(back, 3, Y, Zc); g.rotation.y = PI / 2; MK.meshOf(g, 'pocb', null, 0, () => propGeo(FL.flingerBase(0), S)); const a = grp(g, 0, FL.SAX * S, 0); a.rotation.x = 0.62; MK.meshOf(a, 'poca', null, 0, () => propGeo(FL.flingerArm(), S)); add(a, G.ball, 0x8d8780, 13, 12, 13, 0, 7.4, -FL.SEAT_ * S); add(a, G.ball, 0x7c766f, 7, 6, 7, 5, 9.6, -FL.SEAT_ * S + 3);
+    for (const x of [-15, 15]) { KIT.rbox(back, 0x6a4a30, 5, 72, 4.4, x, -2, -6.4, 1.5); const b = KIT.rbox(back, 0x5a3a24, 4, 33, 4, x, Y - 9.6, -21, 1.2); if (b && b.rotation) b.rotation.x = -1.12; } for (const y of [-33, -8, 28]) KIT.rbox(back, 0x7a5638, 40, 5, 3.4, 0, y, -8.4, 1.3); for (const z of [-15.5, -25.5, -35.5]) KIT.rbox(back, z < -20 && z > -30 ? 0x7a5638 : 0x6a4a30, 72, 3.4, 9, 3, Y - 2.6, z, 1.1); for (const x of [-22, 24]) KIT.rbox(back, 0xc9b184, 3.4, 5.4, 40, x, Y - 1.4, -26, 1.4);
+    K.strip('pcst', 0x5a3a24, (t) => [16 - 32 * t, 14 + 44 * t], 3.8, 1.2, false, 2); },
   gobbanner(K) { const { back } = K, foot = V(9, 6, -31), head = V(47, 180, -52), g = grp(back, foot.x, foot.y, foot.z); g.quaternion.setFromUnitVectors(Yp, head.clone().sub(foot).normalize()); K.R.backTop = 214; MK.meshOf(g, 'gobban', null, 0, () => propGeo(GB.banner(0), 0.31)); for (const y of [2, 20]) { KIT.rbox(back, 0x4a2f1c, 34, 5, 3, foot.x - 2, foot.y + y, -2.4, 1.2); KIT.rbox(back, 0x8a8c90, 6, 6, 2.2, foot.x - 13, foot.y + y, -4, 1); } K.strip('gbst', 0x5a3a24, (t) => [16 - 32 * t, 14 + 44 * t], 3.8, 1.2, false, 2); },
   // on a string, tugging a little
   balloon(K) { const { back, B, add, G } = K, g = grp(back, 20, -14, -8), W = grp(g, 0, 0, 0); KIT.rbox(g, LEATHER, 5, 6, 3, 0, 0, 2, 1); add(g, G.tor, BRASS, 5, 5, 8, 0, 3.4, 0.6); limb(W, 'bln', [[0, 3, 0], [4, 30, -5], [1, 62, -9], [6, 96, -12]], () => 0.55, () => 0xf0e6d0, 0.1);

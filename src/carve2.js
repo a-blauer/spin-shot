@@ -45,5 +45,5 @@ export const SKIN3 = /* glsl */`
 export const HIDE3 = /* glsl */`
           vec3 p3 = vT.xyz; float cv = vT.w, px = length(fwidth(p3)), fine = 1.0 - smoothstep(0.35, 1.1, px), broad = 1.0 - smoothstep(1.4, 4.5, px);
           vec3 w3 = p3 + (svn(p3 * 0.13 + 5.0) - 0.5) * 5.0; float hr = svn(vec3(w3.x * 1.25, w3.y * 0.62, w3.z * 0.24)), h2 = svn(vec3(w3.x * 0.55 + 9.0, w3.y * 0.30, w3.z * 0.10)), bl = svn(p3 * 0.07 + 3.0);
-          col *= 1.0 + fine * (0.20 * smoothstep(0.56, 0.66, hr) - 0.22 * smoothstep(0.44, 0.34, hr)) + broad * (0.16 * smoothstep(0.53, 0.62, h2) - 0.16 * smoothstep(0.46, 0.38, h2) + 0.10 * smoothstep(0.55, 0.62, bl) - 0.10 * smoothstep(0.44, 0.38, bl));
+          col *= 1.0 + fine * (0.13 * smoothstep(0.54, 0.70, hr) - 0.15 * smoothstep(0.46, 0.30, hr)) + broad * (0.05 * smoothstep(0.50, 0.70, h2) - 0.06 * smoothstep(0.48, 0.30, h2) + 0.03 * smoothstep(0.52, 0.66, bl) - 0.03 * smoothstep(0.46, 0.32, bl));
           col *= mix(vec3(1.0), vec3(0.52, 0.47, 0.47), smoothstep(-0.10, -0.80, cv) * 0.9); col = mix(col, col * vec3(1.42, 1.34, 1.22) + vec3(0.03, 0.026, 0.02), smoothstep(0.20, 0.85, cv) * 0.75);`;

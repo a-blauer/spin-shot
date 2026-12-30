@@ -63,7 +63,7 @@ export class Puppet {
   partWorld(P) { const out = new THREE.Vector3(); if (!this.feet || !this.toCam) return out; this.partTransform(P, out, _x, _y); return out; }
   // open wound where a shot landed: stored in the body part's own space so it rides the animation
   addWound(at) {
-    const B = this.parts.find((p) => p.role === 'Body' && p.visible); if (!B || !this.feet) return;
+    const B = this.parts.find((p) => p.role === 'Body' && p.visible); if (!B || !this.feet || (!this.is3D && !this.toCam)) return;
     this.partTransform(B, _c, _x, _y);
     const d = at.clone().sub(_c);
     const u = Math.max(-0.42, Math.min(0.42, d.dot(_x) / Math.max(_x.lengthSq(), 1))), v = Math.max(-0.42, Math.min(0.42, d.dot(_y) / Math.max(_y.lengthSq(), 1)));
@@ -318,8 +318,9 @@ export class Puppet {
     }
     // blob shadow
     const sh = this.dying ? Math.max(0, 1 - this.deathT) : 1;
-    if (sh > 0 && this.groundY !== undefined) {
-      _c.set(this.feet.x, this.groundY + 1.5, this.feet.z);
+    const up = this.actor && this.actor.shift;   // (NOTES 577) up on something, away from where he counts as standing
+    if (sh > 0 && this.groundY !== undefined && !(up && up.y > 60)) {
+      _c.set(this.feet.x + (up ? up.x : 0), this.groundY + 1.5, this.feet.z + (up ? up.z : 0));
       const w = 90 * this.baseScale * sh;
       fxBatch.pushBasis(DISC(), _c, X1, Z1, w, w, 0.02, 0.02, 0.04, 0.32, 0, 0, 0);
     }

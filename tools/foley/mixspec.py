@@ -103,6 +103,24 @@ ui 0 -18: UISelect
 ui 0 -23: UIMove
 thing 700 -19: Door Bell
 cast 0 -13: Revolver Shotgun
+roar 1800 -15: GobHorn
+blow 2500 -12: StakesBreak RiverSplash
+blow 1000 -14: DoorBreak LockBreak
+blow 900 -16: DoorHit
+tell 900 -16: OgreRoar
+tell 500 -17: GobAtk
+tell 700 -18: BombFall HexCast GobGrow
+tell 600 -20: FuseHiss
+thing 900 -18: GobDrum ClothRip
+crowd 350 -24: GobTalk0 GobTalk1 GobTalk2 GobTalk3 BoarGrunt
+crowd 400 -22: GobLaugh GobShout GobPanic
+crowd 700 -21: OgreGrunt
+crowd 900 -19: BoarSqueal
+death 400 -20: GobDie BoarDie
+death 700 -17: OgreDie
+hit 500 -18: LockHit BoarHit
+steps 450 -26: BoarHoof
+foley 0 -19: SaddleUp
 '''
 def spec():
     o = {}

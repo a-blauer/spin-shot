@@ -238,7 +238,7 @@ ACHIEVEMENTS.push(
 { const by = { 2: 1, 4: 0, 6: 2, 8: 0, 10: 0, 12: 0, 14: 2, 16: 2, 17: 0, 18: 3, 19: 0 };
   for (const [n, r] of Object.entries(by)) ACHIEVEMENTS.push(Object.assign({ id: 'lvgun' + n, lv: LV(+n), group: 1, name: `Level ${LV(+n)} Prize`, desc: `Clear level ${LV(+n)}`, stat: 'lvCleared', need: LV(+n), renown: LV(+n) * 50 }, r ? { xpb: r } : {})); }
 // (NOTES 569) beyond the valley every level has a prize: a Superior XP Ball and something its people left behind (cosmetics.js `ch`)
-for (const n of [26]) ACHIEVEMENTS.push({ id: 'lvgun' + n, lv: n, group: 1, name: `Level ${n} Prize`, desc: `Clear level ${n}`, stat: 'lvCleared', need: n, renown: n * 60, xpb: 3 });
+for (const n of [26, 27]) ACHIEVEMENTS.push({ id: 'lvgun' + n, lv: n, group: 1, name: `Level ${n} Prize`, desc: `Clear level ${n}`, stat: 'lvCleared', need: n, renown: n * 60, xpb: 3 });
 // the oddities (NOTES 149): each is the prize for one hard challenge, never a rank or a level. New challenges for the
 // Nightmare statue (a level replayed with it woken: twice the crowd, twice as fast) and for champions.
 ACHIEVEMENTS.push(

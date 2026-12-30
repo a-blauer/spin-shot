@@ -48,7 +48,7 @@ export const REGIONS = [
   { name: 'The Works', strain: 1, dests: ['The Goods Train', 'Hatbox Halt', 'Barleymow', 'The Cinderworks'] },
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
   { name: 'The Rot', strain: 4, dests: ['Under the Wing', 'The Dragon’s Hoard', 'The Ribs', 'The Skull'] },
-  { name: 'The Goblin Hills', strain: 0, dests: ['The Red Road'] },   // (NOTES 569) from here on it is other people's trouble: a region with folk of its own (dest.js cast)
+  { name: 'The Goblin Hills', strain: 0, dests: ['The Red Road', 'Flingtown'] },   // (NOTES 569) from here on it is other people's trouble: a region with folk of its own (dest.js cast)
 ];
 const BOSS_ROOMS = [2, 4];
 const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the last stretch of room 5
@@ -243,7 +243,7 @@ export class Descent {
     if (g.boss && B.own) { const E = g.boss; if (way) { E.emerge = 0; E.pos.y = way.y + E.half; } E.enterT = 3.6; E.bossTimer = 3.8; }
     if (B.mech === 'twin') { const T = g.spawnEnemy(B.minion, at.clone().add(V3(500, 0, 0)), false, bi, 1, hpK * 0.72 * (1 + 1.0 * more), 0, false); T.twin = g.boss; g.boss.twin = T; }
     // the entrance: the room holds its breath, the name goes up big, then it comes for you
-    g.hitstop = Math.max(g.hitstop || 0, 0.45); g.shakeAt(at, 1400); g.fx.flash(at, [1, 0.3, 0.2], 900, 0.6, true);
+    g.hitstop = Math.max(g.hitstop || 0, 0.45); g.shakeAt(at, 1400); if (!(this.rule && this.rule.perch)) g.fx.flash(at, [1, 0.3, 0.2], 900, 0.6, true);   /* (NOTES 577) not where nobody stands yet: he howls from his perch first */
     g.audio.play('S_BossRoar', 1, 0.8); g.audio.play('S_Phase', 0.8);
   }
   // (NOTES 472) a place may ask for the way out to wait for something (a train that has yet to stop): holdOpen() says what for
@@ -444,7 +444,7 @@ export class Descent {
       // one more is met at each level of it (minRound is that level), and a level's crowd takes one of its own region's
       // kinds first in each group it has one for
       // (NOTES 569) beyond the valley a level says who lives in it (dest.js cast: small, ordinary, heavy, and the one with the sack); nobody from the valley comes along
-      { const A = this.A && this.A(), K = A && A.dest && A.dest.cast; if (K) { const at = (L) => (L || []).map((n) => E.findIndex((D) => D.folk && D.model === n)).filter((i) => i >= 0), g = at(K.gold); return { lv: true, s: at(K.s), m: at(K.m), h: at(K.h), hv: K.hv, cap: K.cap, f: [], o: [], gold: g.length ? g[0] : -1 }; } }
+      { const A = this.A && this.A(), K = A && A.dest && A.dest.cast; if (K) { const at = (L) => (L || []).map((n) => E.findIndex((D) => D.folk && D.model === n)).filter((i) => i >= 0), g = at(K.gold); return { lv: true, s: at(K.s), m: at(K.m), h: at(K.h), hv: K.hv, cap: K.cap, f: at(K.f), o: [], gold: g.length ? g[0] : -1 }; } }
       const reg = (this.level && this.level.region) || 0, ok = (D) => (D.region || 0) <= reg && (!D.region || D.minRound <= room);
       const cap = room * 1.25 + 1, SMALL = ['Runner', 'Crawler', 'Flyer'], MID = ['Walker', 'Spitter', 'Leaper', 'Screamer', 'Priest'], of = (A, c) => E.map((D, i) => (!D.boss && A.includes(D.ai) && ok(D) && (D.region ? true : D.minRound <= c) ? i : -1)).filter((i) => i >= 0);
       const native = (L, n, used) => { const N = L.filter((i) => (E[i].region || 0) === reg && reg > 0), a = N.length ? take(N, 1, used) : []; return a.concat(take(L.filter((i) => !a.includes(i)), n - a.length, used)); };

@@ -706,7 +706,7 @@ export class Body3D extends Puppet {
     DRAWING = this; TB_OK = false; this.rootMatrix();
     if (this.folk) { folkDraw(this, _root, dot ? 3 : vfar ? 2 : far ? 1 : 0, t, flash, sg); if (alive && !this.dying && this.mods && this.mods.length && !vfar) { const L = this._glowSpr || (this._glowSpr = sprite('FX_Glow')); drawAffixes(this, (P) => { this.partMatrix(P, _m); return _m.premultiply(_root); }, addBatch, (x, y, z, w, h, r, g, b, a) => addBatch.pushBasis(L, _p.set(x, y, z), Cam.right, Cam.up, w, h, r, g, b, a, 0, 0, 1.6)); } DRAWING = null; return; }
     if (this.sculpted) this.keepOnFloor(far);
-    let worn = false; if (this.actor && this.actor.wear && !this.go) { const Q = this.actor; worn = Q.wear(SCENE, _root, { flash, tint: t, glow: sg }); if (Q.d) { Q.seen = FRAME; SKINS.add(Q); } }
+    let worn = false; if (this.actor && this.actor.wear && !this.go) { const Q = this.actor; worn = Q.wear(SCENE, _root, { flash, tint: t, glow: sg, lod: dot ? 3 : vfar ? 2 : far ? 1 : 0 }); if (Q.d) { Q.seen = FRAME; SKINS.add(Q); } }
     for (let i = 0; i < this.parts.length; i++) {
       const P = this.parts[i], K0 = this.kind[i]; if (!K0 || (!P.visible && !P.fly) || (worn && K0.proxy)) continue;
       const K = dot && K0.dot ? K0.dot : vfar && K0.vfar ? K0.vfar : far && K0.far ? K0.far : K0;
