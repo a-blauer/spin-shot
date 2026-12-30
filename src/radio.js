@@ -23,6 +23,17 @@ function idb() {
 }
 const tx = (db, mode, fn) => new Promise((res, rej) => { const t = db.transaction(STORE, mode), rq = fn(t.objectStore(STORE)); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
 
+// (NOTES 575) How loud a song is (LUFS, near enough), from eight seconds of it: one song is mastered twice as loud as the next, and in the game they should all sit in the same place.
+const LUFS = new WeakMap();
+function loudOf(buf) {
+  if (LUFS.has(buf)) return LUFS.get(buf); const sr = buf.sampleRate, n = Math.floor(sr), a = buf.getChannelData(0), b = buf.numberOfChannels > 1 ? buf.getChannelData(1) : a, P = [];
+  for (let k = 0; k < 8; k++) {
+    const i0 = Math.floor((buf.length - n) * (k + 0.5) / 8); if (i0 < 0) break; let x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, s = 0;
+    for (let i = i0; i < i0 + n; i++) { const x = (a[i] + b[i]) * 0.7071, y = 1.5351 * x - 2.6917 * x1 + 1.1984 * x2 + 1.6907 * y1 - 0.7325 * y2, u = y - 2 * y1 + y2 + 1.99 * u1 - 0.9901 * u2; x2 = x1; x1 = x; y2 = y1; y1 = y; u2 = u1; u1 = u; s += u * u; }
+    P.push(s / n);
+  }
+  P.sort((p, q) => q - p); const m = P.slice(0, 5).reduce((p, q) => p + q, 0) / Math.max(1, Math.min(5, P.length)), L = P.length ? -0.69 + 10 * Math.log10(m + 1e-9) : -10; LUFS.set(buf, L); return L;   // the quiet intro does not count
+}
 export class Radio {
   constructor(audio) {
     this.audio = audio; this.game = null;
@@ -119,7 +130,7 @@ export class Radio {
   start(buf, at, ended) {
     const A = this.audio, ctx = A.ctx;
     if (!this.gain) { this.gain = ctx.createGain(); this.gain.gain.value = (A.musicVol ?? 0.5) * 0.9; this.gain.connect(A.musicBus); }
-    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(this.gain);
+    const src = ctx.createBufferSource(), even = ctx.createGain(); src.buffer = buf; even.gain.value = Math.max(0.5, Math.min(2, Math.pow(10, (-10 - loudOf(buf)) / 20))); src.connect(even); even.connect(this.gain);
     src.onended = () => { if (this.src === src) { this.src = null; if (ended) ended(); } };
     src.start(0, at); this.src = src; this.startAt = ctx.currentTime - at; this.dur = buf.duration;
   }

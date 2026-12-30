@@ -5174,3 +5174,19 @@ A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance
 - No oscillator makes a sound in the game any more. `S_AmbCasino` is gone (the casino is shut), the old kit `tools/sfx` too.
 - Checked: all 1058 names load and decode, 15 echoes under 22 ms, all guns fire; the bot's levels 12, 20 and 24 mixed with the old and the new set: within 0.5 dB, the same sounds on top; every gun two seconds long at its own rate: -1 to +2 dB against the old one.
   "Not possible" (S_Deny) 2.5 dB down, Copperhead 1 dB up. Not checked: how it sounds by ear.
+
+## 575. The mix (user, 2026-12-29 20:45: "make sure the audio is mixed properly as well")
+- **How it is measured** (nobody here can hear it): `tools/foley/listen.py` has the bot play 90 s of every level and every boss and writes down each sound, how loud it was asked for and where it was; `render.py` plays that list through the game's own
+  mixer (the real `audio.js` in an offline audio context: buses, echo, ducking, compressor, limiter) as a whole and group by group; `scan.py` gives loudness, peaks and what each group has of the whole; `audible.py` asks, for each sound that matters,
+  how far it stands above everything else in its best band in its first 0.3 s; `table.py` lists how loud each sound arrives.
+- **What was wrong**: (1) far too hot: the straight sum of a fight peaked 7 dB over full scale, a tenth of the time the compressor and limiter took off 5 dB and more, -11 to -14 LUFS all the time; (2) every sound faded with distance like a footstep (full at 3.5 m,
+  -10 dB at 10 m, -23 dB at 40 m), so a boss roared 15 to 25 dB under the gun: 29 % of the boss sounds near you stood clear of the rest, a third could not be heard at all; (3) prizes and menu sounds as loud as gunshots; (4) up to 28 groans and 14 explosions at once;
+  (5) the built-in music 18 dB under everything; (6) at full volume the output clipped (the volume came after the limiter).
+- **Now**: `tools/foley/mixspec.py` says for all 520 sounds what each is for, how far it carries (a step 3 m, a blow 10 m, a roar 18 m, a falling tower 25 m) and how loud it should arrive; it writes `mix.json` (what `pack.py` adds to each trim) and `src/audio_mix.js` (CARRY, JOB).
+  In `audio.js`: **ROOM** (so many of a kind at once: six groans, five explosions; the quietest goes for a louder one), **GIVE** (a boss's roar, a blow, a warning close by: the crowd, the music and your gun step back for a fifth of a second to a second),
+  a bus for the crowd (`lowBus`), a gentler end (glue 1.8:1 at -17 dB, the volume before the limiter, ceiling 0.92). `gunsound.js`: a burst that goes on steps back by up to 3 dB; turrets' and team mates' shots do not count as yours.
+  `radio.js`: every song is brought to the same loudness (`loudOf`, eight seconds of it), at most 6 dB either way. The air of each place is levelled by its loudness (-32 LUFS), the band sits about 11 dB under a fight.
+- **Result** (34 sessions): fights at -15.5 to -18.9 LUFS, true peak -0.9 dB at most, limiter at work (more than 1 dB) under 7 % of the time (it was 25 to 80 %); near boss sounds that stand clear 29 -> 62 %, that are lost 33 -> 9 %; enemies' attack sounds clear 53 -> 87 %, lost 8 -> 2 %.
+  Frequencies: even from 40 Hz to 1.5 kHz, then 3 dB less each octave. The whole game is about 3 dB quieter than before at the same volume setting.
+- To add a sound: give it a line in `mixspec.py`, run `mixspec.py`, `pack.py`.
+
