@@ -4,12 +4,15 @@
 import * as THREE from 'three';
 import { KIT } from './character.js';
 import { MK } from './mastery_cos.js';
+import * as GB from './props_gob.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), Zp = V(0, 0, 1), Yp = V(0, 1, 0);
 const GOLD = 0xe8b648, BRASS = 0xc9963e, IRON = 0x565c66, STEEL = 0xaab2bc, WOOD = 0x7a5232, DARK = 0x2c2018, LEATHER = 0x6a4428, BONE = 0xeadfc2, LEAF = 0x5a9a3a, SPORE = 0x9be24a;
 const { shade, mix, grp } = { shade: (c, k) => KIT.shade(c, k), mix: (a, b, k) => KIT.mix(a, b, k), grp: (p, x, y, z) => KIT.grp(p, x, y, z) };
 const spin = (K, g, f) => MK.spin(K, g, f);
 const hash = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
+// a shape out of a level (propkit.js), to be worn: s: how much of its size
+const propGeo = (pair, s) => { const { pos, col, idx } = pair[1](), P = []; for (let i = 0; i < pos.length; i += 3) P.push(pos[i] * s, pos[i + 2] * s, pos[i + 1] * s); const I = Array.from(idx), n = P.length / 3, C = Array.from(col), q = I.length; for (let i = 0; i < q; i += 3) I.push(I[i] + n, I[i + 2] + n, I[i + 1] + n); return MK.geomOf(P.concat(P), I, C.concat(C)); };   // both sides of it: cloth has two
 // ---- makers of its own --------------------------------------------------------------------------------------------
 // leaves, petals and feathers, both sides of them, all one mesh: [{ p, d (the way it grows), n (the way its face looks), l, w, c, c2 (its rib), b (how far it curls), P (its outline) }]
 const LEAFP = [[0, 0.14], [0.25, 0.8], [0.5, 1], [0.78, 0.7], [1, 0.05]], PETALP = [[0, 0.3], [0.4, 0.86], [0.72, 1], [0.92, 0.7], [1, 0.3]];
@@ -189,6 +192,8 @@ export const BACKS = {
     for (let k = 0; k < 10; k++) { const a = (k / 10) * PI * 2; add(g, G.ball, 0xb8c0ca, 3.2, 3.2, 2.4, Math.sin(a) * 31.4, Math.cos(a) * 31.4, -3); } for (let k = 0; k < 5; k++) add(g, G.box, shade(B.b, 0.8), 0.7, 58 - Math.abs(k - 2) * 7, 0.4, (k - 2) * 12, 0, -2.7 - (k === 2 ? 4.2 : k % 2 ? 2.8 : 1.4));
     for (const [x, y, rx, ry, c] of [[3, 2, 0.2, 0.3, 0xc8211b], [-13, 11, -0.24, -0.16, 0x2f6a4a], [15, -14, 0.3, -0.24, 0xe0ac2a]]) { const a = grp(g, x, y, -3); a.rotation.set(rx, ry, 0); rod(a, 0xc89a5a, [0, 0, 2], [0, 0, -34], 2); const L = []; for (let k = 0; k < 3; k++) { const q = k * 2.094; L.push({ p: V(Math.sin(q), Math.cos(q), -34), d: V(Math.sin(q) * 0.3, Math.cos(q) * 0.3, 0.95), n: V(Math.cos(q), -Math.sin(q), 0), l: 12, w: 7, c, c2: 0xc89a5a, cup: 0, P: [[0, 0.2], [0.1, 0.9], [0.6, 1], [1, 0.1]] }); } leaves(a, 'tga' + c, L); add(a, G.ball, DARK, 2.4, 2.4, 2.4, 0, 0, -34.6); }
     K.strip('tgst', LEATHER, (t) => [15 - 30 * t, 14 + 44 * t], 3.6, 1.2, false, 2); },
+  // (NOTES 569) what the goblins leave behind is made with the goblins' own tools (props_gob.js): their banner on its crooked pole, beside the head
+  gobbanner(K) { const { back } = K, foot = V(9, 6, -31), head = V(47, 180, -52), g = grp(back, foot.x, foot.y, foot.z); g.quaternion.setFromUnitVectors(Yp, head.clone().sub(foot).normalize()); K.R.backTop = 214; MK.meshOf(g, 'gobban', null, 0, () => propGeo(GB.banner(0), 0.31)); for (const y of [2, 20]) { KIT.rbox(back, 0x4a2f1c, 34, 5, 3, foot.x - 2, foot.y + y, -2.4, 1.2); KIT.rbox(back, 0x8a8c90, 6, 6, 2.2, foot.x - 13, foot.y + y, -4, 1); } K.strip('gbst', 0x5a3a24, (t) => [16 - 32 * t, 14 + 44 * t], 3.8, 1.2, false, 2); },
   // on a string, tugging a little
   balloon(K) { const { back, B, add, G } = K, g = grp(back, 20, -14, -8), W = grp(g, 0, 0, 0); KIT.rbox(g, LEATHER, 5, 6, 3, 0, 0, 2, 1); add(g, G.tor, BRASS, 5, 5, 8, 0, 3.4, 0.6); limb(W, 'bln', [[0, 3, 0], [4, 30, -5], [1, 62, -9], [6, 96, -12]], () => 0.55, () => 0xf0e6d0, 0.1);
     const b = grp(W, 6, 96, -12); add(b, G.cone, shade(B.a, 0.8), 5, 5, 5, 0, 1, 0); turned(b, 'blb' + K.key, 0, 0, 0, [[0, 2], [2.4, 3], [8, 9], [14.4, 19], [17.4, 30], [16, 41], [10, 48.6], [0, 51]], (t, ph, i) => (Math.floor(ph / (PI / 3)) % 2 ? B.a : B.b)); { const m = add(b, G.ball, 0xffffff, 4, 10, 2, -8.4, 37, 12.6, 0.4); m.rotation.y = -0.6; m.rotation.z = 0.3; } add(b, G.tor, 0xf0e6d0, 5.4, 5.4, 8, 0, 2.4, 0).rotation.x = PI / 2; for (const s of [-1, 1]) limb(b, 'blr' + s, [[0, 1.6, 0], [s * 4, -2, 2], [s * 5, -9, 1]], (t) => 0.8 + 0.7 * t, () => GOLD, 0.2);

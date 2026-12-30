@@ -237,6 +237,8 @@ ACHIEVEMENTS.push(
 // (NOTES 430) guns drop on levels now (gun_drops.js): where one was the prize, an XP ball (its tier)
 { const by = { 2: 1, 4: 0, 6: 2, 8: 0, 10: 0, 12: 0, 14: 2, 16: 2, 17: 0, 18: 3, 19: 0 };
   for (const [n, r] of Object.entries(by)) ACHIEVEMENTS.push(Object.assign({ id: 'lvgun' + n, lv: LV(+n), group: 1, name: `Level ${LV(+n)} Prize`, desc: `Clear level ${LV(+n)}`, stat: 'lvCleared', need: LV(+n), renown: LV(+n) * 50 }, r ? { xpb: r } : {})); }
+// (NOTES 569) beyond the valley every level has a prize: a Superior XP Ball and something its people left behind (cosmetics.js `ch`)
+for (const n of [26]) ACHIEVEMENTS.push({ id: 'lvgun' + n, lv: n, group: 1, name: `Level ${n} Prize`, desc: `Clear level ${n}`, stat: 'lvCleared', need: n, renown: n * 60, xpb: 3 });
 // the oddities (NOTES 149): each is the prize for one hard challenge, never a rank or a level. New challenges for the
 // Nightmare statue (a level replayed with it woken: twice the crowd, twice as fast) and for champions.
 ACHIEVEMENTS.push(
@@ -1066,6 +1068,7 @@ export const Meta = {
   masteredGuns() { return Object.keys(S.gunXp || {}).filter((n) => gunLevelOf(S.gunXp[n] || 0) >= GUN_MAX); },
   nextMastery() { return nextMastery(val('masteryLv')); },
   masteryLevel() { return val('masteryLv'); },
+  rankOk(L) { return unlockAll || !L || !L.rank || val('masteryLv') >= L.rank; },   // (NOTES 569) the levels beyond the valley want a mastery level
   skinOpen(gun, id) { const K = skinOf(id); return !!K && (unlockAll || (this.gunLevel(gun) >= GUN_MAX && this.masteryLevel() >= K.at)); },
   // what it wears: '' as it comes, or a skin. A gun at the top level is gilded until you say otherwise (a legendary one keeps its own finish).
   gunSkin(gun) { const id = S.gunSkin && S.gunSkin[gun]; if (id === '') return ''; if (id && this.skinOpen(gun, id)) return id; return this.gunLevel(gun) >= GUN_MAX && !gunLegend(gun) ? 'gold' : ''; },

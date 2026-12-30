@@ -1,5 +1,5 @@
 # late.py DIST KEY,KEY|all : which programs the graphics card still has to make in the middle of a level, after its loading screen: when its creatures come, die, when it is shot at, when spells go off, when the boss comes. One page for all the levels, so each program is told of once
-import asyncio, sys, re, json, http.server, threading, functools
+import asyncio, sys, os, re, json, http.server, threading, functools
 from playwright.async_api import async_playwright
 D, KEYS = sys.argv[1:3]
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -31,7 +31,7 @@ async def main():
                 n = set(await pg.evaluate(PR)); new = n - had; had |= n
                 for c in new:
                     who = await pg.evaluate("""(key)=>{const g=__dmh,R=__renderer,out=new Set();const name=(o)=>{const L=[];for(let p=o;p&&L.length<5;p=p.parent){const u=p.userData||{};L.push(p.name||u.k||u.kind||u.part||p.type+(Object.keys(u).length?'{'+Object.keys(u).slice(0,4)+'}':''));}return L.join('<')+' v'+(o.geometry&&o.geometry.attributes.position?o.geometry.attributes.position.count:0);};const go=(sc,t)=>sc&&sc.traverse((o)=>{for(const m of [].concat(o.material||[])){const q=R.properties.get(m);if(q&&q.programs&&q.programs.has(key))out.add(t+' '+name(o)+' '+m.type+' transp='+m.transparent+' tone='+m.toneMapped+' AT '+(m.__at||'?')+' col='+(m.color?m.color.getHexString():m.uniforms&&m.uniforms.uColor?m.uniforms.uColor.value.getHexString?.():''));}});go(g.scene,'world');go(g.vm&&g.vm.scene,'hands');return [...out].slice(0,4);}""", c)
-                    LATE.append([k, nm, c, who]); print('   ', nm, lab(c), ' || '.join(who)[:700], flush=True)
+                    src = await pg.evaluate("(key)=>{const R=__renderer,p=R.info.programs.find(q=>q.cacheKey===key),G=R.getContext();if(!p)return '';const L=G.getAttachedShaders(p.program).map(x=>G.getShaderSource(x));return L.map(t=>t.slice(t.indexOf('void main')-900,t.indexOf('void main')+300)).join(' ##### ');}", c); print('SRC', src[:2600].replace('\n',' ')) if os.environ.get('SRC') else None; LATE.append([k, nm, c, who]); print('   ', nm, lab(c), ' || '.join(who)[:700], flush=True)
         json.dump(LATE, open('/tmp/w33/late.json', 'w')); print('all', len(had), 'late', len(LATE)); await b.close()
     s.shutdown()
 asyncio.run(main())

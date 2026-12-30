@@ -291,7 +291,7 @@ export class Puppet {
       for (let i = 0; i < 7; i++) { const a = i * 0.9 + (this.seed || 0); _c.set(this.feet.x + Math.cos(a) * w * 0.6, this.groundY + 3, this.feet.z + Math.sin(a) * w * 0.6); const z = (22 + (i % 3) * 9) * this.baseScale; fxBatch.pushBasis(DISC(), _c, X1, Z1, z, z, 0.36, 0.25, 0.16, 1, 0, 0, 0); }
   }
   draw(batch, fxBatch, addBatch, alive) {
-    if (!this.visible || !this.feet) return;
+    if (!this.visible || !this.feet || (!this.is3D && !this.toCam)) return;
     const flash = this.flashT > 0 ? 1 : 0;
     const t = this.tint;
     for (const P of this.is3D ? [] : this.parts) {

@@ -20,10 +20,14 @@ export class Knot {
   constructor(Ru, o) {
     this.R = Ru; this.o = o; this.at = o.at; this.s = o.s || 1.3; this.k = 0; this.t = Math.random() * 9; this.deadT = -1; this.gt = 0; this.n0 = 0;
     const G = (this.G = new THREE.Group()), n = o.n || V3(0, 1, 0); (o.on || Ru.root).add(G); G.position.copy(o.p); G.quaternion.setFromUnitVectors(V3(0, 1, 0), n.clone().normalize()); if (o.turn) G.rotateY(o.turn); G.scale.setScalar(this.s);
-    this.feet = Ru.piece(feet(), G); if (o.run) Ru.piece(runner(o.run), G); this.core = new THREE.Group(); G.add(this.core); this.heart = Ru.piece(heart(), this.core, 0, 0, 0, 0, 1, 0.35); this.leaf = Array.from({ length: N }, (_, i) => { const A = new THREE.Group(), B = new THREE.Group(); A.rotation.y = -i / N * TAU; G.add(A); B.position.set(HUB, 20, 0); A.add(B); Ru.piece(scale(i % 2), B); return { B, i, w: rnd(0.9, 1.1) }; });
+    this.build(Ru, G, o);
     const T = (this.T = Ru.target({ x: 0, y: 0, r: 96 * this.s, h: 210 * this.s, hp: o.hp || LIFE, bulk: true, col: [1, 0.7, 0.3] })); T.knot = this; T.st = 2; this.place(); this.pose();
     if (!o.on && !o.n && !o.free) { const [x, y] = Ru.loc(G.position), r = 66 * this.s; this.clear = Ru.block(x, y, r, r, 190 * this.s); }
   }
+  build(Ru, G, o) {
+    this.feet = Ru.piece(feet(), G); if (o.run) Ru.piece(runner(o.run), G); this.core = new THREE.Group(); G.add(this.core); this.heart = Ru.piece(heart(), this.core, 0, 0, 0, 0, 1, 0.35); this.leaf = Array.from({ length: N }, (_, i) => { const A = new THREE.Group(), B = new THREE.Group(); A.rotation.y = -i / N * TAU; G.add(A); B.position.set(HUB, 20, 0); A.add(B); Ru.piece(scale(i % 2), B); return { B, i, w: rnd(0.9, 1.1) }; });
+  }
+  get what() { return 'knot'; }      // what the panel calls it
   // the middle of its heart, in the world
   place() { this.G.updateWorldMatrix(true, false); this.T.pos.set(0, 98, 0).applyMatrix4(this.G.matrixWorld); }
   top(k = 1) { return this.T.pos.clone().add(V3(0, (this.o.n ? 130 : 150) * this.s * k, 0)); }

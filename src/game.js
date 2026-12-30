@@ -21,6 +21,7 @@ import { Turf } from './grass.js';
 import { bodies3dInit, bodies3dBegin, bodies3dEnd, bodies3dStats, bodies3dAudit } from './body3d.js';
 import { ViewModel, vmSun } from './viewmodel.js';
 import { Enemy } from './enemies.js';
+import { kinWorld } from './kin.js';
 import { Player } from './player.js';
 import { Net } from './net.js';
 import { VAULT } from './mapzones.js';
@@ -916,6 +917,7 @@ export class Game {
     this.guard.bodies(dt);   // (NOTES 463)
     if (this.net.role !== 'client') { this.separate(dt); this.unstick(dt); this.tickStragglers(dt); }
     this.enemies = this.enemies.filter((E) => !E.remove);
+    kinWorld(this);
     this.projectiles.update(dt);
     this.hazards.update(dt);
     traitsPlayerTick(this, dt);
@@ -1097,6 +1099,7 @@ export class Game {
     bodies3dBegin(cam);
     for (const E of this.enemies) E.draw(B);
     if (this.titleDraw) this.titleDraw(B);   // the title's last stand (title_battle.js)
+    if (this.actorDraw) this.actorDraw(B);   // (NOTES 569) creatures that are nobody's enemy (boars.js)
     bodies3dEnd(); this.b3 = bodies3dStats; this.b3audit = bodies3dAudit;
     this.projectiles.draw(B.add);
     this.pickups.draw(B.sprite, B.add);

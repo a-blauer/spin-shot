@@ -37,6 +37,7 @@ import { buildJaws, jawsAir } from './ch5_jaws.js';
 import { buildCourt } from './ch1_court.js';
 import { buildCistern, cisternAir } from './ch4_cistern.js';
 import { buildHeart, heartAir } from './ch5_heart.js';
+import { buildRed, redAir } from './ch6_red.js';
 
 const APART = 2800;   // (NOTES 462) how much room is kept between one destination and the next
 const C = (h) => new THREE.Color(h);
@@ -98,7 +99,7 @@ export const DEST_DEFS = [
   { key: 'cata', horde: 1.25, region: 3, name: 'The Catacombs', hx: 9200, hy: 9200, H: 5400, flip: 1, bed: 'S_AmbTomb', build: buildTomb, boss: 'Old Mouldwarp',
     air: { own: true, sky: 0x0a1216, fog: 0x2c4148, fogStart: 5200, fogDensity: 0.00003, fogMax: 0.62, sun: [0.32, 0.5, 0.8], lit: [0.98, 1.0, 1.02, 1.03], shadow: [0.42, 0.5, 0.6, 0.88], sprite: [0.96, 1.0, 1.02], shade: [0.2, 0.26, 0.32, 0.3, 1.24] } },
   // (NOTES 519) the Last Stand: in the open mouth of the skull, on the gold that has run into it, at night (rules_jaws.js)
-  { key: 'root', region: 4, strain: 5, name: 'The Skull', hx: 5300, hy: 6900, H: 6000, castTop: 7600, flip: 1, bed: 'S_AmbJaws', build: buildJaws, ambient: jawsAir,
+  { key: 'root', stand: true, region: 4, strain: 5, name: 'The Skull', hx: 5300, hy: 6900, H: 6000, castTop: 7600, flip: 1, bed: 'S_AmbJaws', build: buildJaws, ambient: jawsAir,
     air: { own: true, creep: 0, sky: 0x101a3e, fog: 0x3c486c, fogStart: 5200, fogDensity: 0.00004, fogMax: 0.72, sun: [0.34, 0.86, 0.42], lit: [0.87, 0.88, 0.96, 1.02], shadow: [0.55, 0.51, 0.53, 0.90], sprite: [1.0, 1.0, 1.02], shade: [0.27, 0.23, 0.24, 0.3, 1.24] } },
   // (NOTES 228) Behemoth levels: one fight each, in an arena of its own. `after` is the boss level it follows (old numbering, meta.js BEH_AFTER).
   { key: 'court', behemoth: 'keep', foe: 'The Keepbreaker', after: 4, region: 0, name: 'The King’s Court', hx: 4500, hy: 4500, H: 7000, flip: 1, bed: 'S_AmbWind', build: buildCourt,
@@ -114,6 +115,9 @@ export const DEST_DEFS = [
   // (NOTES 505) the hall under the Well of the First King: dark, wet, and lit by what lives on the vault
   { key: 'cistern', behemoth: 'levi', foe: 'The Leviathan', after: 16, region: 3, name: 'The Drowned Cistern', hx: 6100, hy: 7700, H: 4600, flip: 1, bed: 'S_AmbCist', build: buildCistern, ambient: cisternAir,
     air: { own: true, creep: 0.3, sky: 0x07141a, fog: 0x123a40, fogStart: 5200, fogDensity: 0.00005, fogMax: 0.74, sun: [0.30, 0.86, 0.42], lit: [0.90, 1.04, 1.08, 1.05], shadow: [0.31, 0.43, 0.53, 0.88], sprite: [0.9, 1.0, 1.0] } },
+  // (NOTES 569) Chapter 6: the goblins. The dwarves' road through the red hills, in the morning (rules_red.js). cast: who lives here (descent.js rollRoster): small, ordinary, heavy, and who carries the sack
+  { key: 'redroad', horde: 0.96, region: 5, name: 'The Red Road', hx: 5200, hy: 11700, H: 4200, flip: 1, bed: 'S_AmbWind', build: buildRed, ambient: redAir, cast: { s: ['Nipper', 'Nipper', 'Nipper', 'Slinger', 'Slinger'], m: ['Basher', 'Basher', 'Basher', 'Lancer'], h: ['Lump'], gold: ['Swiper'], hv: 0.09, cap: { Lump: 8, Slinger: 18 } }, folk: ['gob1'],
+    air: { own: true, creep: 0, sky: 0x4fa0c8, fog: 0xf0c49c, fogStart: 6000, fogDensity: 0.000026, fogMax: 0.58, sun: [-0.66, -0.34, 0.48], lit: [1.20, 1.04, 0.84, 1.04], shadow: [0.50, 0.42, 0.56, 0.87], sprite: [1.04, 0.98, 0.90], shade: [0.34, 0.20, 0.30, 0.3, 1.2] } },
 ];
 // (NOTES 462) five to a row, each row as deep as its deepest map and each column as wide as its widest (they were squares of 20,000 before)
 const COLX = [], ROWY = []; { const wide = (c) => Math.max(...DEST_DEFS.filter((_, i) => i % 5 === c).map((D) => D.hx)), deep = (r) => Math.max(...DEST_DEFS.filter((_, i) => Math.floor(i / 5) === r).map((D) => D.hy)); let x = 0, y = -10800; for (let c = 0; c < 5; c++) { if (c) x += wide(c - 1) + APART + wide(c); COLX.push(x); } for (let r = 0; r * 5 < DEST_DEFS.length; r++) { y -= deep(r); ROWY.push(y); y -= deep(r) + APART; } }
@@ -143,7 +147,7 @@ export function destAir(P, key, sun) {
 }
 
 // what is known of a place without building it
-const destInfo = (D) => ({ key: D.key, horde: D.horde || 1, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, castTop: D.castTop || 0, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '' });
+const destInfo = (D) => ({ key: D.key, horde: D.horde || 1, region: D.region, name: D.name, flip: D.flip, bed: D.bed, ambient: D.ambient || null, castTop: D.castTop || 0, behemoth: D.behemoth || null, after: D.after || 0, foe: D.foe || '', boss: D.boss || '', cast: D.cast || null, folk: D.folk || null, stand: !!D.stand });
 export function destStub(d) { const D = DEST_DEFS[d], [cx, cy] = destOrigin(d); return { later: true, c: [cx, cy], hx: D.hx, hy: D.hy, H: D.H, zone: -1, theme: 0, boss: false, plinths: [], masses: [], dest: destInfo(D), title: D.name, spawns: 0 }; }
 // Build destination d as arena `ai` (its chunk) at its cell. M: the map kit; GM: the game (zones, walking grid).
 export function buildDest(M, GM, d, ai) {

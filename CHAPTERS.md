@@ -46,6 +46,14 @@ STRUCTURE (NOTES 455, live): 5 chapters x 5 levels = 25. Chapters 1-4: four plac
 A place has a boss only if its entry in dest.js names one (`boss:`). The level map (`tools/menu_art/map.py`, then `webp.py`) is a row to a chapter; do it again when the other chapters' places change.
 Chapter 1: DONE (1 King's Road, 2 Broken Gate + the Gatekeeper, 3 Lower Wards, 4 Keep + the Hollow King, 5 the King's Court: the Keepbreaker).
 
+## Chapter 6: The Goblin Hills (region 5; needs mastery 3 to 7; its own folk, no Blight). Red rock country. The dwarves have lost their road; the goblins have a new king. On the banners he is huge; he is the smallest goblin there ever was, and his granny brews something that makes things grow
+- 26 **The Red Road** (key redroad, morning): the dwarves' road, the bridge, the yard where the goblins race. BOARS to ride and a herd to lead (built, NOTES 569)
+- 27 **Flingtown** (key fling, dusk): the goblins' town on three flat hills. CATAPULTS fling them, and you. Boss: Skarn on Grimtooth, a chief on a giant wolf
+- 28 **The Bowl** (key bowl, night): the fighting pit, a crowd that throws things
+- 29 **Granny's Garden** (key granny, morning): giant vegetables; her brew makes YOU a giant for a while. Boss: Granny Gulp
+- 30 **King Pipsqueak** (key bigthrone): the king has drunk the whole pot. He shrinks as he is hurt
+## Chapter 7: the sea (needs mastery 8 to 12). Seafolk
+
 ## Level 10, as built (NOTES 470): The Moonlit Crown (key crown), the Graft Sisters
 Files: `graftsisters.js` (the fight), `graft_body.js` (one sister: bones, legs that step, arms that reach), `props_graft.js` (what they grow and throw), `ch2_crown.js` + `props_crown.js` (the place), `tools/blender/beh_sister.py` (WHO=bloom|wither), `tools/sfx/sounds_e.py` (their voices, briar, bones, cord, blossom).
 Moves and their answers: hand (step out of the red), arm along the floor (jump), briar in rows then in the gaps (stand between, step across), blossoms (step out), hands out of the floor (keep moving), dead bough (step aside), wheel of eight slices (gaps, then back), four arms going round (jump each), gown coming down on whoever is under it (get out), cord walked round the floor (jump), the dance (middle or edge), sowing and reaping (shoot the gold buds before the reaping).
@@ -64,3 +72,4 @@ Moves and their answers: hand (step out of the red), arm along the floor (jump),
 - 24 roots that come up through the floor under you, one after another, each where you are by then; fire out of cracks in the floor; a toadstool top you drive off by shooting it; spikes thrown out of a cap that grow little toadstools; a coal bowled off the walls; a stream of fire from her breast that runs after you (NOTES 554; before, a sheet of mold pulled away under you); a Behemoth that sits, walks on roots and fists and hangs from the heart's strings; copies of the four before her, grown of mold (NOTES 518, 549, 550). After her a young dragon who comes out of hiding, plays with the ember, eats it and shows you the door (NOTES 554).
 - 25 (the jaws that closed when a gold fang was shot are out, NOTES 547) light that beats in the cracks of the bone; a horde that climbs in between teeth, drops in through eye sockets and jumps up at whoever stands on something; a dragon that catches you (NOTES 519).
 - (NOTES 514) Levels 21 and 22: the whole dragon (`props_whole.js`). Ways and mechanics as they were.
+- 26 riding a boar (over goblins, tents, a wall of stakes), a team that bolts with its wagon, a herd that follows whoever rides and rams a gate, padlocks, tents that let enemies out until they are ridden down (NOTES 569).

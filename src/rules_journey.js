@@ -52,7 +52,7 @@ export class Journey extends LevelRule {
   //   where  'on the gate': the panel says where to shoot         then   the small line while there is still fighting to do
   //   ready  () => true once it may open (a ram that has got there)   wait   () => what to say if they are down and it is not ready
   //   done   what its going does (the host: a cue)                last   it ends the level: it opens in the set piece
-  bud(o) { const K = new Knot(this, o), L = this.buds || (this.buds = []); K.i = L.length; L.push(K); return K; }
+  bud(o) { const K = new (o.as || Knot)(this, o), L = this.buds || (this.buds = []); K.i = L.length; L.push(K); return K; }
   get budNow() { const L = this.buds; if (L) for (const K of L) if (!K.gone) return K; return null; }
   get budLit() { const K = this.budNow; return K && K.lit ? K : null; }
   // how many more have to go down for this step (settled when it begins, so that it only ever goes down); everyone but the host is told
@@ -76,7 +76,7 @@ export class Journey extends LevelRule {
   budPanel() {
     { const B = this.g.boss; if (this.bossWas && (!B || B.dead || B.remove)) return null; }   // (NOTES 473) he is beaten: there is nothing more to tell
     const K = this.budNow, n = this.budLeft(), n0 = this.host ? this.n0 || 1 : (this.told && this.told[1]) || 1;
-    if (K && K.lit) { const q = K.life(); return { title: 'GOAL', text: `Shoot the glowing knot${K.o.where ? ' ' + K.o.where : ''}`, prog: `${Math.max(1, Math.ceil(q * 100))}%`, frac: 1 - q, how: '' }; }
+    if (K && K.lit) { const q = K.life(); return { title: 'GOAL', text: `Shoot the glowing ${K.what}${K.o.where ? ' ' + K.o.where : ''}`, prog: `${Math.max(1, Math.ceil(q * 100))}%`, frac: 1 - q, how: '' }; }
     if (K && n <= 0) { const w = K.o.wait && K.o.wait(); if (w) return { title: 'GOAL', prog: '', frac: 1, how: '', ...w }; }
     return { title: 'GOAL', text: 'Kill all enemies', prog: n > 0 ? `${n} left` : '', frac: clamp(1 - n / n0, 0, 1), how: K ? K.o.then || '' : this.after || '' };
   }

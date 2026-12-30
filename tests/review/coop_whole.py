@@ -46,7 +46,7 @@ async def main():
         print('loaded',flush=True)
         A, B = pages; KEYS = _s.argv[1]; SECS = float(_s.argv[2]) if len(_s.argv) > 2 else 420
         ks = await A.evaluate('__levels().map(q=>[q.key,q.n])'); ks = [k for k in ks if KEYS == 'all' or k[0] in KEYS.split(',')]
-        for pg in (A, B): await pg.evaluate("()=>{window.__dmhHold=true;__metaOff();const M=__Meta;for(let k=1;k<=24;k++)M.clearLevel(k);}"); await pg.evaluate("(()=>{const r=__dmh.renderer;if(r)r.render=()=>{};})()")
+        for pg in (A, B): await pg.evaluate("()=>{window.__dmhHold=true;__metaOff();const M=__Meta;for(let k=1;k<=40;k++)M.clearLevel(k);}"); await pg.evaluate("(()=>{const r=__dmh.renderer;if(r)r.render=()=>{};})()")
         ST = """()=>{const g=__dmh,D=g.descent,R=D&&D.rule,T=(f)=>{try{return f();}catch(e){return 'ERR '+e.message;}},p=R&&R.panel?T(()=>R.panel()):null;return {lv:D&&D.level?D.level.n:0,ph:g.phase,k:g.killed,n:g.toSpawn,al:g.enemies.filter(e=>!e.dead).length,p:p?[p.title,p.text,p.prog].join(' / '):null,done:!!(D&&D.cleared),vic:!!g.victory,boss:g.boss&&!g.boss.dead?[g.boss.boss?g.boss.boss.name:g.boss.name,Math.round(g.boss.health/g.boss.maxHealth*100)]:null};}"""
         HELP = """(n)=>{const g=__dmh,D=g.descent,P=g.player,A=D.A(),V=__THREE.Vector3,TT=A.terrain;g.godMode=true;P.god=true;for(let i=0;i<n&&!D.cleared&&!g.victory;i++){if(i%6===0){const R=D.rule;let b=null;try{b=R&&R.bot?R.bot():null;}catch(e){}if(b){const dx=b.x-P.pos.x,dz=b.z-P.pos.z,d=Math.hypot(dx,dz);if(d>250){const s=Math.min(d,110);P.pos.x+=dx/d*s;P.pos.z+=dz/d*s;P.pos.y=(TT?TT.H(P.pos.x,P.pos.z):0)+95;P.vel.set(0,0,0);}}
           if(b&&R.behind&&i===0&&(window.__beh=(window.__beh||0)+1)%30===0)try{if(R.behind()){P.pos.set(b.x,(TT?TT.H(b.x,b.z):0)+95,b.z);P.vel.set(0,0,0);}}catch(e){}
@@ -81,7 +81,7 @@ async def main():
             for l in [x for x in logs if 'ERR_' not in x and '404' not in x and '403' not in x][:4]: print('    ', l[:400], flush=True)
             for pg in (A, B): await pg.evaluate("()=>{const g=__dmh;try{g.net.leave&&0;}catch(e){}}")
             if len(ks) > 1:   # the next level in fresh pages
-                for pg in (B, A): await pg.goto(f'http://127.0.0.1:{PORT}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player', timeout=180000); await pg.evaluate("()=>{window.__dmhHold=true;__metaOff();const M=__Meta;for(let k=1;k<=24;k++)M.clearLevel(k);}")
+                for pg in (B, A): await pg.goto(f'http://127.0.0.1:{PORT}/index.html?test'); await pg.wait_for_function('window.__dmh && window.__dmh.player', timeout=180000); await pg.evaluate("()=>{window.__dmhHold=true;__metaOff();const M=__Meta;for(let k=1;k<=40;k++)M.clearLevel(k);}")
                 first = True
         await b_.close()
 asyncio.run(main())

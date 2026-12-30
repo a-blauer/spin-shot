@@ -24,6 +24,8 @@ import { Affix, drawAffixes, spots } from './affix3d.js';
 import { barkShell } from './blight_gear.js';
 import { Puppet, getParts } from './puppet.js';
 import { BLIGHT, blightMaterial, blightOutlineMaterial, strainRGB } from './blight.js';
+import { isFolk, dyeOf, folkInit, folkBegin, folkDraw, folkEnd, folkStats, folkAhead } from './folk.js';
+import { gaitFor, folkFrame } from './folk_moves.js';
 
 const D2R = Math.PI / 180;
 const DEPTH = { Body: 0.82, Head: 1.0, ArmFront: 1.0, ArmBack: 1.0, LegFront: 1.0, LegBack: 1.0, Tail: 0.85, WingFront: 0.14, WingBack: 0.14, Prop: 0.4 };
@@ -170,8 +172,8 @@ function material(atlas) {
 const KINDS = new Map();   // creature -> [{ mesh, tint, n, cap, D }]
 let SCENE = null, PARTS = null;
 export function bodies3dInit(scene, parts) {
-  for (const list of KINDS.values()) for (const K of list) { if (!K) continue; if (K.shellM && K.shellM.parent) K.shellM.parent.remove(K.shellM); if (K.mesh.parent) K.mesh.parent.remove(K.mesh); if (K.line && K.line.parent) K.line.parent.remove(K.line); if (!K.blight) K.mesh.geometry.dispose(); }
-  KINDS.clear(); MATS.clear(); SCENE = scene; PARTS = parts || getParts(); Affix.init(scene);
+  for (const list of KINDS.values()) for (const K of list) { if (!K) continue; if (K.shellM && K.shellM.parent) K.shellM.parent.remove(K.shellM); if (!K.mesh) continue; if (K.mesh.parent) K.mesh.parent.remove(K.mesh); if (K.line && K.line.parent) K.line.parent.remove(K.line); if (!K.blight) K.mesh.geometry.dispose(); }
+  KINDS.clear(); MATS.clear(); SCENE = scene; folkInit(scene); PARTS = parts || getParts(); Affix.init(scene);
   if (EYES) { for (const m of EYES.parts) { if (m.parent) m.parent.remove(m); m.dispose(); } EYES = null; } if (EYEF) { if (EYEF.m.parent) EYEF.m.parent.remove(EYEF.m); EYEF.m.dispose(); EYEF = null; }
   if (HOLES) { if (HOLES.m.parent) HOLES.m.parent.remove(HOLES.m); HOLES.m.dispose(); HOLES = null; }
   if (TEETH) { if (TEETH.mesh.parent) TEETH.mesh.parent.remove(TEETH.mesh); TEETH.mesh.dispose(); TEETH = null; }
@@ -266,7 +268,7 @@ function barkOf(K, P, beast) {
 }
 // (NOTES 542) what of a creature is made when it first comes into the picture, made ahead (behind the loading screen, main.js loadLevel): its meshes, the boxes it is hit by, its bark for when it is Armored, the places the marks of its modifiers sit on
 export function bodyAhead(creature) {
-  if (!SCENE || !PARTS) return; const B = new Body3D(creature, 1, [1, 1, 1], [1, 1, 1], 0); if (!B.kind) return; if (!EYES) eyes(); if (!EYEF) eyesFar(); if (!TEETH) teeth(); if (!HOLES) HOLES = { m: holeMesh(), n: 0 };
+  if (!SCENE || !PARTS) return; if (isFolk(creature)) folkAhead(creature); const B = new Body3D(creature, 1, [1, 1, 1], [1, 1, 1], 0); if (!B.kind) return; if (!EYES) eyes(); if (!EYEF) eyesFar(); if (!TEETH) teeth(); if (!HOLES) HOLES = { m: holeMesh(), n: 0 };
   B.parts.forEach((P, i) => { const K = B.kind[i]; if (!K) return; barkOf(K, P, B.beast); if (!K.slices) K.slices = sliceBoxes(K.geo); spots(K, P.role); if (B.sculpted && !K.hull) K.hull = hullPoints(K.geo); if (B.sculpted && !K.contact) K.contact = contactPoints(K.geo); });
 }
 function makeMesh(K, cap) {
@@ -287,6 +289,7 @@ function kindFor(creature) {
   let list = KINDS.get(creature); if (list) return list;
   list = [];
   const BL = BLIGHT.get(creature);   // sculpted, not raised from art
+  if (BL && BL.folk) { for (const pt of BL.parts) list.push({ geo: pt.geo, thick: 0, tris: pt.tris, atlas: 'blight', folk: true, n: 0, joint: pt.joint || undefined, flap: pt.flap }); KINDS.set(creature, list); return list; }      // (NOTES 569) the folk are drawn whole (folk.js): their parts are only what is shot at
   if (BL) { for (const pt of BL.parts) { const K = { geo: pt.geo, thick: 0, tris: pt.tris, atlas: 'blight', blight: true, n: 0, eyes: eyeMats(pt.eyes), teeth: toothMats(pt.teeth) }; makeMesh(K, 24);
       if (pt.far) { K.far = { geo: pt.far, thick: 0, tris: pt.farTris, atlas: 'blight', blight: true, n: 0 }; makeMesh(K.far, 24);   // its far mesh (NOTES 106)
         // and one for the far distance (NOTES 365): the far mesh with its corners drawn together, about the size of a dot out there
@@ -307,18 +310,18 @@ let FAR_D = 1200;   // past this (cm from the camera) a creature is drawn with i
 if (typeof window !== 'undefined') window.__setFarD = (d) => { FAR_D = d; };   // a test hook: compare the two meshes
 export function bodies3dBegin(cam) {   // with the camera: creatures wholly outside its view are not drawn, far ones drawn coarser
   FRUST_ON = !!cam; if (cam) { FRUST.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); CAMP.copy(cam.position); }
-  Affix.begin(cam ? cam.position : null); FRAME++; for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; if (K.vfar) K.vfar.n = 0; if (K.dot) K.dot.n = 0; } if (HOLES) HOLES.n = 0; if (EYES) EYES.n = 0; if (EYEF) EYEF.n = 0; if (TEETH) TEETH.n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
+  Affix.begin(cam ? cam.position : null); folkBegin(); FRAME++; folkFrame(FRAME); for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; if (K.vfar) K.vfar.n = 0; if (K.dot) K.dot.n = 0; } if (HOLES) HOLES.n = 0; if (EYES) EYES.n = 0; if (EYEF) EYEF.n = 0; if (TEETH) TEETH.n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
 const SKINS = new Set();   // (NOTES 457) the boned skins that are drawn in place of some creatures' parts, each by whoever moves it (boss_toad.js)
 export function bodies3dEnd() {
   for (const S of SKINS) { const on = S.seen === FRAME; S.show(on); if (!on && FRAME - S.seen > 200) { S.undress(); SKINS.delete(S); } }
-  Affix.end();
+  Affix.end(); folkEnd();
   if (HOLES) { HOLES.m.count = HOLES.n; HOLES.m.visible = HOLES.n > 0; if (HOLES.n) HOLES.m.instanceMatrix.needsUpdate = true; }
   if (TEETH) { TEETH.mesh.count = TEETH.n; if (TEETH.n) TEETH.mesh.instanceMatrix.needsUpdate = true; }
   if (EYEF) { EYEF.m.count = EYEF.n; if (EYEF.n) { send(EYEF.m.instanceMatrix, EYEF.n); send(EYEF.m.instanceColor, EYEF.n); } }
   if (EYES) { for (const m of EYES.parts) m.count = EYES.n; if (EYES.n) { send(EYES.parts[0].instanceMatrix, EYES.n); send(EYES.parts[0].instanceColor, EYES.n); } }
   for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) { K.shellM.count = K.shellN; if (K.shellN) K.shellM.instanceMatrix.needsUpdate = true; }
   // only what is in use is sent to the card, not the whole of each list (NOTES 444)
-  const flush = (K) => { K.mesh.count = K.n; K.mesh.visible = K.n > 0; if (K.line) K.line.count = K.n; if (K.n) { send(K.mesh.instanceMatrix, K.n); send(K.tint, K.n); send(K.stat, K.n); if (K.blight) { send(K.iCap, K.n); send(K.iFlesh, K.n); send(K.iGlow, K.n); send(K.bend, K.n); } } };
+  const flush = (K) => { if (!K.mesh) return; K.mesh.count = K.n; K.mesh.visible = K.n > 0; if (K.line) K.line.count = K.n; if (K.n) { send(K.mesh.instanceMatrix, K.n); send(K.tint, K.n); send(K.stat, K.n); if (K.blight) { send(K.iCap, K.n); send(K.iFlesh, K.n); send(K.iGlow, K.n); send(K.bend, K.n); } } };
   for (const list of KINDS.values()) for (const K of list) { if (!K) continue; flush(K); if (K.far) flush(K.far); if (K.vfar) flush(K.vfar); if (K.dot) flush(K.dot); }
   // how near a creature must be for its finest mesh, and its second: the nearest few get them, however packed it is
   DL.sort((a, b) => a - b); const kk = Eye.k; NEAR = settle(NEAR, FAR_D / kk, DL[Math.round(NEAR_N / kk)], 420); MID = settle(MID, FAR_D * 2.3 / kk, DL[Math.round(MID_N / kk)], 900); LOW = settle(LOW, 9000 / kk, DL[Math.round(LOW_N / kk)], 1500); DL.length = 0;
@@ -328,7 +331,7 @@ const send = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSi
 // NEAR_N, the next to MID_N, the next to LOW_N, the coarsest to the rest; with fewer about, the distances are what they were.
 const NEAR_N = 14, MID_N = 46, LOW_N = 110, DL = []; let NEAR = 1200, MID = 2760, LOW = 9000;
 const settle = (now, far, d, least) => { const want = d === undefined ? far : Math.max(least, Math.min(far, d)); return now + (want - now) * (want < now ? 0.2 : 0.04); };
-export function bodies3dStats() { let calls = 0, tris = 0, kinds = 0, near = 0, far = 0; for (const list of KINDS.values()) { kinds++; for (const K of list) { if (K && K.n) { calls++; tris += K.tris * K.n; near += K.n; } if (K && K.far && K.far.n) { calls++; tris += K.far.tris * K.far.n; far += K.far.n; } for (const q of [K && K.vfar, K && K.dot]) if (q && q.n) { calls++; tris += q.tris * q.n; far += q.n; } } } return { kinds, calls, tris, near, far }; }
+export function bodies3dStats() { const fs = folkStats(); let calls = fs.calls, tris = fs.tris, kinds = 0, near = fs.n, far = 0; for (const list of KINDS.values()) { kinds++; for (const K of list) { if (K && K.n) { calls++; tris += K.tris * K.n; near += K.n; } if (K && K.far && K.far.n) { calls++; tris += K.far.tris * K.far.n; far += K.far.n; } for (const q of [K && K.vfar, K && K.dot]) if (q && q.n) { calls++; tris += q.tris * q.n; far += q.n; } } } return { kinds, calls, tris, near, far }; }
 
 // ------------------------------------------------------------------------------------------------ one creature
 let DRAWING = null, TB_OK = false;   // the creature being drawn, and whether _b holds its trunk's turn
@@ -380,9 +383,10 @@ export class Body3D extends Puppet {
     this.bodyR = Math.max(18, B.size[0] * 0.42) * scale;
     this.yaw3 = Math.random() * 6.283;
     if (creature === 'B_Barkhide' || creature === 'B_Gatekeeper') this.plates = 4;
+    if (isFolk(creature)) { this.folk = true; this.strainC = dyeOf(creature); this.gait = gaitFor(this); }
     this.actor = actorFor(this);   // (NOTES 448) a boss of the chapters moves by its own poses (bossact.js)
   }
-  setStrain(i) { if (this.creature === 'B_Furnace') i = 4; this.strain = i; this.strainC = strainRGB(i); }   // the Furnace burns: it is Char whatever stretch it turns up in
+  setStrain(i) { if (this.folk) return; if (this.creature === 'B_Furnace') i = 4; this.strain = i; this.strainC = strainRGB(i); }   // the Furnace burns: it is Char whatever stretch it turns up in
   // ---- hit shapes: the drawn body itself. Each part's surface is cut into small boxes (sliceBoxes), in the part's own frame, so a shot hits what it is seen to hit, limb by limb (and the head is the Head part).
   // Posed once a frame; hitBound() is the upright cylinder round all of it, for a cheap first test.
   hitReady() { return this.is3D && !!this.feet && !!this.kind; }
@@ -397,7 +401,7 @@ export class Body3D extends Puppet {
       if (!K.round) { const B = new THREE.Box3(); for (const b of K.slices) for (const c of b.c) B.expandByPoint(c); K.round = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => new THREE.Vector3(q & 1 ? B.max.x : B.min.x, q & 2 ? B.max.y : B.min.y, q & 4 ? B.max.z : B.min.z)); }   // (NOTES 463) the bound goes by the part's own box: a tenth of the work
       const M = (this._hm || (this._hm = []))[i] || (this._hm[i] = new THREE.Matrix4()), I = (this._hi || (this._hi = []))[i] || (this._hi[i] = new THREE.Matrix4());
       this.partMatrix(P, M); M.premultiply(_root); I.copy(M).invert();
-      const sc = Math.cbrt(Math.abs(M.determinant())) || 1, J = K.joint, an = J ? this.flex(P) : 0;
+      const sc = Math.cbrt(Math.abs(M.determinant())) || 1, J = K.joint, an = J && !K.flap ? this.flex(P) : 0;
       if (Math.abs(an) > 0.04) {   // (NOTES 365) bent at its joint: the boxes past the joint are hit where the bend has put them
         if (!K.lowed) { K.lowed = true; const cy = Math.cos(J[2]), cz = Math.sin(J[2]); for (const b of K.slices) b.low = ((b.min.y + b.max.y) / 2 - J[0]) * cy + ((b.min.z + b.max.z) / 2 - J[1]) * cz > 0; }
         const j = 100 + i, ML = this._hm[j] || (this._hm[j] = new THREE.Matrix4()), IL = this._hi[j] || (this._hi[j] = new THREE.Matrix4()); _a.makeRotationX(an); const e = _a.elements; e[13] = J[0] - (e[5] * J[0] + e[9] * J[1]); e[14] = J[1] - (e[6] * J[0] + e[10] * J[1]); ML.copy(M).multiply(_a); IL.copy(ML).invert();
@@ -478,6 +482,7 @@ export class Body3D extends Puppet {
     if (!this.is3D) return;
     if (this.jo) { const J = this.jo, h = Math.min(0.05, dt); J.vx -= (J.x * 420 + J.vx * 20) * h; J.vz -= (J.z * 420 + J.vz * 20) * h; J.x += J.vx * h; J.z += J.vz * h; if (Math.abs(J.x) + Math.abs(J.z) + Math.abs(J.vx) + Math.abs(J.vz) < 0.5) this.jo = null; }
     if (this.sculpted) this.flyTick(dt);
+    if (this.gait && !this.dying) this.gait.tick(dt, S);
     // it faces what it is after (or the way it is going, if that is somewhere else), and takes a moment to come round
     let want = this.yaw3;
     const T = S && S.faceToward;
@@ -508,6 +513,7 @@ export class Body3D extends Puppet {
     const run = Math.hypot(vx, vz), h = this.heightCm || 150, m = Math.max(0.6, Math.min(3, h / 170)), fwd = dx * fx + dz * fz, rt = dx * fz - dz * fx, big = !!this.deathRate, push = o.push ?? 1;
     const trip = way === 'fall' && fwd < 0 && run > 150 && R() < 0.42;   // on the run and hit from in front: as often as not it goes on over its own feet
     const f = way === 'side' || way === 'over' ? (Math.abs(rt) > 0.12 ? Math.sign(rt) : R() < 0.5 ? 1 : -1) : trip || fwd > 0 ? -1 : 1, k = (trip ? 60 : rr(230, 400)) * push / m;
+    if (this.gait) this.gait.key = -1;
     const pose = this.parts.map((P) => { const q = this.pose(P), J = this.jointed ? this.flex(P) / D2R : 0; return [q[0], q[1], J, q[5] || 0, q[2], q[3], q[4] || 0]; });
     this.go = { f, rt, way, trip, th: 0, w: (trip ? rr(1.7, 2.4) : rr(1.3, 2.1)) * (big ? 0.5 : 1), lim: way === 'over' ? rr(150, 178) : way === 'side' ? rr(78, 90) : rr(82, 89), n: 0, e: 0, ev: 0, h, off: new THREE.Vector3(), v: new THREE.Vector3(dx * k + vx * (trip ? 0.95 : 0.4), (way === 'over' ? rr(330, 430) : trip ? 70 : rr(110, 230) * push) / m, dz * k + vz * (trip ? 0.95 : 0.4)), room: o.room ?? 240, yv: rt * -2.4 + rr(-1.3, 1.3), t0: [((this.leanF || 0) * 9 + this.lunge * 8 - this.windup * 8) * (this.leanK ?? 1), (this.bodyRot || 0) * 0.45, this.offX || 0, this.lunge * 7 - this.windup * 6], t: 0, L: pose.map((p, i) => this.slack(this.parts[i], p, f, way, fwd)), tk: { a: this.trunk().slice(), v: [fwd * 260 * push, rt * 200 * push, rt * -160 * push], g: [f * rr(-14, 4), rr(-14, 14), rr(-10, 10)] } };
     if (big) { this.go.v.multiplyScalar(0.25); this.go.yv *= 0.3; this.go.tk.v = [0, 0, 0]; }
@@ -557,6 +563,7 @@ export class Body3D extends Puppet {
   flex(P) {
     if (this.actor && !this.go) { const f = this.actor.flex(P); if (f !== undefined) return f; }
     if (this.go) { const Q = this.go.L[this.parts.indexOf(P)]; if (Q) return (P.role.startsWith('Arm') && !this.beast ? -1 : 1) * Math.abs(Q.a[2]) * D2R; }
+    if (this.gait) return this.gait.flex(P);
     const S = this.S || {}, sw = Math.sin(this.walk), cw = Math.cos(this.walk), st = Math.min(1.2, this.stride || 0), side = P.role === 'ArmBack' || P.role === 'LegBack' ? -1 : 1, A = this.dying ? Math.min(1, this.deathT / 0.34) : 0, L = Math.min(1, this.lunge), W = this.windup;
     let a = 0;
     if (P.role === 'LegFront' || P.role === 'LegBack') {
@@ -572,6 +579,7 @@ export class Body3D extends Puppet {
   // the trunk: it twists against the stride, coils back on a wind-up and unwinds into the blow, gives to a hit. The head and arms go with it.
   trunk() {
     if (this.go) return this.go.tk.a;
+    if (this.gait) return this.gait.trunk();
     const st = Math.min(1.2, this.stride || 0), sw = Math.sin(this.walk), cw = Math.cos(this.walk), T = this.time || 0, L = Math.min(1, this.lunge), W = this.windup * (1 - L), h = this.hand || 1, q = this._tk || (this._tk = [0, 0, 0]), k = this.beast ? 0.3 : this.capped ? 0.75 : 1;
     q[0] = (Math.abs(cw) * 4 * st + Math.sin(T * 1.6 + (this.seed || 0)) * 1.6 * (this.idle || 0) - W * 15 + L * 21 - this.hurtT * 17) * k;
     q[1] = (-sw * 9 * st + h * W * 22 - h * L * 24 + this.hurtT * 15 * (this.hurtSide || 1) + Math.sin(T * 0.6 + (this.seed || 0)) * 4 * (this.idle || 0)) * k;
@@ -580,6 +588,7 @@ export class Body3D extends Puppet {
   }
   pose(P) {
     if (this.go) { const G = this.go, Q = G.L[this.parts.indexOf(P)]; if (Q) { const d = Math.exp(-7 * G.t), a = Q.a, tw = G.way === 'over' && P.role !== 'Head' && P.role !== 'Body' ? Math.sin(G.t * 26 + P.phase * 5) * 9 * Math.exp(-2.6 * G.t) : 0; return [a[0], a[1] + tw, Q.p[4] * d, 1 + (Q.p[5] - 1) * d, Q.p[6], a[3]]; } }
+    if (this.gait) return this.gait.pose(P);
     const S = this.S || {}, sw = Math.sin(this.walk), cw = Math.cos(this.walk), st = Math.min(1.2, this.stride || 0), T = this.time, amp = this.amp || 1;
     const side = (P.role === 'ArmBack' || P.role === 'LegBack' || P.role === 'WingBack') ? -1 : 1;
     let pitch = 0, roll = 0, oz = 0, sc = 1, fwd = 0, yaw = 0;
@@ -638,6 +647,7 @@ export class Body3D extends Puppet {
     let pitch = ((this.leanF || 0) * 9 + this.lunge * 8 - this.windup * 8 - this.hurtT * 11) * (this.leanK ?? 1), roll = this.bodyRot * 0.45, drop = 0;
 
     if (this.actor && !this.dying) { const r = this.actor.cur.rt; pitch = r[0] + (this.leanF || 0) * 2 - this.hurtT * 2; roll = 0; }
+    if (this.gait && !this.dying) { pitch = 0; roll = 0; }
     let sqH = 1, sqW = 1, e = 0;
     if (this.dying && this.go) {   // (NOTES 366, 397) each goes down its own way: over on its back or face, over on its side, down in a heap, or out of the air
       const G = this.go, th = G.th / D2R, d = Math.exp(-5 * G.t), way = G.way; e = G.e; pitch = G.t0[0] * d; roll = G.t0[1] * d; drop = this.deathT > 1.3 && !this.deathRate ? (this.deathT - 1.3) * 150 : 0;
@@ -650,11 +660,11 @@ export class Body3D extends Puppet {
     let jx = 0, jz = 0; if (this.jo && !this.dying) { const J = this.jo, sy = Math.sin(this.yaw3), cy = Math.cos(this.yaw3); jx = J.x; jz = J.z; pitch += (J.x * sy + J.z * cy) * 1.15 * (this.leanK ?? 1); roll -= (J.x * cy - J.z * sy) * 1.15 * (this.leanK ?? 1); }
     const tip = this.dying ? null : this.tip; if (tip) pitch += tip.a;   // (NOTES 511) on the side of something: head first down one of her ribs (ribsworks.js Runners)
     _e.set(pitch * D2R, this.yaw3, roll * D2R, 'YXZ'); _q.setFromEuler(_e);
-    _p.set(f.x + jx, f.y + (this.dying ? 0 : (this.offZ || 0) * s), f.z + jz); if (tip) { _p.x += tip.x; _p.y += tip.y; }
-    _s.set(s * this.sqX * sqW, s * this.sqZ * sqH, s * this.sqX * sqW);
+    _p.set(f.x + jx, f.y + (this.dying ? 0 : this.gait ? -(this.sink || 0) * this.heightCm * 1.05 : (this.offZ || 0) * s), f.z + jz); if (tip) { _p.x += tip.x; _p.y += tip.y; }
+    if (this.gait) _s.set(s * sqW, s * sqH, s * sqW); else _s.set(s * this.sqX * sqW, s * this.sqZ * sqH, s * this.sqX * sqW);
     _root.compose(_p, _q, _s);
     // the waddle's side-to-side shift, and the lunge thrown forward
-    { const G = this.dying && this.go, d = G ? Math.exp(-6 * G.t) : 1; _a.makeTranslation(G ? G.t0[2] * d : this.offX || 0, this.actor && !G ? this.actor.cur.rt[2] || 0 : 0, G ? G.t0[3] * d : this.actor ? this.actor.cur.rt[1] : this.lunge * 7 - this.windup * 6); } _root.multiply(_a);
+    { const G = this.dying && this.go, d = G ? Math.exp(-6 * G.t) : 1; _a.makeTranslation(G ? G.t0[2] * d : this.gait ? this.gait.P[27] : this.offX || 0, this.actor && !G ? this.actor.cur.rt[2] || 0 : 0, G ? G.t0[3] * d : this.actor ? this.actor.cur.rt[1] : this.gait ? this.gait.P[21] : this.lunge * 7 - this.windup * 6); } _root.multiply(_a);
     if (this.dying) {   // it lies on the floor, whatever way up it is
       const G = this.go; let low = 1e9, lb = 1e9, lh = 1e9;
       if (this.sculpted && this.kind) for (let i = 0; i < this.parts.length; i++) { const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly) continue; if (!K.hull) K.hull = hullPoints(K.geo); this.partMatrix(P, _m); _m.premultiply(_root); const q = _m.elements; let l = 1e9; for (const v of K.hull) l = Math.min(l, q[1] * v.x + q[5] * v.y + q[9] * v.z + q[13]); if (G) G.L[i].low = l; low = Math.min(low, l); if (P.role === 'Body') lb = l; else if (P.role === 'Head') lh = l; }
@@ -666,6 +676,7 @@ export class Body3D extends Puppet {
   }
   partMatrix(P, out) {
     if (this.actor && !this.go && this.actor.matrix(P, out)) return out;
+    if (this.gait) return this.gait.matrix(P, out, FRAME);
     const [pitch, roll, oz, sc, fwd, yaw] = this.pose(P);
     out.makeTranslation(P.rest[0], P.rest[1] + oz, fwd + (P.rz || 0));
     _e.set(pitch * D2R, yaw * D2R, roll * D2R, 'YXZ'); _q.setFromEuler(_e); _a.makeRotationFromQuaternion(_q); out.multiply(_a);
@@ -693,6 +704,7 @@ export class Body3D extends Puppet {
       const d = _sph.center.distanceTo(CAMP), dn = d - h; DL.push(dn); far = dn > NEAR; vfar = d - h * 2 > MID; dot = d - h * 2 > LOW; }   // a big creature switches later
     const flash = this.flashT > 0 ? 1 : 0, t = this.tint, sg = this.statusGlow;   // a status lights the body's edge in its colour (enemies.js animate)
     DRAWING = this; TB_OK = false; this.rootMatrix();
+    if (this.folk) { folkDraw(this, _root, dot ? 3 : vfar ? 2 : far ? 1 : 0, t, flash, sg); if (alive && !this.dying && this.mods && this.mods.length && !vfar) { const L = this._glowSpr || (this._glowSpr = sprite('FX_Glow')); drawAffixes(this, (P) => { this.partMatrix(P, _m); return _m.premultiply(_root); }, addBatch, (x, y, z, w, h, r, g, b, a) => addBatch.pushBasis(L, _p.set(x, y, z), Cam.right, Cam.up, w, h, r, g, b, a, 0, 0, 1.6)); } DRAWING = null; return; }
     if (this.sculpted) this.keepOnFloor(far);
     let worn = false; if (this.actor && this.actor.wear && !this.go) { const Q = this.actor; worn = Q.wear(SCENE, _root, { flash, tint: t, glow: sg }); if (Q.d) { Q.seen = FRAME; SKINS.add(Q); } }
     for (let i = 0; i < this.parts.length; i++) {
@@ -722,7 +734,7 @@ export class Body3D extends Puppet {
   // under the floor, the whole creature is lifted that much, as a body really rises over a straightened leg.
   keepOnFloor(far = false) {
     const S = this.S || {};
-    if (this.dying || S.flying || (S.sink || 0) > 0.001 || S.grounded === false || !this.feet) return;
+    if (this.gait || this.dying || S.flying || (S.sink || 0) > 0.001 || S.grounded === false || !this.feet) return;
     if (far && this._low !== undefined && ((FRAME + (this.fl4 ?? (this.fl4 = Math.floor(Math.random() * 4)))) & 3)) { if (this._low < 0) { _a.makeTranslation(0, Math.min(-this._low, (this.heightCm || 200) * 0.25), 0); _root.premultiply(_a); } return; }
     const fy = this.feet.y; let low = 0;
     for (let i = 0; i < this.parts.length; i++) {

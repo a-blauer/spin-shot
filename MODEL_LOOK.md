@@ -113,3 +113,10 @@ WHAT is `old`, `stag`, `hart`, `keep` or any `beh_NAME`; light `wood`, `court`, 
 - Anything that grows out of the ground is widest at its foot and goes into it.
 - Look at a prop file whole: allp.sh GLOBAL OUT.jpg COLS CW CH.
 - (NOTES 550) A patch that lies on a bending body hangs on what it lies on: ask only that part for the bone, or it floats as soon as the part moves. Joints need something over them (a knot of strands, a collar), or the bare core shows. A held thing is shown beside the body, never behind the head: the player has to see what is coming.
+
+## Whole shapes (the player, 2026-12-29: "when modeling our enemies they need to be whole shapes rather than overlapping objects") - NOTES 569
+- An enemy's body is ONE closed surface: nose, brow, jaw, neck, shoulders, arms, hands, fingers, legs and feet flow into each other. No ball for a shoulder, no lump for a cheek, no knee stuck on. The same goes for a shirt and its sleeves, a hood and its cape, a coat.
+- Only what is worn or held is its own piece (a pot, a belt, a club, teeth, claws), and it touches what it sits on.
+- How: say it in simple solids (tools/blender/folk.py), then folk_whole.py joins them (voxel remesh), fills the hollows between them (fill(): fingers stay fingers) and cuts it down to facets. `M.sew(name, tags)` makes a garment whole. It bends by bones, it does not turn on pivots (src/folk.js, folk_moves.js).
+- Far away it is one surface too, clothes and all, with the same colours (far_()): nothing pops, nothing shows its inside.
+- Look at it from behind, from above and with its arms up before it goes in: hoods open at the back, aprons that hang in the air, skin through cloth.

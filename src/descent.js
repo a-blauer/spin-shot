@@ -28,7 +28,7 @@ import { Sector, SECTORS } from './sector.js';
 import { Beats } from './beats.js';
 import { makeRule } from './rules_all.js';   // (NOTES 377) what this level does that no other does
 import { STRAINS } from './blight.js';
-import { levelOf, LEVEL_STRETCHES } from './levels.js';
+import { levelOf, levels, LEVEL_STRETCHES } from './levels.js';
 import { dropPool, KEY_MODS, modOf } from './mods.js';
 export const LS_STEP = 46;   // (NOTES 359) seconds between the Last Stand's steps (was 60)
 // Levels (NOTES 111): a trip through the portal is one level (levels.js), not a run of rooms. The old run is kept
@@ -40,12 +40,15 @@ const BOSS_HP = [3.7, 3.9, 4.1, 4.3];   // (NOTES 207) was 2.3 to 2.9: the first
 export const DESTS = 5, ROOMS = DESTS + 1;   // five destinations, then the raid (room 6)
 export const STAGES = 3;                     // each destination is three of the old rooms deep
 // the valley, from the farms down to where the Blight comes up; each region has its own strain of it
+// (NOTES 569) the files of the folk who live in a level (folk.js): of its cast, and what its place asks for besides
+export const folkOf = (D) => { const A = D && D.A && D.A(), q = A && A.dest; return [...new Set([...((q && q.folk) || []), ...Object.values((D && D.roster) || {}).flat().filter((i) => typeof i === 'number' && i >= 0).map((i) => DATA.enemies[i] && DATA.enemies[i].folk).filter(Boolean)])]; };
 export const REGIONS = [
   { name: 'The Siege of Thistlekeep', strain: 0, dests: ['The King’s Road', 'The Broken Gate', 'The Lower Wards', 'The Keep'] },   // (NOTES 455) a region is a chapter
   { name: 'The Wildwood', strain: 2, dests: ['The Sleeping Wood', 'Drowned Reedwick', 'Highbough', 'The Humming Oak'] },
   { name: 'The Works', strain: 1, dests: ['The Goods Train', 'Hatbox Halt', 'Barleymow', 'The Cinderworks'] },
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
   { name: 'The Rot', strain: 4, dests: ['Under the Wing', 'The Dragon’s Hoard', 'The Ribs', 'The Skull'] },
+  { name: 'The Goblin Hills', strain: 0, dests: ['The Red Road'] },   // (NOTES 569) from here on it is other people's trouble: a region with folk of its own (dest.js cast)
 ];
 const BOSS_ROOMS = [2, 4];
 const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the last stretch of room 5
@@ -256,7 +259,7 @@ export class Descent {
     if (LEVELS && this.nightmare) { Meta.bump('nmLvClears'); Meta.best('nmBest', this.level.n); }   // a Nightmare clear (NOTES 149)
     if (LEVELS && this.host) {   // the next level opens, and maybe a station in the town
       const opened = (this.opened = Meta.clearLevel(this.level.n));
-      g.hud.toast(`Level ${this.level.n + 1} unlocked. ${(this.rule && this.rule.holdOpen && this.rule.holdOpen()) || 'The portal home is open.'}`, '#ffd24d');
+      g.hud.toast(`${this.nextWord()}${(this.rule && this.rule.holdOpen && this.rule.holdOpen()) || 'The portal home is open.'}`, '#ffd24d');
       if (opened.length) g.hud.toast(opened.length > 1 ? 'Something new is waiting for you in town.' : 'Someone new is waiting for you in town.', '#ffd98a');   // (NOTES 407) and there it gets a moment of its own
     }
     this.openSoon();
@@ -440,11 +443,13 @@ export class Descent {
       // each region of the valley has its own creatures (content.json region, NOTES 152): none come before their region,
       // one more is met at each level of it (minRound is that level), and a level's crowd takes one of its own region's
       // kinds first in each group it has one for
+      // (NOTES 569) beyond the valley a level says who lives in it (dest.js cast: small, ordinary, heavy, and the one with the sack); nobody from the valley comes along
+      { const A = this.A && this.A(), K = A && A.dest && A.dest.cast; if (K) { const at = (L) => (L || []).map((n) => E.findIndex((D) => D.folk && D.model === n)).filter((i) => i >= 0), g = at(K.gold); return { lv: true, s: at(K.s), m: at(K.m), h: at(K.h), hv: K.hv, cap: K.cap, f: [], o: [], gold: g.length ? g[0] : -1 }; } }
       const reg = (this.level && this.level.region) || 0, ok = (D) => (D.region || 0) <= reg && (!D.region || D.minRound <= room);
       const cap = room * 1.25 + 1, SMALL = ['Runner', 'Crawler', 'Flyer'], MID = ['Walker', 'Spitter', 'Leaper', 'Screamer', 'Priest'], of = (A, c) => E.map((D, i) => (!D.boss && A.includes(D.ai) && ok(D) && (D.region ? true : D.minRound <= c) ? i : -1)).filter((i) => i >= 0);
       const native = (L, n, used) => { const N = L.filter((i) => (E[i].region || 0) === reg && reg > 0), a = N.length ? take(N, 1, used) : []; return a.concat(take(L.filter((i) => !a.includes(i)), n - a.length, used)); };
       const used = new Set(), sm = native(of(SMALL, cap), room < 5 ? 1 : 2, used), md = native(of(MID, cap + 1), room < 4 ? 1 : 2, used), hv = room >= 2 ? native(of(HEAVY, cap + 4), 1, used) : [];
-      const gilded = E.map((D, i) => (D.ai === 'Gilded' ? i : -1)).filter((i) => i >= 0);
+      const gilded = E.map((D, i) => (D.ai === 'Gilded' && !D.folk ? i : -1)).filter((i) => i >= 0);
       return { lv: true, s: sm, m: md, h: hv, f: [], o: [], gold: gilded.length ? gilded[randInt(0, gilded.length - 1)] : -1 };
     }
     // a level from 2 on always has one heavy kind in its crowd (NOTES 147), drawn from a little deeper than its power allows
@@ -457,8 +462,9 @@ export class Descent {
     const Rr = this.roster, E = DATA.enemies; if (!Rr) return 0;
     if (Rr.gold >= 0 && Math.random() < 0.012) return Rr.gold;
     if (Rr.lv) {   // a level: about half small, two fifths ordinary, the rest heavy (more heavy the deeper)
-      const hv = Rr.h.length ? Math.min(0.22, 0.08 + 0.008 * this.depth) : 0, r = Math.random(), G = r < hv ? Rr.h : r < hv + 0.42 ? Rr.m : Rr.s, L = G.length ? G : Rr.m.length ? Rr.m : Rr.s;
-      return L[randInt(0, L.length - 1)];
+      const hv = !Rr.h.length ? 0 : Rr.hv || Math.min(0.22, 0.08 + 0.008 * this.depth), r = Math.random(), G = r < hv ? Rr.h : r < hv + 0.42 ? Rr.m : Rr.s, L = G.length ? G : Rr.m.length ? Rr.m : Rr.s;
+      const i = L[randInt(0, L.length - 1)], c = Rr.cap && Rr.cap[E[i].model]; if (c && Rr.m.length) { let n = 0; for (const Q of this.g.enemies) if (!Q.dead && Q.def === E[i]) n++; if (n >= c * (1 + 0.3 * (this.more || 0))) return Rr.m[randInt(0, Rr.m.length - 1)]; }   /* (NOTES 569) never too many of the kind that pile up: the slow and the far */
+      return i;
     }
     const L = Rr.f.map((i) => [i, Math.max(3, E[i].weight) * 1.6]).concat(Rr.o.map((i) => [i, Math.max(0.6, E[i].weight)]), (Rr.h || []).map((i) => [i, 0.5 + 0.05 * this.depth]));
     let tot = 0; for (const l of L) tot += l[1];
@@ -527,13 +533,15 @@ export class Descent {
 
   // ------------------------------------------------------------------ co-op
   state() { return [this.room, this.arena, this.flip, this.cleared ? 1 : 0, this.seq, this.guns, this.tier, this.zones, this.rdyN, this.raid ? this.raid.state() : 0, this.depth, this.stage, this.level ? this.level.n : 0, this.nightmare ? 1 : 0, this.done ? 1 : 0, this.endless ? 1 : 0, this.estage | 0, this.beats.state(), 0, this.ls ? Math.round(this.ls.t * 10) / 10 : 0, this.rule ? this.rule.state() : 0]; }   // 17: the beats (NOTES 279)   // 12-14 (NOTES 151): the level, the Nightmare, and the way home taken
+  // (NOTES 569) what the clear of this level opens: the next one, if there is one, and what it wants
+  nextWord() { const L = levels()[this.level.n]; return !L ? '' : `Level ${L.n} unlocked. ${Meta.rankOk(L) ? '' : `It needs mastery level ${L.rank}. `}`; }
   // a teammate's own credit for a clear (NOTES 151): the level opens for them too, and their clears count
   clientClear() {
     Meta.bump('dRooms'); this.spoils();
     if (!LEVELS || !this.level) return;
     if (this.nightmare) { Meta.bump('nmLvClears'); Meta.best('nmBest', this.level.n); }
     const opened = Meta.clearLevel(this.level.n), g = this.g;
-    if (this.level.n >= Meta.levelsCleared()) g.hud.toast(`Level ${this.level.n + 1} unlocked.`, '#ffd24d');
+    if (this.level.n >= Meta.levelsCleared() && this.nextWord()) g.hud.toast(this.nextWord().trim(), '#ffd24d');
     if (opened.length) g.hud.toast('Someone new is waiting for you in town.', '#ffd98a');
   }
   sync(d) {

@@ -30,6 +30,7 @@ export const SunShadow = {
       if (U.coarse) { back.push([m, g]); m.geometry = U.coarse; } });
     return () => { for (const [m, g] of back) if (g) m.geometry = g; else m.visible = true; };
   },
+  extra: [],      // (NOTES 569) who draws his own shadows, with a material of his own: fn(renderer, camera, top) (folk.js)
   on: false, top: 760, base: 0, frame: 0, mat: null, hid: [], casc: null,
   make() {
       this.casc = CASC.map((c) => { const rt = new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: true }); rt.depthTexture = new THREE.DepthTexture(SIZE, SIZE); rt.depthTexture.type = THREE.UnsignedIntType;
@@ -79,7 +80,7 @@ export const SunShadow = {
       { const e = C.matrixWorld.elements, Rx = new THREE.Vector3(e[0], e[1], e[2]), Uy = new THREE.Vector3(e[4], e[5], e[6]), tx = (2 * c.span) / SIZE;
         const da = Math.round(at.dot(Rx) / tx) * tx - at.dot(Rx), db = Math.round(at.dot(Uy) / tx) * tx - at.dot(Uy);
         at.addScaledVector(Rx, da).addScaledVector(Uy, db); C.position.copy(at).addScaledVector(sun, DIST); C.updateMatrixWorld(); }
-      C.updateProjectionMatrix(); const back = c.span > 3000 ? this.thin(scene) : null; R.setRenderTarget(c.rt); R.render(scene, C); if (back) back(); c.drawn = true;
+      C.updateProjectionMatrix(); const back = c.span > 3000 ? this.thin(scene) : null; R.setRenderTarget(c.rt); R.render(scene, C); if (this.extra.length) { R.autoClear = false; for (const f of this.extra) f(R, C, this.mat.uniforms.uTop.value); R.autoClear = true; } if (back) back(); c.drawn = true;
       const k = this.casc.indexOf(c); (k ? G.shMat2 : G.shMat).value.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse); (k ? G.shMap2 : G.shMap).value = c.rt.depthTexture;
       G.shRev.value = C.projectionMatrix.elements[10] > 0 ? 1 : 0;
     }

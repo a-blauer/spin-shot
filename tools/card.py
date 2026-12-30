@@ -22,7 +22,7 @@ async def main():
         for key in ks:
             try:
                 if all(os.path.exists(f'{OUT}/{key}_{i}.png') for i in range(len(SH[key]))): continue
-                await pg.set_viewport_size({'width': 640, 'height': 360}); await pg.evaluate(ENTER, [key, '']); await pg.evaluate("()=>{const C=__dmh.camera;C.fov=70;C.updateProjectionMatrix();}")
+                await pg.set_viewport_size({'width': 640, 'height': 360}); await pg.evaluate('async(L)=>{for(const q of L)await __loadFolk(q)}', [f for q in SH[key] for f in q.get('folk', [])]); await pg.evaluate(ENTER, [key, '']); await pg.evaluate("()=>{const C=__dmh.camera;C.fov=70;C.updateProjectionMatrix();}")
                 for i, q in enumerate(SH[key]):
                     if q.get('js'): await pg.evaluate(LOOK, [q['c'], q['js']])   # what has to happen first, at a small size
                     await pg.set_viewport_size({'width': W, 'height': H}); await pg.wait_for_timeout(60); v = await pg.evaluate(LOOK, [q['c'], '']); await pg.wait_for_timeout(30); im = Image.open(io.BytesIO(await pg.screenshot(type='png'))).convert('RGB'); im.save(f'{OUT}/{key}_{i}.png'); print(key, i, [round(t) for t in v], flush=True)

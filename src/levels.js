@@ -33,6 +33,7 @@ export const LEVEL_LINE = {
   web: 'The old train shed at the end of the line, at sunrise. Six engines are parked here, and the one from the Cinderworks arrived during the night.',
   root: 'Inside the dragon’s skull, with its jaws wide open. Enemies never stop coming, and they get stronger the longer you last. See how long you can survive.',
   crown: 'The top of the great oak under the moon. Half of it is blooming, half is dead, and a strange new tree stands in the middle.',
+  redroad: 'The dwarves’ road through the red hills. Goblins have taken it, and they ride boars.',
   cistern: 'The flooded hall at the bottom of the well. The old kings kept a giant axolotl here as a pet. Nobody has fed it for a thousand years.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
@@ -53,7 +54,8 @@ export function levels() {
     if (q) table.push({ arena: q.a, key: q.d.key, name: q.d.name, region: B.region, power: B.power, boss: false, behemoth: q.d.behemoth, foe: q.d.foe }); }
   table.forEach((T, i) => { T.n = i + 1; });
   // (NOTES 353) the last level is the Last Stand: no boss and no events, only the horde, stronger every minute, for as long as you last
-  { const T = table[table.length - 1]; if (T && !T.behemoth) { T.boss = false; T.last = true; } }
+  // (NOTES 569) it is the one its place says (dest.js stand), not the last in the list: chapters come after it. Each of those wants a mastery rank: 3 for level 26, and one more for every level after
+  for (const T of table) { if (ARENAS[T.arena].dest.stand) { T.boss = false; T.last = true; } T.rank = T.n > 25 ? T.n - 23 : 0; }
   return table;
 }
 // (NOTES 276, 390) the mods a level favours: FAV_N in a row from the ones that start in its own region, the window sliding

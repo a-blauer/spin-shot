@@ -3,6 +3,8 @@
 //  - sprite: atlas sprites with alpha-test (creatures, gibs, decals, foliage), tint + white hit flash, fog
 //  - fx:     translucent / additive atlas sprites (muzzle stars, puffs, glows, tracers)
 // All shading happens directly in sRGB so authored colours land on screen exactly.
+import { CARVE2 } from './carve2.js';
+import { CAMP } from './camp.js';
 import * as THREE from 'three';
 
 export const G = {
@@ -106,11 +108,11 @@ const FOG = /* glsl */`
 // ------------------------------------------------------------------ toon (geometry)
 // (NOTES 534) a material's twin, for the third of a second in which a thing goes over from one step of detail to the next (lod.js): uFade 0 to 1 comes in, 2 to 3 goes out, dot by dot, and together they are whole
 const FADES = new WeakMap(); export const fadeOf = (m) => { let f = FADES.get(m); if (f) return f; f = new THREE.ShaderMaterial({ defines: { ...m.defines, LX_FADE: 1 }, uniforms: { ...m.uniforms, uFade: { value: 1 } }, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, side: m.side, vertexColors: m.vertexColors, transparent: m.transparent, depthWrite: m.depthWrite }); FADES.set(m, f); return f; };
-export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, carve = false, own = false, flood = false, bend = false, coins = false, gold = false, rock = false, stones = false, bark = 0, dry = 0, grain = 0, wall = 0, cut = null, brick = 0, only = 0, hewn = null, thin = 0 } = {}) {
+export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, double = false, vcol = false, rim = false, surface = false, leaf = false, water = false, grass = false, ground = false, paint = false, cloth = false, metal = 0, hide = false, carve = false, own = false, flood = false, bend = false, coins = false, gold = false, rock = false, stones = false, bark = 0, dry = 0, grain = 0, wall = 0, cut = null, brick = 0, only = 0, hewn = null, thin = 0, camp = 0 } = {}) {
   // (NOTES 525) what moves about is made as the world is: unless somebody says otherwise, it shows the marks of the tool its corners carry (a corner that carries none has none)
   { const own_ = vcol && !(surface || leaf || water || grass || ground || paint || cloth || metal > 0 || hide || carve || flood || coins || stones || glow > 0.001); if (cut === null) cut = own_ ? 1 : 0; if (hewn === null) hewn = own_ ? 2 : 0; }
   return new THREE.ShaderMaterial({
-    defines: Object.assign(vcol && !(water || grass || ground || paint || cloth || metal > 0 || hide || carve || flood) ? { LX_LAY: 1 } : {}, rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: 1 } : {}, hide ? { LX_HIDE: 1 } : {}, carve ? { LX_CARVE: 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}, bend ? { LX_BEND: 1 } : {}, coins ? { LX_COINS: 1 } : {}, gold ? { LX_GOLD: 1 } : {}, rock ? { LX_ROCK: 1 } : {}, stones ? { LX_STONES: 1 } : {}, bark ? { LX_BARK: 1 } : {}, dry ? { LX_DRY: 1 } : {}, grain ? { LX_GRAIN: 1 } : {}, cut ? { LX_CUT: 1 } : {}, brick ? { LX_BRICKS: 1 } : {}, only ? { LX_ONLY: 1 } : {}, wall ? { LX_WALL: wall } : {}, hewn ? { LX_HEWN: hewn } : {}, thin ? { LX_THIN: 1 } : {}),
+    defines: Object.assign(vcol && !(water || grass || ground || paint || cloth || metal > 0 || hide || carve || flood) ? { LX_LAY: 1 } : {}, rim ? { LX_RIM: 1 } : {}, surface ? { LX_SURF: 1 } : {}, leaf ? { LX_LEAF: 1 } : {}, water ? { LX_WATER: 1 } : {}, grass ? { LX_GRASS: 1 } : {}, ground ? { LX_GROUND: 1 } : {}, paint ? { LX_PAINT: 1 } : {}, cloth ? { LX_CLOTH: 1 } : {}, metal > 0 ? { LX_METAL: 1 } : {}, hide ? { LX_HIDE: 1 } : {}, carve ? { LX_CARVE: carve === 2 ? 2 : 1 } : {}, leaf && own ? { LX_LEAFM: 1 } : {}, flood ? { LX_FLOOD: 1 } : {}, bend ? { LX_BEND: 1 } : {}, coins ? { LX_COINS: 1 } : {}, gold ? { LX_GOLD: 1 } : {}, rock ? { LX_ROCK: 1 } : {}, stones ? { LX_STONES: 1 } : {}, bark ? { LX_BARK: 1 } : {}, dry ? { LX_DRY: 1 } : {}, grain ? { LX_GRAIN: 1 } : {}, cut ? { LX_CUT: 1 } : {}, brick ? { LX_BRICKS: 1 } : {}, only ? { LX_ONLY: 1 } : {}, wall ? { LX_WALL: wall } : {}, hewn ? { LX_HEWN: hewn } : {}, camp ? { LX_CAMP: 1 } : {}, thin ? { LX_THIN: 1 } : {}),
     side: double ? THREE.DoubleSide : THREE.FrontSide, vertexColors: vcol, transparent: flood, depthWrite: !flood,
     uniforms: {
       sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams, uMist: G.mist,
@@ -465,6 +467,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         rockB += (g.xyz * 0.13 * (1.0 - st) + k.xyz / r * 0.42 * st) * vis; return mix(col, mix(ea, stn, st), vis); }
       // cast metal: the ground and the sky in it, pits from the sand it was cast in, its edges rubbed bright
       float hewnGl = 0.0;
+      #ifdef LX_CAMP
+${CAMP}
+      #endif
       vec3 castFace(vec3 col, vec3 p, vec3 n, float ed) {
         vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(4.0, 14.0, px); vec3 vv = normalize(cameraPosition - vW), rr = reflect(-vv, n); float sp = dot(rr, sunDir); col *= 0.76 + 0.32 * smoothstep(-0.7, 0.6, rr.y); col += col * vec3(0.30, 0.27, 0.20) * smoothstep(0.1, 0.45, rr.y) * smoothstep(0.95, 0.6, rr.y); hewnGl = smoothstep(0.90, 0.965, sp) * 0.45 + smoothstep(0.55, 0.9, sp) * 0.11;
         hewnGl *= smoothstep(0.50, 0.78, max(col.r, max(col.g, col.b))); if (vis <= 0.0) return col; float w = svn(p * 0.035 + 3.0), q = svn(p * 0.17); col *= 1.0 + (smoothstep(0.60, 0.63, w) * -0.06 + smoothstep(0.38, 0.35, w) * 0.05 - 0.13 * smoothstep(0.71, 0.75, q) * (1.0 - smoothstep(1.2, 3.4, px))) * vis; return mix(col, col * 1.32 + 0.04, (1.0 - smoothstep(2.4, 3.2 + px, ed + (svn(p * 0.06) - 0.5) * 4.0)) * vis * 0.8); }
@@ -729,6 +734,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
             #ifdef LX_CUT
               if (vMat < 9.5 && vCut.z > 0.2 && vCut.w > -7990.0) { ed = min(vCut.z - abs(vCut.x), abs(vCut.w) - abs(vCut.y)); uv = vCut.xy; sd = ownNo(c0, vCut, floor(vCs * 64.0 + 0.5) / 64.0); }
             #endif
+            #ifdef LX_CAMP
+              if (vMat > 24.5) col = bedFace(col, vHp, hn, hd); else if (vMat > 23.5) { col = scrapFace(col, vHp, hn, uv, hd); chn = max(chn, campGl); } else if (vMat > 22.5) col = sackFace(col, vHp, hn, uv, hd);
+            #endif
             if (vMat > 21.5) { /* (NOTES 530) leather, painted plate: brown, and no wood */ } else if (vMat < 1.5) col = caveFace(col, vHp, hn, hd); else if (vMat < 2.5) col = dressFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 3.5) col = limeFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 4.5) col = boneFace(col, vHp, hn, hd); else if (vMat < 5.5) col = looseFace(col, vHp, hn, hd); else if (vMat < 6.5) col = clayFace(col, vHp, hn, hd);
             else if (vMat > 20.5) col = mossFace(col, vHp, hd); else if (vMat > 19.5) col = capFace(col, uv, vHp, hd); else if (vMat > 14.5) col = keptFace(col, vHp, hn, uv, hd);
             else if (vMat > 13.5) col = feltFace(col, uv * 1.6, vHp, hd, 0.42); else if (vMat > 12.5) col = feltFace(col, uv * vec2(1.25, 0.60), vHp, hd, 0.95); else if (vMat > 11.5) col = feltFace(col, vec2(vHp.x + vHp.z * 0.6, vHp.y), vHp, hd, 1.0);
@@ -757,6 +765,9 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         #endif
         #ifdef LX_CARVE   // (NOTES 487) what a carved piece is made of, drawn along its own grain. vT: across and along (in strokes), its material and number, how near an edge
           { float mt = floor(vT.z / 256.0 + 0.001), sd = floor(vT.z - mt * 256.0 + 0.5), ed = abs(vT.w); vec2 q = vT.xy, fw = fwidth(q); float px = max(fw.x, fw.y * 0.2), fine = 1.0 - smoothstep(0.22, 0.62, px), broad = 1.0 - smoothstep(0.8, 2.4, px);
+            #if LX_CARVE > 1
+${CARVE2}
+            #endif
             if (mt < 2.5 || mt == 6.0) {   // bark, root, timber: strokes cut along it that begin and end in a point, a light lip beside each, the strip between two of them its own shade; wear along the edges
               float wd = mt == 6.0 ? 0.42 : mt == 2.0 ? 0.38 : 0.5, x = q.x * wd + (svn(vec3(q.y * 0.045, sd, 1.5)) - 0.5) * 1.6 + (svn(vec3(q.y * 0.013, sd, 7.5)) - 0.5) * 3.0, id = floor(x + 0.5), f = x - id, aa = fw.x * wd + 0.02;
               float on = svn(vec3(id * 3.7 + sd, q.y * 0.04, 3.0)), cw = 0.2 * smoothstep(0.42, 0.74, on), cr = cw > 0.0 ? smoothstep(cw + aa, cw - aa * 0.2, abs(f)) * smoothstep(0.42, 0.5, on) : 0.0, lp = smoothstep(cw + 0.13 + aa, cw + 0.05, f) * step(0.0, f) * (1.0 - cr) * smoothstep(0.44, 0.56, on);

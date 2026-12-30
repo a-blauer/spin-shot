@@ -1676,6 +1676,7 @@ export class Player {
     if (slowAmt > 0 && amount <= 1) return;   // (NOTES 288) a 'hit' that was only there to slow you (roars, freezes, auras) does nothing now
     if (this.dead || amount <= 0 || this.invuln > 0 || this.game.godMode || (this.game.net && this.game.net.away)) return;
     if (this.rushT > 0 || this.chop) return;                  // nothing lands on a Brawler mid-charge, or on a Sniper up in the gunship
+    if (this.game.mountHit && !silent) amount = this.game.mountHit(this, amount);   // (NOTES 569) what you sit on takes a part of it (boars.js)
     if (this.spells && (this.spells.on('bubble') || this.spells.inSanct())) { this.spells.bubbleHit(source); return; }   // Arcane Bubble, Sanctuary   // Arcane Bubble: nothing gets through (NOTES 154)
     if (!silent && source && this.body.evade > 0 && Math.random() < this.body.evade) {   // a thin body slips a blow now and then
       this.game.hud.floater(this.pos.clone().add(V3(0, 60, 0)), 'EVADED', [0.75, 1, 0.8], 1); this.play('S_Dash', 0.35, 1.5, 0.05); return;

@@ -1,0 +1,66 @@
+# (NOTES 569) the second board: the realms beyond the valley. The red hills of the goblins in front, the sea behind them. Writes the picture and where each level's pin goes (map2.json).   map2.py OUT.png [RW SPP in the environment]
+import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); from kit import *; import json
+OUT = sys.argv[1]; reset(); world('#a08c78', 0.8); R = random.Random(11)
+T = math.radians(50); K = 1 / math.sin(T); W, H = 16.0, 9.0   # picture units across and up; world y = up * K
+L = {26: (2.75, 1.55), 27: (8.1, 1.45), 28: (13.25, 1.75), 29: (10.9, 3.95), 30: (5.2, 4.1)}
+P = {n: np.array([x, y * K]) for n, (x, y) in L.items()}
+def cr(p0, p1, p2, p3, t): return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3)
+def curve(A, n=20): A = [np.array([a, b * K]) for a, b in A]; A = [2 * A[0] - A[1]] + A + [2 * A[-1] - A[-2]]; return np.array([cr(*A[i:i + 4], t) for i in range(len(A) - 3) for t in np.linspace(0, 1, n, endpoint=False)] + [A[-2]])
+road = curve([(-.4, .75), (2.75, .72), (5.4, .62), (8.1, .72), (10.8, .62), (13.3, .95), (14.7, 2.2), (13.4, 3.05), (10.9, 3.1), (8.1, 2.95), (5.2, 3.2), (2.2, 3.4), (1.3, 4.6), (1.5, 5.3)])
+river = curve([(5.7, -.5), (5.55, .5), (5.75, 1.4), (5.45, 2.3), (6.4, 2.75), (7.6, 3.5), (7.95, 4.4), (7.8, 5.4)])
+coast = lambda x: 5.18 + .20 * np.sin(x * 1.1 + 1) + .12 * np.sin(x * 2.7) + .07 * np.sin(x * 6.1 + 2)
+nx, ny = 480, 370; X, Y = np.meshgrid(np.linspace(0, W, nx), np.linspace(0, H * K, ny)); G = np.stack([X.ravel(), Y.ravel()], 1); U = Y / K
+def dist(A): d = np.full(len(G), 1e9); [np.minimum(d, np.hypot(G[:, 0] - a[0], G[:, 1] - a[1]), out=d) for a in A]; return d.reshape(ny, nx)
+def noise(f, s): r = np.random.RandomState(s); return sum(np.sin(X * f * a + p) * np.sin(Y * f * b + q) for a, b, p, q in r.uniform(0.6, 1.5, (5, 4)) * np.array([1, 1, 4, 4])) / 5
+sst = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
+dr, dw = dist(road), dist(river); off = U - coast(X); lvl = np.array([P[n] for n in P]); near = np.min([np.hypot((X - p[0]) / 1.25, Y - p[1]) for p in lvl], 0)
+hill = np.clip((near - 1.0) / 0.8, 0, 1) * np.clip((dr - 0.35) / 0.5, 0, 1) * sst(-.25, -.8, off) * sst(.15, .9, U)
+Z = .34 + .05 * noise(1.1, 3) + .025 * noise(2.6, 5) + hill * .30 * (.6 + .7 * noise(1.9, 9))
+Z = (Z - .26 * (1 - sst(0, .7, U))) * (1 - sst(-.32, -.06, off)) - .20 * sst(-.10, .5, off); gorge = np.clip(1 - dw / .27, 0, 1); Z = np.where(off < .1, Z * (1 - sst(.0, .55, gorge)) - .16 * sst(.0, .55, gorge), Z)
+C = np.array(srgb('#c98a5c'))[None, None] * (1 + 0.14 * noise(1.7, 11) + 0.08 * noise(5, 13))[..., None]
+def over(col, w): global C; w = np.clip(w, 0, 1)[..., None]; C = C * (1 - w) + np.array(srgb(col)) * w
+over('#b0603f', hill * 1.1 + .25 * noise(2.4, 21)); over('#d8a878', sst(.35, -.2, noise(1.3, 31)) * .35 * (1 - np.clip(hill, 0, 1))); over('#e0b98c', (0.21 - dr) / 0.05); over('#9c5236', sst(.05, .5, gorge) * 1.0)
+over('#ecd0a0', sst(-.42, -.2, off)); over('#b4efdc', sst(-.02, .10, off)); over('#62d3d2', sst(.10, .75, off + .05 * noise(3, 4))); over('#3cb0cc', sst(.7, 2.0, off + .1 * noise(2, 6))); over('#2f90c0', sst(1.9, 3.4, off + .2 * noise(1.5, 8)))
+def zat(x, y): j = min(nx - 1, max(0, int(round(x / W * (nx - 1))))); i = min(ny - 1, max(0, int(round(y / (H * K) * (ny - 1))))); return float(Z[i, j])
+def grid(Zg, Cg, mat, name):
+    me = bpy.data.meshes.new(name); V = np.stack([X.ravel(), Y.ravel(), Zg.ravel()], 1); i = np.arange((ny - 1) * nx).reshape(ny - 1, nx)[:, :-1].ravel(); F = np.stack([i, i + 1, i + nx + 1, i + nx], 1); me.vertices.add(len(V)); me.vertices.foreach_set('co', V.ravel().astype('f4')); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.ravel().astype('i4')); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, 4, dtype='i4')); me.polygons.foreach_set('use_smooth', np.ones(len(F), bool))
+    ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.concatenate([np.clip(Cg, 0, 1).reshape(-1, 3), np.ones((len(V), 1))], 1).astype('f4').ravel()); me.update(calc_edges=True); me.materials.append(mat); return link(bpy.data.objects.new(name, me))
+grid(Z, C, vmat(0.9), 'land')
+# the water: a clear skin over the painted ground
+wm = cmat('#9fe6e6', 0.10, alpha=.16); box(W / 2, H * K / 2, -0.06, W - 0.05, H * K - 0.05, 0.03, wm, 0)
+# waves: short white strokes that follow the shore, and a few out at sea
+fm = cmat('#f4fbf6', .6); 
+def stroke(x, u, l, a, w=.018): box(x, u * K, -.035, l, w, .012, fm, .004, (0, 0, a))
+for i in range(150):
+    x = R.uniform(.2, W - .2); k = R.random(); u = float(coast(np.array(x))) + (R.uniform(.02, .10) if k < .45 else R.uniform(.25, .42) if k < .7 else R.uniform(.7, 3.5)); s = float(coast(np.array(x + .05)) - coast(np.array(x - .05))) / .1; 
+    if u < H - .15: stroke(x, u, R.uniform(.12, .34), math.degrees(math.atan(s * K)) * (1 if k < .7 else .3) + R.uniform(-4, 4))
+# the board's sides, its frame, and the table it stands on (as map.py)
+E = cmat('#5a3c22', 0.95, bump=0.5, scale=6); box(W / 2, H * K / 2, -0.62, W, H * K, 0.6, E, 0.02); FW = wood(0x7a4a26, 0x4a2a14, 0x9a6536); FY = wood(0x7a4a26, 0x4a2a14, 0x9a6536, along='Y')
+box(W / 2, -0.17, -0.3, W + 0.7, 0.34, 0.95, FW, 0.06); box(W / 2, H * K + 0.17, -0.2, W + 0.7, 0.34, 1.15, FW, 0.06)
+for x in (-0.17, W + 0.17): box(x, H * K / 2, -0.2, 0.34, H * K + 0.1, 1.13, FY, 0.06)
+have = lambda n: os.path.exists(f'{HERE}/ply/{n}.ply')
+def at(nm, x, u, rot=0, s=.1, h=None, dz=0, sat=1.1, val=1.02):
+    if not have(nm): print('missing', nm); return
+    y = u * K; put(nm, (x, y, zat(min(W, max(0, x)), y) - .02 + dz), rot, s=s, h=h, mat=vmat(.6, 0, True, sat, val))
+# ---- a landmark for every level that there is
+x, u = L[26]; at('mr_gate', x - .1, u + .55, 0, .1); at('mr_wagon', x + .62, u - .10, 24, .1); at('mr_pen', x + 1.55, u + .28, -6, .1); at('mr_stakes', x - 1.55, u - .05, 6, .1); at('mr_bridge', 5.6, .66, 0, .1, dz=.0 - zat(5.6, .66 * K) + .32)
+for i, (dx, du, a) in enumerate([(1.22, .34, 60), (1.72, .20, -120), (1.92, .46, 20)]): at('f_Boar', x + dx, u + du, a, .22)
+at('f_Basher', x - .62, u + .0, -20, .25); at('f_Nipper', x - .30, u - .10, 14, .24); at('f_Slinger', x + .06, u + .06, -30, .25); at('f_Basher', x - .92, u - .16, 30, .25); at('f_Lump', x - .15, u + .36, 8, .20)
+# ---- the goblins' hills
+for nm, x, u, s in [('mr_mesa1', 8.2, 2.25, .1), ('mr_mesa0', 9.7, 1.75, .085), ('mr_mesa2', 6.9, 1.95, .085), ('mr_mesa3', 13.0, 2.45, .09), ('mr_mesa2', 11.0, 4.6, .08), ('mr_mesa0', 4.6, 4.75, .075), ('mr_butte0', .55, 2.35, .08), ('mr_butte1', 15.4, 3.9, .08), ('mr_butte3', .5, 4.35, .07), ('mr_butte2', 14.4, 4.55, .07), ('mr_butte1', 2.6, 2.75, .06), ('mr_butte0', 12.2, 1.35, .05), ('mr_arch', 3.4, 4.35, .09), ('mr_table', 9.2, 3.75, .08), ('mr_needle', 6.6, 4.05, .07), ('mr_needle', 15.2, 1.2, .07), ('mr_table', 7.0, .5, .05)]: at(nm, x, u, 0, s)
+KEEP = [(x26, y26, 2.75, .95) for x26, y26 in [L[26]]] + [(5.6, .66, .75, .5)]   # nothing of the land's own on top of what is told there
+placed = []
+for names, h0, n in [(('mr_boul', 'mr_boul2'), (.12, .3), 46), (('mr_juni', 'mr_juni2'), (.24, .42), 34), (('mr_pear', 'mr_barrel', 'mr_agave', 'mr_sage', 'mr_sage'), (.10, .2), 120)]:
+    c = 0
+    for _ in range(n * 30):
+        if c >= n: break
+        x, y = R.uniform(.15, W - .15), R.uniform(.1, 5.0 * K); i, j = int(y / (H * K) * (ny - 1)), int(x / W * (nx - 1))
+        if any(abs(x - q[0]) < q[2] and -.45 < y / K - q[1] < q[3] for q in KEEP) or dr[i, j] < .30 or dw[i, j] < .34 or off[i, j] > -.36 or min(math.hypot((x - p[0]) / 1.5, y - p[1] - .3) for p in lvl) < 1.0 or any((x - q[0]) ** 2 + (y - q[1]) ** 2 < .06 for q in placed): continue
+        placed.append((x, y)); c += 1; at(R.choice(names), x, y / K, R.uniform(0, 360), h=R.uniform(*h0))
+# ---- the sea: stacks of rock out of the water
+for nm, x, u, s in [('mr_butte2', 13.9, 6.1, .045), ('mr_needle', 14.6, 6.5, .06), ('mr_butte0', 1.4, 7.9, .05), ('mr_needle', 2.3, 7.4, .045), ('mr_boul', 9.4, 5.9, None), ('mr_boul2', 3.2, 6.0, None), ('mr_boul', 6.1, 6.6, None)]: at(nm, x, u, 30, s or .1, h=None if s else .26, sat=.7, val=.95)
+sun((38, 18, 30), 3.4, '#ffe6bc', 5); area((-6, -6, 14), (8, 6, 0), 10, 900, '#bcd6ff'); area((22, 14, 9), (9, 7, 0), 6, 900, '#ffc070')
+cx, cy = W / 2, H * K / 2; D = 30; cy += 0.16; cam = camera((cx, cy - math.cos(T) * D, math.sin(T) * D), (cx, cy, 0), ortho=W + 1.2)
+bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 1920, 1080; bpy.context.view_layer.update()
+json.dump({n: [round(q * 100, 2) for q in project((P[n][0], P[n][1] - 0.72, zat(P[n][0], P[n][1] - .72)))] for n in P}, open(HERE + '/map2.json', 'w'))
+RW = int(os.environ.get('RW', 1920)); render(OUT, RW, RW * 9 // 16, int(os.environ.get('SPP', 40)), expo=0.35, look='Base Contrast'); print('wrote', OUT)

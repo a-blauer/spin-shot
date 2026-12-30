@@ -32,6 +32,8 @@ import { shapeId, World, geoLook } from './world.js';
 import { MAPS } from './maps.js';
 import { setParts } from './puppet.js';
 import { loadBlight, loadBlightBoss } from './blight.js';
+import { loadFolk } from './folk.js';
+import { folkOf } from './descent.js';
 import { Body3D, bodies3dInit, bodies3dBegin, bodies3dEnd, bodyAhead } from './body3d.js';
 import { SunShadow } from './shadow.js';
 import { Audio } from './audio.js';
@@ -245,6 +247,7 @@ async function boot() {
   window.__diffTest = { setDifficulty, zombieCount, maxAlive, zombieHealth };
   window.__roll = (r, st, c) => import('./classes.js').then((k) => k.rollBuff(r, st, c));
   window.__gs1 = (n) => import('./gunsound.js').then((m) => m.gunSound(game.audio, n, 1, false));
+  window.__gsWith = (a, n, v, q, p) => import('./gunsound.js').then((m) => m.gunSound(a, n, v, q, p));
   resize();
   if (!RANGE && !TEST) titleScene();
   progress(1); if (!TEST) await paint();
@@ -927,7 +930,7 @@ window.__worldSheet = (list, cols = 2, cw = 640, ch = 400) => {
 const studio = { kept: null, on(yaw = 0) { if (!this.kept) this.kept = { s: UNI.sunDir.value.clone(), g: UNI.grade.value.clone(), l: UNI.lx.value.clone(), a: UNI.litTint.value.clone(), b: UNI.shadowTint.value.clone(), t: UNI.spriteTint.value.clone(), f: UNI.fogParams.value.clone(), c: UNI.fogColor.value.clone() };
     UNI.sunDir.value.set(Math.sin(yaw - 0.75), 0.95, Math.cos(yaw - 0.75)).normalize(); UNI.grade.value.w = 0; UNI.lx.value.set(0, 0, 1, 0); UNI.litTint.value.set(1, 0.98, 0.94, 1.07); UNI.shadowTint.value.set(0.56, 0.6, 0.76, 0.86); UNI.spriteTint.value.setRGB(1, 1, 1); UNI.fogParams.value.set(1e9, 0, 0, 0); UNI.fogColor.value.setHex(0x3e7a78); },
   off() { const K = this.kept; if (!K) return; UNI.sunDir.value.copy(K.s); UNI.grade.value.copy(K.g); UNI.lx.value.copy(K.l); UNI.litTint.value.copy(K.a); UNI.shadowTint.value.copy(K.b); UNI.spriteTint.value.copy(K.t); UNI.fogParams.value.copy(K.f); UNI.fogColor.value.copy(K.c); this.kept = null; } };
-window.__studio = studio; window.__loadBoss = loadBlightBoss; if (TEST) import('./map_descent.js').then((m) => { window.__ARENAS = m.ARENAS; });
+window.__studio = studio; window.__loadBoss = loadBlightBoss; window.__loadFolk = loadFolk; if (TEST) import('./map_descent.js').then((m) => { window.__ARENAS = m.ARENAS; });
 // test hook: creatures and bosses as the game draws them, on their own (the gallery, NOTES 364). list: [{ name, yaw, pitch, strain, scale, zoom, walk, windup, lunge, far, label }]
 window.__bodySheet = (list, cols = 4, cw = 420, ch = 420, bg = 0x6a665c) => {
   const out = document.createElement('canvas'); out.width = cw * cols; out.height = ch * Math.ceil(list.length / cols);
@@ -1052,7 +1055,7 @@ window.__locker = () => { locker.style.display = 'block'; renderLocker(); };
 
 // ---- lobby: every run starts here. Character, loadout, map, and inviting friends by lobby code.
 const lobby = document.getElementById('lobby');
-let partyOpen = false, lobbyBusy = false, lobbyMsg = '', lobbyTimer = 0, lobbySig = '', gateStep = 'run';
+let partyOpen = false, lobbyBusy = false, lobbyMsg = '', lobbyTimer = 0, lobbySig = '', gateStep = 'run', gSheet = -1;
 const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function myName() { let v = 'Player'; try { v = localStorage.getItem('dmh-name') || 'Player'; } catch (e) { /* private mode */ } return v; }
 function openLobby() { title.style.display = 'none'; lobby.style.display = 'block'; lobbyMsg = ''; renderLobby(); }
@@ -1097,8 +1100,9 @@ function renderLobby() {
     // the picked level, large, then a postcard for every level down the valley (photos: public/ui/levels/<key>.webp)
     const lvPic = (v) => `ui/levels/${v.key}.webp`;
     h += `<section class="lvfeat"><div class="ph" style="background:center/cover no-repeat url(${lvPic(cur)})"><img src="ui/places/${cur.key}.webp" alt=""></div><div class="lvinfo"><div class="rg">Chapter ${cur.region + 1}: ${esc2(REGIONS[cur.region].name)}</div><h2>${esc2(cur.name)}</h2>`;
-    h += `<div class="tags"><i>Level ${cur.n}</i><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.last ? '<i class="boss">Last Stand</i>' : ''}${cur.n <= done ? '<i class="done">Cleared</i>' : ''}</div>`;
+    h += `<div class="tags"><i>Level ${cur.n}</i><i>Power ${cur.power}</i>${cur.boss ? '<i class="boss">Boss</i>' : ''}${cur.behemoth ? '<i class="boss">Behemoth</i>' : ''}${cur.last ? '<i class="boss">Last Stand</i>' : ''}${cur.rank ? `<i class="${Meta.rankOk(cur) ? 'done' : 'boss'}">Mastery ${cur.rank}</i>` : ''}${cur.n <= done ? '<i class="done">Cleared</i>' : ''}</div>`;
     h += `<p>${esc2(LEVEL_LINE[cur.key] || '')}</p>`;
+    if (!Meta.rankOk(cur)) h += `<p class="lvrank"><b>You need mastery level ${cur.rank} for this level.</b> You have ${Meta.masteryLevel()}. Every gun you get to level 30 gives you one mastery level.</p>`;   // (NOTES 569)
     { const Ru = ruleOf(cur.key); if (Ru) h += `<p class="rnote"><b>${esc2(Ru.name)}.</b> ${esc2(Ru.line)}${Ru.goal ? ` <b>Goal:</b> ${esc2(Ru.goal[1].charAt(0).toLowerCase() + Ru.goal[1].slice(1))}.` : ''}</p>`; }   // (NOTES 377)
     if (cur.last) { const kind = lsKind(), b = Meta.stat(kind === 'group' ? 'lastStandGroupK' : 'lastStandK') || 0; h += `<div class="lsb"><div class="lstabs"><button class="${kind === 'solo' ? 'on' : ''}" data-lskind="solo">Solo</button><button class="${kind === 'group' ? 'on' : ''}" data-lskind="group">Group</button></div><h5 class="lshead"><span>Kills</span><span>Time</span></h5><ol id="lsbl">${lsRows(lbCached(kind) || undefined)}</ol><span class="lbendtxt">${b ? `Your best ${kind === 'group' ? 'in a group' : 'alone'}: ${b.toLocaleString()} kills.` : `You haven’t played it ${kind === 'group' ? 'in a group' : 'alone'} yet.`} Last 5 minutes to clear it.</span></div>`; }   // (NOTES 353, 356)
     if (endlessOk(cur)) h += `<div class="lbend"><button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'Endless: on' : 'Endless: off'}</button><span class="lbendtxt">Enemies never stop coming and keep getting stronger. You can leave at any time.</span></div>`;   // (NOTES 270)
@@ -1114,8 +1118,8 @@ function renderLobby() {
       for (const k of opensCls) h += row(`<span class="lgic pic">${clsArt(k, 44)}</span>`, UNLOCK_NAMES[k], 'a new class to play', cleared);
       for (const gname of guns) { const W = DATA.weapons.find((w) => w.name === gname) || {}; h += row(`<img class="lggun" src="${modelThumb('gun', gname)}" alt="">`, gname, `${W.cls || ''}`.trim(), Meta.hasGun(gname)); }
       if (ball) h += row(`<img class="lgitem" src="ui/items/xp${ball}.webp" alt="">`, XPB[ball].name, `${XPB[ball].xp} XP for a gun, class or jewelry`, cleared);
-      if (nx) h += row(`<img class="lgpic" src="${lvPic(nx)}" alt="">`, `Level ${nx.n}: ${nx.name}`, 'the next level', cleared);
-      if (!opens.length && !opensCls.length && !guns.length && !ball && !nx) h += '<p class="lgnone">The last level of the valley.</p>';
+      if (nx) h += row(`<img class="lgpic" src="${lvPic(nx)}" alt="">`, `Level ${nx.n}: ${nx.name}`, nx.rank ? `the next level, needs mastery level ${nx.rank}` : 'the next level', cleared);
+      if (!opens.length && !opensCls.length && !guns.length && !ball && !nx) h += '<p class="lgnone">This is the last level for now.</p>';
       h += '</div>';
       // found more often here
       if (JL.length) { h += '<div class="lgcard here"><h4>Found here</h4>';
@@ -1129,16 +1133,17 @@ function renderLobby() {
     h += '</section>';
     const feat = h.slice(h.lastIndexOf('<section class="lvfeat">')); h = h.slice(0, h.length - feat.length);   /* the map of levels on the left, the picked one beside it */
     // (NOTES 401) the whole valley as a model on the table: a token to press on every level, cloud over what is still to come
-    h += `<section class="gmap"><div class="gboard"><img class="gland" src="ui/scene/map.webp" alt="">`;
-    for (let r = 0; r < REGIONS.length; r++) { const inR = L.filter((v) => v.region === r); if (inR.length > 1) { const [a, b] = [MAP_PINS[inR[0].n], MAP_PINS[inR[1].n]]; h += `<div class="greg${inR[0].n > done + 1 ? ' far' : ''}" style="left:${(a[0] + b[0]) / 2}%;top:${(a[1] + b[1]) / 2 - 2.8}%"><small>Chapter ${r + 1}</small>${esc2(REGIONS[r].name).replace(' of ', ' of<br>')}</div>`; } }   // (NOTES 455) a sign on the road between a chapter's first two places
-    for (const v of L) { const at = MAP_PINS[v.n] || [50, 50], lk = v.n > done + 1; if (lk) h += `<div class="gcloud" style="left:${at[0]}%;top:${at[1]}%;animation-delay:-${v.n * 1.7}s"></div>`; }
-    for (const v of L) { const at = MAP_PINS[v.n] || [50, 50], lk = v.n > done + 1, ok = v.n <= done, st = lk ? 'shut' : v.n === done + 1 ? 'next' : v.behemoth ? 'beh' : v.boss ? 'boss' : 'done';
-      h += `<button class="gpin ${st} ${v.n === pick ? 'sel' : ''} ${lk ? 'locked' : ''}" data-lvl="${v.n}" style="left:${at[0]}%;top:${at[1]}%" title="${lk ? `Clear level ${v.n - 1} to open it.` : v.behemoth ? 'A Behemoth fight' : v.boss ? 'A boss at the end' : ''}">${v.n}${ok ? '<i class="ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="#4e7a1c" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>' : ''}${lk ? ukLock('#d8ccb0') : ''}<b>${esc2(v.name)}</b></button>`; }
+    const more = L.some((v) => v.n > 25), sheet = !more ? 0 : gSheet < 0 ? (pick > 25 ? 1 : 0) : gSheet, BL = L.filter((v) => (v.n > 25 ? 1 : 0) === sheet);   /* (NOTES 569) two boards: the valley, and the realms beyond it */
+    h += `<section class="gmap"><div class="gboard"><img class="gland" src="ui/scene/map${sheet ? 2 : ''}.webp" alt="">${more ? `<div class="gtabs">${['The Valley', 'Other Realms'].map((t, k) => `<button class="gtab${k === sheet ? ' on' : ''}" data-sheet="${k}">${t}</button>`).join('')}</div>` : ''}`;
+    for (let r = 0; r < REGIONS.length; r++) { const inR = BL.filter((v) => v.region === r); if (inR.length > 1 || (inR.length && MAP_PINS['r' + r])) { const [a, b] = [MAP_PINS[inR[0].n], MAP_PINS[(inR[1] || inR[0]).n]], S = MAP_PINS['r' + r] || [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 2.8]; h += `<div class="greg${inR[0].n > done + 1 ? ' far' : ''}" style="left:${S[0]}%;top:${S[1]}%"><small>Chapter ${r + 1}</small>${esc2(REGIONS[r].name).replace(' of ', ' of<br>')}</div>`; } }   // (NOTES 455) a sign on the road between a chapter's first two places
+    for (const v of BL) { const at = MAP_PINS[v.n] || [50, 50], lk = v.n > done + 1; if (lk) h += `<div class="gcloud" style="left:${at[0]}%;top:${at[1]}%;animation-delay:-${v.n * 1.7}s"></div>`; }
+    for (const v of BL) { const at = MAP_PINS[v.n] || [50, 50], lk = v.n > done + 1, rk = !lk && !Meta.rankOk(v), ok = v.n <= done, st = lk || rk ? 'shut' : v.n === done + 1 ? 'next' : v.behemoth ? 'beh' : v.boss ? 'boss' : 'done';
+      h += `<button class="gpin ${st} ${v.n === pick ? 'sel' : ''} ${lk ? 'locked' : ''}" data-lvl="${v.n}" style="left:${at[0]}%;top:${at[1]}%" title="${lk ? `Clear level ${v.n - 1} to open it.` : rk ? `You need mastery level ${v.rank}. You have ${Meta.masteryLevel()}.` : v.behemoth ? 'A Behemoth fight' : v.boss ? 'A boss at the end' : ''}">${v.n}${ok ? '<i class="ok"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="#4e7a1c" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>' : ''}${lk || rk ? ukLock('#d8ccb0') : ''}<b>${esc2(v.name)}${rk ? `<small>Mastery ${v.rank}</small>` : ''}</b></button>`; }
     h += '</div></section>';
     h += feat;
     { const K = CLASSES.find((c) => c.id === Meta.cls()) || CLASSES[0], G = Meta.loadout().concat(Meta.loadoutSize() === 1 ? [Meta.gunNow('Intervention')] : []), wait = Net.active ? Net.lobbyList().filter((p) => !p.host && !p.rdy).map((p) => p.name) : [];   // (NOTES 385) what you are taking, one click from changing it, and Play
       const sock = (g) => { const on = Meta.modsOn(g), hy = Meta.hybridsOf(g), open = Meta.gunSlots(g); return `<div class="gm">${hy.map((q) => `<i>${modArt(q.a, { glow: false })}</i>`).join('')}${on.map((id) => `<i>${modArt(id, { glow: false })}</i>`).join('')}${Array.from({ length: Math.max(0, open - on.length - hy.length) }, () => '<i class="no"></i>').join('')}</div>`; };
-      h += `</main></div><div class="lbfoot"><div class="gbelt"><div data-kit title="Change your class">${clsArt(K.id, 86)}<div class="gi"><small>Your class</small><b>${esc2(K.name)}</b><span class="lv">Level ${Meta.clsLevel(K.id)}</span></div></div>${G.map((g, k) => `<div data-kit data-kslot="${k}" title="Change this gun">${game ? `<img class="gun" src="${modelThumb('gun', g)}" alt="">` : ''}<div class="gi${/^Legendary /.test(g) ? ' leg' : ''}"><small>${/^Legendary /.test(g) ? 'Legendary' : `Gun ${k + 1}`}, level ${Meta.gunLevelInfo(g).level}</small><b>${esc2(g.replace(/^Legendary /, ''))}</b>${sock(g)}</div></div>`).join('')}</div><div class="gbtns"><button id="lbnext" class="lbstart alt">Change loadout</button>${partyBtn()}</div><button id="lbstart" class="lbstart" ${wait.length ? 'disabled' : ''}>${wait.length ? `Waiting for ${esc2(wait.join(', '))}` : `Play level ${cur.n}`}</button></div>`; }
+      h += `</main></div><div class="lbfoot"><div class="gbelt"><div data-kit title="Change your class">${clsArt(K.id, 86)}<div class="gi"><small>Your class</small><b>${esc2(K.name)}</b><span class="lv">Level ${Meta.clsLevel(K.id)}</span></div></div>${G.map((g, k) => `<div data-kit data-kslot="${k}" title="Change this gun">${game ? `<img class="gun" src="${modelThumb('gun', g)}" alt="">` : ''}<div class="gi${/^Legendary /.test(g) ? ' leg' : ''}"><small>${/^Legendary /.test(g) ? 'Legendary' : `Gun ${k + 1}`}, level ${Meta.gunLevelInfo(g).level}</small><b>${esc2(g.replace(/^Legendary /, ''))}</b>${sock(g)}</div></div>`).join('')}</div><div class="gbtns"><button id="lbnext" class="lbstart alt">Change loadout</button>${partyBtn()}</div><button id="lbstart" class="lbstart" ${wait.length || !Meta.rankOk(cur) ? 'disabled' : ''}>${!Meta.rankOk(cur) ? `Needs mastery ${cur.rank}` : wait.length ? `Waiting for ${esc2(wait.join(', '))}` : `Play level ${cur.n}`}</button></div>`; }
   } else if (step === 'run') {
     const dsc = MAPS.findIndex((M) => M.mode === 'descent'), isD = curMap === dsc; if (!isD) window.__survMap = curMap;
     h += '<section><h3>The run</h3>';
@@ -1211,6 +1216,7 @@ function renderLobby() {
   if (q('#lbleave')) q('#lbleave').onclick = (e) => { e.stopPropagation(); Net.leave(); lobbyMsg = ''; renderLobby(); };
   if (q('#lbcustom')) q('#lbcustom').onclick = (e) => { e.stopPropagation(); locker.style.display = 'block'; renderLocker(); };
   lobby.querySelectorAll('.lbpick[data-drop]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); Meta.takeContract(''); renderLobby(); }; });
+  lobby.querySelectorAll('[data-sheet]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (gSheet === +el.dataset.sheet) return; gSheet = +el.dataset.sheet; audio.play('S_UISelect', 0.5, 0.9); renderLobby(); }; });
   lobby.querySelectorAll('[data-lvl]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); if (el.classList.contains('locked')) { audio.play('S_Deny', 0.5); return; } audio.play('S_UISelect', 0.5); Meta.setLevelPick(+el.dataset.lvl); renderLobby(); }; });
   if (lobby.querySelector('#lsbl')) lbTop(10, lsKind(), Net.name).then((L) => { const el = lobby.querySelector('#lsbl'); if (el) el.innerHTML = lsRows(L === null && !lbOn() ? null : L || []); });   // (NOTES 353)
   lobby.querySelectorAll('[data-lskind]').forEach((el) => { el.onclick = (e) => { e.stopPropagation(); lsPick = el.dataset.lskind; renderLobby(); }; });   // (NOTES 356) solo or group board
@@ -1231,7 +1237,7 @@ function renderLobby() {
   if (q('#lbnext')) q('#lbnext').onclick = (e) => { e.stopPropagation(); gateStep = 'loadout'; renderLobby(); };
   if (q('#lbprev')) q('#lbprev').onclick = (e) => { e.stopPropagation(); gateStep = 'run'; renderLobby(); };
   if (q('#lbready')) q('#lbready').onclick = (e) => { e.stopPropagation(); Net.setReady(!Net.ready); Net.refreshPresence(); renderLobby(); };
-  if (q('#lbstart')) q('#lbstart').onclick = (e) => { e.stopPropagation(); if (Net.role === 'host' && !Net.allReady()) return; saveName(); if (!Net.active) Net.name = myName(); beginRun(); };
+  if (q('#lbstart')) q('#lbstart').onclick = (e) => { e.stopPropagation(); if (Net.role === 'host' && !Net.allReady()) return; if (LEVELS && Net.role !== 'client' && !Meta.rankOk(levelOf(Meta.levelPick()))) { audio.play('S_Deny', 0.5); return; } saveName(); if (!Net.active) Net.name = myName(); beginRun(); };
 }
 // (NOTES 270) Endless: a level the whole party has already cleared can be played with no end; never a Behemoth level
 let endlessOn = false, gunSlotSel = 0;   // gunSlotSel (NOTES 293): the loadout slot the next gun picked goes into
@@ -1260,7 +1266,7 @@ function menusAhead(dt) {
   if ((mRest -= dt) > 0 || !game || !game.built) return; const busy = mode === 'title' ? performance.now() - handT < 250 : performance.now() - handT < 400 || keys.size || Math.hypot(game.player.vel.x, game.player.vel.z) > 20; if (busy) { mRest = 0.1; return; }
   if (!mJobs) {
     const pic = (u) => () => { const im = new Image(); im.src = u; mKeep.push(im); if (im.decode) im.decode().catch(() => { /* not there */ }); }, gun = (n) => () => modelThumb('gun', n), L = Meta.loadout(), own = Meta.ownedGuns();
-    mJobs = [gunPicsAhead, ...L.map(gun), ...[...new Set(Object.values(GK_TABS)), 'map'].map((k) => pic(`ui/scene/${k}.webp`)), ensureLock, lockAhead, ...COS_SHEETS.map((q) => pic(q[0])), ...own.filter((n) => !L.includes(n)).map(gun)];
+    mJobs = [gunPicsAhead, ...L.map(gun), ...[...new Set(Object.values(GK_TABS)), 'map', ...(Meta.levelsCleared() >= 25 ? ['map2'] : [])].map((k) => pic(`ui/scene/${k}.webp`)), ensureLock, lockAhead, ...COS_SHEETS.map((q) => pic(q[0])), ...own.filter((n) => !L.includes(n)).map(gun)];
   }
   const j = mJobs.shift(); if (!j) { mRest = 3; return; } mRest = mode === 'title' ? 0.35 : 0.2; try { if (j() === false) mJobs.unshift(j); } catch (e) { console.warn('menus', e); }
 }
@@ -1268,6 +1274,7 @@ async function loadLevel() {
   if ((TEST && !window.__curtain) || !game || !game.descent || !LEVELS || RANGE) return; const my = ++loadN, G = game, P = G.player, t0 = performance.now(); holdOn = true; curtain.show(G.descent.level);
   try {
     curtain.set(0.22); await paint(); const idle = { fwd: 0, right: 0, sprint: false, slideHeld: false, fire: false, aim: false, lookX: 0, lookY: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
+    { const L = folkOf(G.descent); if (L.length) { await Promise.all(L.map(loadFolk)); if (my !== loadN) return; } }      // (NOTES 569) the folk who live here, a file for each lot of them
     { const D = G.descent, Q = [...((D.rule && D.rule.soonQ) || []), ...((D.raid && D.raid.soonQ) || [])], R = new Set(Object.values(D.roster || {}).flat().filter((i) => i >= 0)); for (const o of [D.rule, D.raid]) if (o && o.soonQ) o.soonQ.length = 0;   // (NOTES 542) what else would be made while you play: the level's own gnomes, and each sort of creature that comes here
       for (const i of R) Q.push(() => bodyAhead(ENEMY_CREATURES[i])); let tq = performance.now(); for (const f of Q) { try { f(); } catch (e) { console.warn('ahead', e); } if (performance.now() - tq > 50) { await paint(); if (my !== loadN) return; tq = performance.now(); } } }
     { const t1 = performance.now(); while (rigsBusy() && performance.now() - t1 < 20000) { await new Promise((q) => setTimeout(q, 40)); if (my !== loadN) return; } }   // (NOTES 550) every body the level has asked for
@@ -1597,6 +1604,7 @@ function enterVillage() {
   game.villageRT.enter(); title.style.display = 'none'; lobby.style.display = 'none'; locker.style.display = 'none';
   start(); game.vm.hidden = true;
   autoUnlock(600);
+  if (LEVELS && levels().length > 25 && Meta.levelsCleared() >= 25 && !Meta.tipSeen('dwarves')) { Meta.tipMark('dwarves'); Meta.newsPut('dwarves'); }   // (NOTES 569)
   const notes = Meta.takeNotes();   // (NOTES 274) a one-off message (a change to the game) comes before the usual tips
   if (notes.length) hud.tip(notes.join(' '));
   else if (!Meta.tipSeen('village1')) { Meta.tipMark('village1'); hud.tip('Welcome to Thimblewick. Press Tab for the menu, or walk up to a shop and press F.'); Meta.tipMark('records1'); }
@@ -1608,8 +1616,8 @@ let newsT = 0;
 function newsTick(dt) {
   if (!game || !game.villageRT || !game.villageRT.on || mode !== 'play' || hubAt || unlockShowing() || !Meta.news().length || document.hidden) { newsT = 0; return; }
   if ((newsT += dt) < 1.1) return; newsT = 0; const id = Meta.newsTake(), K = CLASSES.find((c) => c.id === id);
-  if (!K && !['trainer', 'forge', 'lectern'].includes(id)) return;
-  panelIn(); showUnlock(id, { cls: K, play: (n, v, p) => audio.play(n, v, p), pick: (c) => { Meta.setCls(c); if (game.round === 0) { game.player.setClass(c); } hud.toast(`You’re now playing the ${K.name} now.`, K.hex); }, go: (k) => { mode = 'play'; onVillage(k); }, done: (went) => { if (went && !K) return; if (mode === 'craft') { mode = 'play'; keys.clear(); requestLock(); autoUnlock(250); } } });
+  if (!K && !['trainer', 'forge', 'lectern', 'dwarves'].includes(id)) return;
+  panelIn(); showUnlock(id, { cls: K, play: (n, v, p) => audio.play(n, v, p), pick: (c) => { Meta.setCls(c); if (game.round === 0) { game.player.setClass(c); } hud.toast(`You’re playing the ${K.name} now.`, K.hex); }, go: (k) => { mode = 'play'; onVillage(k); }, done: (went) => { if (went && !K) return; if (mode === 'craft') { mode = 'play'; keys.clear(); requestLock(); autoUnlock(250); } } });
 }
 if (TEST) { window.__goVillage = () => goVillage(); window.__restart = (q) => restartRun(q); }
 if (TEST) window.__news = (id) => { Meta.newsPut(id); newsT = 9; };
@@ -1651,7 +1659,7 @@ function hubHide(k) {
 function hubGo(kind) {
   if (hubAt === kind) return; if (hubAt) hubHide(hubAt); else if (vui.isOpen()) { hubSwitch = true; vui.close(); hubSwitch = false; } hubAt = kind; panelIn(); shell.show(kind);
   if (kind === 'wardrobe') { vmode = 'wardrobe'; ensureLock(); lockFar = false; if (lockChar) lockerLater(); else lockerRebuild(); lockZoom = 0; lockAt = null; lockSpin = 0.5; lockLook(lockPage); lockNewT = 0; locker.style.display = 'block'; renderLocker(); }
-  else if (kind === 'gate') { vmode = 'gate'; lobbyMsg = ''; gateStep = 'run'; lobby.style.display = 'block'; renderLobby(); requestAnimationFrame(() => { const sel = lobby.querySelector('.lvc.sel'), box = sel && sel.closest('.lvpick'); if (box) box.scrollTop += (sel.getBoundingClientRect().top - box.getBoundingClientRect().top) / UZ.z - box.clientHeight * 0.35; }); }   // open on the level that is next
+  else if (kind === 'gate') { vmode = 'gate'; lobbyMsg = ''; gateStep = 'run'; gSheet = -1; lobby.style.display = 'block'; renderLobby(); requestAnimationFrame(() => { const sel = lobby.querySelector('.lvc.sel'), box = sel && sel.closest('.lvpick'); if (box) box.scrollTop += (sel.getBoundingClientRect().top - box.getBoundingClientRect().top) / UZ.z - box.clientHeight * 0.35; }); }   // open on the level that is next
   else if (kind === 'mods') { let was = Meta.loadout().join(); modBench.show(() => { if (game) game.player.recompute(); const now = Meta.loadout().join(); if (now !== was) { was = now; if (Net.role === 'client' && Net.ready) Net.setReady(false); } }); }   // the Mutation Bench (mods_ui.js)
   else if (kind === 'settings') { setPaused(true); mode = 'craft'; pauseEl.classList.add('hub'); pauseEl.querySelector('h2').textContent = 'Settings'; }
   else vui.show(kind);

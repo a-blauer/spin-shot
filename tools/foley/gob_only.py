@@ -1,0 +1,16 @@
+"""The goblins' sounds (which have no older version) into the game that keeps the old set: pk_gob.mp3, its places in audio_packs.json, its levels in audio_trim.js.   gob_only.py"""
+import json, re, os, sys; os.chdir(os.path.dirname(os.path.abspath(__file__))); import kit, s_p_gob
+W = os.environ.get('WEB', '/home/claude/dmh-web'); M = json.load(open('made.json')); L = json.load(open('levels.json')); P = json.load(open(W + '/src/audio_packs.json')); js = open(W + '/src/audio_trim.js').read(); T, V, O = {}, {}, {}
+if 'pk_gob' not in P['files']: P['files'].append('pk_gob')
+i = P['files'].index('pk_gob'); P['at'] = {k: v for k, v in P['at'].items() if v[0] != i}; b = b''
+for n, (k, f, o) in kit.REG.items():
+    if f.__module__ != 's_p_gob': continue
+    lk = o.get('like'); lv = o.get('level'); lv = lv if lv is not None else (L[lk[0]] + lk[1]) if lk else L[n]
+    if k > 1: V[n] = k
+    if o.get('loops'): O[n] = [0.5, round(M[n]['d'] - .5, 3)]
+    for q in range(k): m = f'{n}_{q}' if q else n; d = open(f'out/{m}.mp3', 'rb').read(); P['at'][m] = [i, len(b), len(d)]; b += d; T[m] = round(10 ** ((lv - M[m]['k']) / 20), 2)
+open(W + '/public/audio/pk_gob.mp3', 'wb').write(b); json.dump(P, open(W + '/src/audio_packs.json', 'w'), separators=(',', ':'))
+def put(s, head, D):
+    i = s.index(head + ' = {') + len(head) + 4; j = s.index('};', i); cur = s[i:j]; cur = re.sub(r'(?:^|, )(?:' + '|'.join(sorted(map(re.escape, D), key=len, reverse=True)) + r'): (?:\[[^\]]*\]|[\d.]+)', '', cur).strip(', ') if D else cur
+    return s[:i] + ', '.join([cur] * bool(cur) + [f'{k}: {json.dumps(v)}' for k, v in D.items()]) + s[j:]
+js = put(put(put(js, 'TRIM', T), 'VAR', V), 'LOOPS', O); open(W + '/src/audio_trim.js', 'w').write(js); print(len(T), 'goblin sounds,', len(b) // 1024, 'KB')

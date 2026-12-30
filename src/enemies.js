@@ -18,6 +18,8 @@ import { traitAura, traitTick, traitMove, traitHit, traitDamage, traitDeath, tra
 import { X_ATTACKS, mechX, hitX, markX, deathX, attackX, thinkTotem, phaseX, phaseName, noWaves } from './bossx.js';
 import { ownPick, ownStand, ownTick, ownTouch, ownWaits } from './bossact.js';
 import { onto } from './alive.js';
+import { kinLooks, kinOf, kinThink, kinTick, kinHurt, kinStrike, kinShoot, kinDeath } from './kin.js';
+import { loadFolk, sapOf, isFolk } from './folk.js';
 const HP_TRIM = { 'Rootbound Knight': 0.67 };   // (NOTES 345) a third off: a sixth of a late wave, 6,700 health each and 50,000 as an elite
 const ATTACKS = ['Charge', 'Slam', 'Volley', 'Summon', 'Leap', 'Teleport', 'Ring', 'Barrage', 'Sweep', 'Hook', 'Pools', 'NailWall', 'Ambush', 'Dive'].concat(X_ATTACKS);
 if (typeof window !== 'undefined') window.__ATTACKS = ATTACKS;   // tests read move names
@@ -46,13 +48,14 @@ export class Enemy {
     // the Rootworm and the great worms are sculpted coming up out of a hole in the floor: they never walk, they dig
     { const m = bossIndex >= 0 ? BOSS_CREATURES[bossIndex] : ENEMY_CREATURES[this.defIndex]; this.anchored = m === 'Rootworm' || m === 'B_Wyrm'; }
     const horde = HORDE && !!game.descent && bossIndex < 0;   // the Descent's horde scaling (data.js): bosses keep the old curve
-    let hp = (horde ? hordeHealth(this.round) * (BUILD[D.ai] ?? D.hp) : zombieHealth(this.round) * D.hp) * healthMul * (HP_TRIM[D.name] || 1);   // a level: health by build (data.js BUILD, NOTES 147)
+    let hp = (horde ? hordeHealth(this.round) * (D.build ?? BUILD[D.ai] ?? D.hp) : zombieHealth(this.round) * D.hp) * healthMul * (HP_TRIM[D.name] || 1);   // a level: health by build (data.js BUILD, NOTES 147)
     this.bodyScale = D.scale * scaleMul;
     this.baseSpeed = D.speed;
     this.attackDamage = D.dmg * (1 + 0.035 * (effRound(this.round) - 1));
     this.money = Math.max(4, Math.round(D.money * 0.95 * payScale(this.round) / ((game.descent && game.descent.hk) || 1)));
     this.bodyColor = hexRGB(D.body);
-    if (this.ai === 'Walker') {
+    this.kin = this.isBoss ? null : kinOf(D);      // (NOTES 569) one of the folk of the other realms: what it does is its own (kin.js)
+    if (this.ai === 'Walker' && !this.kin) {
       const R = Math.random();
       if (this.round >= 6 && R < Math.min(0.15 + this.round * 0.03, 0.7)) this.baseSpeed = 470;
       else if (this.round >= 3 && R < 0.85) this.baseSpeed = 320;
@@ -118,6 +121,7 @@ export class Enemy {
     let creature = this.isBoss ? BOSS_CREATURES[bossIndex] : ENEMY_CREATURES[this.defIndex];
     // a boss whose sculpt is still on its way stands in its old painted body until it arrives (update() swaps it)
     if (blightPending(creature)) { this.bodyPending = creature; creature = DATA.bosses[bossIndex].art; }
+    if (this.kin && !isBlight(creature)) { loadFolk(D.folk); this.bodyPending = creature; creature = 'Rotcap'; }
     let tint = [1, 1, 1], aura = this.accent(), auraSize = 0;
     if (this.elite) { tint = lerp3([1, 1, 1], this.accent(), 0.22); auraSize = 230; }
     if (this.isBoss) { auraSize = 300; aura = lin(1, 0.25, 0.1); }
@@ -228,6 +232,7 @@ export class Enemy {
   myTurn(P, kind, gap) { const Q = P.turns || (P.turns = {}), t = this.game.time; if (t < (Q[kind] || 0)) return false; Q[kind] = t + gap * (0.75 + Math.random() * 0.6); return true; }
   // what it looks at: the way it is going, and you when it is close, about to strike, or a shooter standing its ground
   looksAt(T) {
+    if (this.kin && !this.dead) { const q = kinLooks(this); if (q) return q; }
     if (this.aimAt) return this.aimAt;   // (NOTES 448) a blow already on its way does not turn with you
     if (this.danceT > this.game.time && !this.dead) { const a = this.game.time * 3.1 + this.id * 1.7; return (this.lkP || (this.lkP = new THREE.Vector3())).set(this.pos.x + Math.cos(a) * 600, this.pos.y, this.pos.z + Math.sin(a) * 600); }
     if (this.dead) return null; if (this.isBoss || this.anchored || this.ai === 'Shield' || this.windup > 0 || this.lungeT > 0 || this.windT > 0 || this.prepT > 0 || this.leaping || this.chW > 0 || this.swoop === 'ready' || this.backing) return T.pos;
@@ -358,8 +363,8 @@ export class Enemy {
     const game = this.game, [tint, aura, auraSize] = this.look;
     this.puppet = game.flatEnemies && !isBlight(creature) ? new Puppet(creature, this.bodyScale, tint, aura, auraSize) : new Body3D(creature, this.bodyScale, tint, aura, auraSize);
     if (this.puppet.sculpted) {   // the Blight: this sector's strain, and the gibs and dust in its colours
-      const rl = game.descent && game.descent.rule, st = rl && rl.strainOf ? rl.strainOf() : game.strainNow ? game.strainNow() : 0; this.puppet.setStrain(st); this.strain = st;
-      const [cap, flesh, glow] = this.puppet.strainC; this.bodyColor = lerp3(flesh, cap, 0.35); this.sap = { cap, flesh, glow };
+      const rl = game.descent && game.descent.rule, st = rl && rl.strainOf ? rl.strainOf() : game.strainNow ? game.strainNow() : 0; if (isFolk(creature)) { this.strain = 0; const c = this.puppet.strainC, s = sapOf(creature); this.bodyColor = c[1].slice(); this.sap = { cap: c[0], flesh: s, glow: c[2] }; } else { this.puppet.setStrain(st); this.strain = st;
+      const [cap, flesh, glow] = this.puppet.strainC; this.bodyColor = lerp3(flesh, cap, 0.35); this.sap = { cap, flesh, glow }; }
     }
     this.ckind = game.fx.kindFor(this.puppet.atlas);
     // hit shape from the art itself: as tall as the drawn creature and as wide as its body (arms and claws stick out past it)
@@ -411,6 +416,7 @@ export class Enemy {
       return;
     }
     this.life += dt; this.sinceHit += dt;
+    if (this.mount && !this.remote) { if (this.slowT > 0) this.slowT -= dt; if (this.frenzyT > 0) this.frenzyT -= dt; if (this.staggerT > 0) this.staggerT -= dt; if (this.emerge > 0) this.emerge -= dt; this.dots(dt); if (!this.dead) this.animate(dt); return; }      // (NOTES 569) a rider goes where his boar goes (kin.js)
     if (this.raidHeart && !this.remote) { if (this.slowT > 0) this.slowT -= dt; this.dots(dt); if (!this.dead) this.raidHeart(dt); return; }   // the Hollow King's heart goes where the King's chest goes
     if (this.remote) {   // co-op mirror: the host simulates, we glide to its last reported position
       if (this.staggerT > 0) this.staggerT -= dt;   // (NOTES 534) it never ran out here: whatever a teammate had stunned once went on reeling for good
@@ -466,7 +472,7 @@ export class Enemy {
   }
 
   animate(dt) {
-    const G = this.game;
+    const G = this.game; if (this.kin && !this.dead) kinTick(this, dt);
     // What is on it shows on its body, no words: its edge lights up in the status's colour. Fire flickers orange,
     // frost holds a steady ice blue, bleeding beats dark red, shock flashes white. Two or more take turns.
     // And what the gun's parts put on it is drawn on it (partMarks).
@@ -491,11 +497,12 @@ export class Enemy {
       faceToward: this.looksAt(G.net.targetOf(this)), windup: this.windup > 0 ? 1 : 0, lunge: this.lungeT > 0 ? 1 : 0,
       sink: this.burrowed ? (this.diveK === undefined ? 1 : this.diveK) : this.emerge > 0 ? Math.pow(Math.min(1, Math.max(0, this.emerge / (this.emergeDur || (this.isBoss ? 2 : 1.5)))), 1.6) : 0,
       digging: (this.emerge > 0 && !this.burrowed) || (this.burrowed && this.diveK < 1) ? 1 : 0,
-      frenzy: this.frenzyT > 0 ? 1 : 0, speedRef: Math.max(180, this.baseSpeed * 0.8),
+      frenzy: this.frenzyT > 0 ? 1 : 0, speedRef: Math.max(180, this.baseSpeed * 0.8), stance: this.stance || null,
     });
     this.groan -= dt;
     if (this.groan <= 0) {
       this.groan = frandRange(3.5, 8);
+      if (this.kin) { if (this.ai !== 'Flyer' || Math.random() < 0.5) G.audio.playAt(this.def.model === 'Boar' ? 'S_BoarGrunt' : this.def.model === 'Lump' ? 'S_OgreGrunt' : 'S_GobTalk' + randInt(0, 3), this.pos, 0.6, frandRange(0.9, 1.15), 0.08); return; }
       let snd = 'S_Groan' + randInt(0, 3);
       if (this.ai === 'Flyer') snd = 'S_Wings'; else if (this.ai === 'Runner' || this.ai === 'Leaper') snd = 'S_Snarl';
       G.audio.playAt(snd, this.pos, this.isBoss ? 1 : 0.55, this.isBoss ? 0.7 : Math.min(1.4, Math.max(0.7, 1.2 / Math.max(this.bodyScale, 0.5))), 0.12);
@@ -558,6 +565,7 @@ export class Enemy {
     const flow = (flee = false) => (flee ? G.flowDirection(Me, true, this.wide) : this.lane(G.flowDirection(Me, false, this.wide), dist)), at = () => this.chase(P, To, dist);
     this.backing = false;
     traitTick(this, dt, { P, Pl, To, dist, los });
+    if (this.kin && kinThink(this, dt, { P, Pl, To, dist, dist2D, los, straight, flow, at })) return;
     if (this.carrier) { desired = dist < 2600 ? flow(true) : new THREE.Vector3(); speedScale = 1.2; }   // (NOTES 279) a spore carrier runs from you
     else switch (this.ai) {
       case 'Flyer': {
@@ -573,7 +581,7 @@ export class Enemy {
           this.windT -= dt;
           if (this.windT <= 0) {
             const aim = this.windAim.clone().add(new THREE.Vector3((Math.random() - 0.5) * 90, (Math.random() - 0.5) * 40, (Math.random() - 0.5) * 90));
-            if (this.ai === 'Spitter') { if (!traitSpit(this, aim)) this.fireAt(aim, 1050, 1, this.attackDamage, 70, 'Acid', [0.4, 1, 0.2], 1, 0); }
+            if (this.ai === 'Spitter') { if (this.kin ? !kinShoot(this, aim) : !traitSpit(this, aim)) this.fireAt(aim, 1050, 1, this.attackDamage, 70, 'Acid', [0.4, 1, 0.2], 1, 0); }
             else this.fireAt(aim, 760, 0, this.attackDamage, 0, 'Orb', lin(0.7, 0.3, 1), 1, 0);
           }
         } else if (los && dist < this.def.range && this.attackCd <= 0 && !this.shotTurn(P)) this.attackCd = 0.15 + Math.random() * 0.5;
@@ -736,7 +744,7 @@ export class Enemy {
   }
 
   meleeStrike() {
-    const G = this.game, P = G.net.targetOf(this);
+    const G = this.game, P = G.net.targetOf(this); if (this.kin && kinStrike(this, P)) return;
     const dist = P.pos.distanceTo(this.pos);
     const reach = this.def.range * Math.max(1, this.bodyScale * 0.8) * 1.35 + 40 + ((P.body && (P.body.hit - 1) * 45) || 0);   // a broad body is easier to reach
     this.lungeT = 0.22;
@@ -934,7 +942,7 @@ export class Enemy {
     if (this.armorK != null && amount < 1e8 && !this.dotRaw) amount *= headshot && this.weakK ? this.weakK : this.armorK;   // (NOTES 379) a Behemoth's hide, or its open side
     if (this.finalInv > 0) { if (this.sideGuard && !(this.game.time - (this.immSay || -9) < 0.8)) { this.immSay = this.game.time; this.game.hud.floater(this.pos.clone(), 'SHE IS DOWN', [1, 0.8, 0.9], 1.1); } return 0; }   // (NOTES 352) a shielded Sister said nothing when shot
     if (this.ward > 0) { if (!(this.wardSay > 0)) { this.wardSay = 0.5; this.game.hud.floater(this.pos.clone().add(new THREE.Vector3(0, this.half * 0.6, 0)), 'WARDED', [0.55, 0.8, 1], 1.4); } amount *= 0.3; }   // a ward blunts, it does not stop: the wisps are the fast way through
-    if (!this.isBoss && !this.remote) amount = traitDamage(this, amount);
+    if (!this.isBoss && !this.remote) amount = this.kin ? kinHurt(this, amount, at, fromDir, headshot) : traitDamage(this, amount);
     // the Crystal Shroom (NOTES 152): a hit can make its crystals ring and throw shards back at whoever is nearest
     if (this.def.shards && !(this.shardT > this.game.time) && Math.random() < 0.3) { const P = this.game.player; if (P && !P.dead) { this.shardT = this.game.time + 1.2; this.fireAt(P.pos.clone().add(new THREE.Vector3(0, 40, 0)), 1500, 0, this.attackDamage * 0.4, 0, 'Card', lin(0.85, 0.5, 1), 3, 12); } }
     if (this.isBoss && this.boss.tier && amount < 1e8) { amount = hitX(this, amount, fromDir, headshot, role); if (amount <= 0) return 0; }
@@ -942,7 +950,7 @@ export class Enemy {
     let dmg = amount; if (this.vulnT > this.game.time && amount < 1e8) dmg *= 1 + (this.vulnK || 0);   // (NOTES 568) expose()
     if (this.exposedT > 0) dmg *= 1.5;   // staggered: a missed charge or a hard landing leaves a boss open
     if (this.slowT > 0) dmg *= 1.15;
-    if (this.ai === 'Shield' && fromDir.lengthSq() > 0) {
+    if (this.ai === 'Shield' && !this.kin && fromDir.lengthSq() > 0) {
       const fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
       if (fwd.dot(safeN2(fromDir).negate()) > 0.45 && !headshot) dmg *= 0.3;
     }
@@ -967,7 +975,7 @@ export class Enemy {
       this.puppet.addWound(at);
       // a heavy hit, or dropping past half health, takes an arm off
       const half = this.maxHealth * 0.5;
-      if (!this.armLost && ((before > half && this.health <= half && Math.random() < 0.6) || dmg > this.maxHealth * 0.4)) {
+      if (!this.armLost && !this.kin && ((before > half && this.health <= half && Math.random() < 0.6) || dmg > this.maxHealth * 0.4)) {
         // (a severed part is drawn at its own width: the size passed to debris is the WIDTH, and the sprite's aspect
         // gives the height. Passing the length made every limb three to five times too big - an arm the size of a wagon.)
         const arm = this.puppet.popPart(['ArmFront', 'ArmBack']);
@@ -1011,10 +1019,10 @@ export class Enemy {
     if (this.isBoss && this.boss.tier) deathX(this);
     const G = this.game, loc = this.pos.clone();
     this.bossFall = this.isBoss && this.puppet.is3D && this.boss.mech !== 'split';   // (NOTES 366) a boss goes down where all can see it, coming apart, and then it bursts
-    this.gibbed = !this.bossFall && (this.isBoss || this.ai === 'Bloater' || this.lastHitExplosive || Math.random() < (this.elite ? 0.6 : 0.3));
+    this.gibbed = !this.bossFall && (this.isBoss || (!this.kin && (this.ai === 'Bloater' || this.lastHitExplosive || Math.random() < (this.elite ? 0.6 : 0.3))));      // (the folk do not come apart: they go flying)
     const Ru = G.descent && G.descent.rule, ate = !this.isBoss && Ru && Ru.eats && Ru.eats(this); if (ate) this.gibbed = true;   // (NOTES 445) swallowed whole: nothing left of it
     const hitDir = this.lastHitDir.lengthSq() < 1e-4 ? new THREE.Vector3(0, 1, 0) : this.lastHitDir.clone().normalize();
-    if (headshot && !this.gibbed && !this.bossFall) {
+    if (headshot && !this.gibbed && !this.bossFall && !this.kin) {
       const headLoc = this.puppet.headWorld();
       const head = this.puppet.popHead();
       if (head) {
@@ -1034,15 +1042,15 @@ export class Enemy {
       G.audio.playAt('S_EnemyDie', loc, 1, 0.55, 0.05); G.audio.playAt(voiceOf(this), loc, 0.8, 0.7);
     } else {
       G.fx.withSap(this.sap, () => { G.fx.fleshHit(loc, hitDir, this.bodyScale, true); G.fx.bloodPool(loc, 110 * this.bodyScale); });
-      { const limb = this.puppet.popPart(['ArmFront', 'ArmBack', 'LegFront', 'LegBack']);   // something always comes off
+      if (!this.kin) { const limb = this.puppet.popPart(['ArmFront', 'ArmBack', 'LegFront', 'LegBack']);   // something always comes off
         if (limb && limb.sculpted) this.puppet.fling(limb, this.puppet.partWorld(limb), hitDir.clone().multiplyScalar(300).add(new THREE.Vector3(0, 480, 0)).addScaledVector(randDir(), 200)); else if (limb) G.fx.debris(limb.tex, this.puppet.partWorld(limb), hitDir.clone().multiplyScalar(300).add(new THREE.Vector3(0, 480, 0)).addScaledVector(randDir(), 200), limb.size[0] * this.puppet.baseScale, 8, frandRange(-600, 600), true, limb.spr, this.ckind, this.puppet.facing < 0); }
       { const hx = hitDir.x, hz = hitDir.z, l = Math.hypot(hx, hz); let room = 240; if (l > 0.1 && G.phys) { const w = G.phys.raycast(loc, new THREE.Vector3(hx / l, 0, hz / l), 300); if (w) room = Math.max(0, w.distance - 60); }
-        const by = killer && killer.W ? killer.W.cls : ''; this.puppet.startDeath(hitDir, { room, push: by === 'Shotgun' || by === 'Sniper' || by === 'Launcher' ? 1.5 : by === 'SMG' || by === 'LMG' ? 0.8 : 1 }); }   // thrown as hard as the gun hits, and never through a wall
+        const by = killer && killer.W ? killer.W.cls : ''; this.puppet.startDeath(hitDir, { room, push: by === 'Shotgun' || by === 'Sniper' || by === 'Launcher' ? 1.5 : by === 'SMG' || by === 'LMG' ? 0.8 : 1 }); if (this.kin && this.lastHitExplosive && this.puppet.go) { const g = this.puppet.go; g.v.x *= 1.8; g.v.z *= 1.8; g.v.y = 620 + 260 * Math.random(); g.lim += Math.PI * 114.6; g.w = 6; g.room = Math.max(g.room, 520); } }   // thrown as hard as the gun hits, and never through a wall
       G.audio.playAt('S_EnemyDie', loc, 0.8, Math.min(1.3, Math.max(0.7, 1.1 / Math.max(this.bodyScale, 0.5))), 0.12);
     }
     this.vel.set(0, 0, 0);
     if (this.remote) return;   // mirrors only play the death; the host owns the consequences
-    if (!this.isBoss) traitDeath(this);
+    if (this.kin) kinDeath(this); else if (!this.isBoss) traitDeath(this);
     if (this.ai === 'Bloater') {
       this.explode(330, this.attackDamage, lin(0.85, 0.95, 0.2));
       const caught = G.enemies.filter((E) => E !== this && !E.dead && E.pos.distanceTo(loc) < 330);

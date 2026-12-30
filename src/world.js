@@ -126,7 +126,7 @@ const HEWN = [
 ];
 export const hewnOf = (key) => { const L = HEWN.filter((q) => q[0].test(key)); return L.length ? L : null; };   // more than one may fit: a corner goes by the first whose colours it has
 // everything a shape is drawn with, by its name and by what its corners say (hewn 2: for what moves)
-export const geoLook = (g, moves = false) => { const U = g.userData; return { ...(U.gold ? { gold: true } : {}), ...lookOf(U.shape || ''), ...(U.grain ? { grain: 1 } : {}), ...(U.cut ? { cut: 1 } : {}), ...(U.hewn ? { hewn: moves ? 2 : 1 } : {}) }; };
+export const geoLook = (g, moves = false) => { const U = g.userData; return { ...(U.gold ? { gold: true } : {}), ...lookOf(U.shape || ''), ...(U.grain ? { grain: 1 } : {}), ...(U.cut ? { cut: 1 } : {}), ...(U.hewn ? { hewn: moves ? 2 : 1 } : {}), ...(U.camp ? { camp: 1 } : {}) }; };
 export function shapeId(key, build) {
   let id = SHAPES.get(key); if (id !== undefined) return id;
   const { pos, col, idx, kind, lod, grn, cut, mat } = build(), v = new Float32Array(pos.length);
@@ -141,7 +141,7 @@ export function shapeId(key, build) {
     g.userData.water = any > 0; }
   if (!K && lookOf(key).wall) K = new Float32Array(pos.length / 3); if (K) g.setAttribute('aKind', new THREE.BufferAttribute(K, 1)); if (lod) lodGeo(g, lod);   /* (NOTES 491) a shape may bring its own steps: coarser the farther its nearest bunch is */
   if (cut) { const L = lookOf(key); if ((!L.bark || L.only) && !L.rock && !L.wall && !g.userData.water) { g.setAttribute('aCut', new THREE.BufferAttribute(cut, 4)); g.userData.cut = true; } }
-  { const Hs = hewnOf(key), n = pos.length / 3; if (Hs || mat) { const A = new Uint8Array(n * 4); let any = false; for (let i = 0; i < n; i++) { const H = Hs && !(mat && mat[i]) && !(kind && kind[i] > 0.3) ? Hs.find((q) => q[2](col[i * 3], col[i * 3 + 1], col[i * 3 + 2])) : null, m = mat && mat[i] ? mat[i] : H ? H[1] : 0; if (m) { A[i * 4] = m; any = true; } } if (any) { g.setAttribute('aMat', new THREE.BufferAttribute(A, 4)); g.userData.hewn = true; } } }
+  { const Hs = hewnOf(key), n = pos.length / 3; if (Hs || mat) { const A = new Uint8Array(n * 4); let any = false; for (let i = 0; i < n; i++) { const H = Hs && !(mat && mat[i]) && !(kind && kind[i] > 0.3) ? Hs.find((q) => q[2](col[i * 3], col[i * 3 + 1], col[i * 3 + 2])) : null, m = mat && mat[i] ? mat[i] : H ? H[1] : 0; if (m) { A[i * 4] = m; any = true; if (m > 22.5) g.userData.camp = true; } } if (any) { g.setAttribute('aMat', new THREE.BufferAttribute(A, 4)); g.userData.hewn = true; } } }
   if (grn && lookOf(key).bark) { g.setAttribute('aGrn', new THREE.BufferAttribute(grn, 3)); g.userData.grain = true; }
   id = GEOS.push(g) - 1; SHAPES.set(key, id); return id;
 }

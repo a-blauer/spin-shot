@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { fadeOf, toonMaterial } from './render.js';
 import { SORTS } from './sorts.js';
 import { SunShadow } from './shadow.js';
+import { folkShadowAhead } from './folk.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const done = (R, m) => { const p = R.properties.get(m).currentProgram; return !p || p.isReady(); };
@@ -58,7 +59,7 @@ const told = async (R, most = 12000) => { const gl = R.getContext(), f = gl.fenc
 export async function warmLevel(game, tell = () => {}) {
   const R = game.renderer, t0 = performance.now(), D = game.descent, W = sorts([...inScene(game, D.arena), ...spares(), ...all([...((D.rule && D.rule.spare) || []), ...((D.raid && D.raid.spare) || [])])]), M = ask(game, W), V = game.vm, H = []; if (V && V.scene) { V.scene.traverse((o) => H.push(o)); M.push(...ask(game, sorts(H), V.camera, V.scene)); }
   const total = M.length || 1; let left = M; while (left.length && performance.now() - t0 < 25000) { left = left.filter((m) => !done(R, m)); tell(1 - left.length / total); if (left.length) await wait(30); }
-  const t1 = performance.now(); let once = 0; for (let i = 0; i < W.length; i += 60) { once += drawOnce(game, W.slice(i, i + 60)); await wait(0); } if (V && V.scene) once += drawOnce(game, sorts(H), V.camera, V.scene); SunShadow.first(R); await told(R);
+  const t1 = performance.now(); let once = 0; for (let i = 0; i < W.length; i += 60) { once += drawOnce(game, W.slice(i, i + 60)); await wait(0); } if (V && V.scene) once += drawOnce(game, sorts(H), V.camera, V.scene); SunShadow.first(R); folkShadowAhead(R); await told(R);
   return { n: total, once, ms: performance.now() - t0, draw: performance.now() - t1 };
 }
 

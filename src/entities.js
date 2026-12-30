@@ -110,7 +110,7 @@ export class Projectiles {
     P.done = true;
     const G = this.game;
     { const s = !P.ghost && P.sx && P.sx.sig; if (s && s.pEnd) s.pEnd(G.player, P, at); if (s && s.pGone) s.pGone(G.player, P); if (P.quiet) { this.scene.remove(P.group); return; } }
-    if (P.ghost) { if (P.splash > 0) { G.fx.explosion(at, P.splash, P.color, P.soft); G.audio.playAt('S_Explosion', at, 0.6); } else G.fx.flash(at, P.color, Math.max(20, P.radius * 2.5), 0.15, false); this.scene.remove(P.group); return; }
+    if (P.ghost) { if (P.splash > 0) { G.fx.explosion(at, P.splash, P.color, P.soft); G.audio.playAt('S_Explosion', at, 0.6); } else if (P.kind === 'Stone' && P.hostile) this.broke(P, at); else G.fx.flash(at, P.color, Math.max(20, P.radius * 2.5), 0.15, false); this.scene.remove(P.group); return; }
     if (P.splash > 0) {
       if (P.hostile) {
         G.fx.explosion(at, P.splash, P.color);
@@ -118,9 +118,12 @@ export class Projectiles {
         if (G.player.pos.distanceTo(at) < P.splash + 40) G.player.receiveDamage(P.damage, P, false, P.slow, P.slow > 0 ? 2 : 0);
       } else if (P.gtype != null) G.player.grenadeBlast(P.gtype, at, P);
       else { const pc = G.player.shotCtx; G.player.shotCtx = P.sx || null; const wn = P.sx && P.sx.W ? P.sx.W.legendOf || P.sx.W.name : '', jump = wn === 'Boomtown' || wn === 'Fireworks Finale' || !!(P.sx && P.sx.sig && P.sx.sig.leap && (P.feet || P.byKey));   /* (NOTES 248, 429) rockets throw you, Dynamite Dan's sticks only once it is evolved, and nothing else does */ G.player.explodeAt(at, P.splash, P.damage, P.procCoef, P.fromProc, jump, P.color, P.hit, P.soft); G.player.shotCtx = pc; }   // whoever the round hit directly already took its damage: the blast is for everyone else
-    } else G.fx.flash(at, P.color, Math.max(20, P.radius * 2.5), 0.15, false);
+    } else if (P.kind === 'Stone' && P.hostile) this.broke(P, at);
+    else G.fx.flash(at, P.color, Math.max(20, P.radius * 2.5), 0.15, false);
     this.scene.remove(P.group);
   }
+  // (NOTES 569) a stone somebody threw: dust, and bits of it (it went off like a firework)
+  broke(P, at) { const G = this.game, c = P.color; G.fx.dust(at, [c[0], c[1] * 0.95, c[2] * 0.9], 46); for (let i = 0; i < 5; i++) G.fx.add({ pos: at.clone(), vel: V3((Math.random() - 0.5) * 420, 120 + Math.random() * 260, (Math.random() - 0.5) * 420), gravity: 1500, life: 0.35 + Math.random() * 0.3, size0: 7 + Math.random() * 9, size1: 5, rot: Math.random() * 360, rotVel: 400, c0: [c[0] * (0.7 + 0.4 * Math.random()), c[1] * 0.85, c[2] * 0.8, 1], fadeOut: 0.12, tex: 'FX_Shard' }); }
   // (NOTES 443) the Buzzsaw's special: each bounce, off a wall, the floor or a creature, adds the same share of what the blade left the gun with
   keener(P) { P.nb = (P.nb || 0) + 1; const q = P.sx && P.sx.sig && P.sx.sig.bounceGain; if (!q) return; if (P.dmg0 === undefined) P.dmg0 = P.damage; P.damage = P.dmg0 * (1 + Math.min(P.sx.sig.bounceMax || 9, q * P.nb)); }   // (NOTES 451) with a ceiling: with mods for more bounces and more creatures each one paid for the next, and a blade in a crowd was over twice any other gun
   // off a creature: on to the nearest other one it can see, or back off the one it hit
