@@ -1,0 +1,2 @@
+cd /home/claude/spin-shot/tests/review
+for ph in ${PHS:-1 2 3}; do PH=$ph FOLK=gob1,gob2,gob3,gobgran BOSS=B_Granny AT=0,3560 PRE='for(const K of R.buds)Object.defineProperty(K,"gone",{get:()=>true,set(){}});R.open1(false);R.pulled("",false);R.over(false);R.hutGo(false);' timeout 1500 /home/claude/hv timeout 900 python3 dodge_g.py ${DIST:-/tmp/w33/dist} granny ${MV:-GraLadle,GraToss,GraSow,GraBelch,GraBall,GraStilts,GraHic} ${N:-14} 2>&1 | grep -v "agent-proxy\|accounts\|If a host\|llowed\|Use the Read" ; done

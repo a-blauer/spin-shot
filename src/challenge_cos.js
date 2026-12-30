@@ -6,6 +6,7 @@ import { KIT } from './character.js';
 import { MK } from './mastery_cos.js';
 import * as GB from './props_gob.js';
 import * as FL from './props_fling.js';
+import * as GR from './props_granny.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), Zp = V(0, 0, 1), Yp = V(0, 1, 0);
 const GOLD = 0xe8b648, BRASS = 0xc9963e, IRON = 0x565c66, STEEL = 0xaab2bc, WOOD = 0x7a5232, DARK = 0x2c2018, LEATHER = 0x6a4428, BONE = 0xeadfc2, LEAF = 0x5a9a3a, SPORE = 0x9be24a;
 const { shade, mix, grp } = { shade: (c, k) => KIT.shade(c, k), mix: (a, b, k) => KIT.mix(a, b, k), grp: (p, x, y, z) => KIT.grp(p, x, y, z) };
@@ -120,6 +121,15 @@ export const HATS = {
     { const S = []; for (let k = 0; k < 4; k++) { const [p, n] = at(0.4 + 0.5 * hash(k + 2), k * 1.7 + 0.5, 4), g = grp(hat, p.x, p.y, p.z); g.quaternion.setFromUnitVectors(Zp, n); MK.stars(g, 'gls', [{ p: V(0, 0, 0), n: Zp.clone(), s: 6 }], 0xfffbe0, 1.6); g.userData.keep = true; S.push(g); } (K.R.moves = K.R.moves || []).push(...S); K.R.anim.push((t) => S.forEach((g, i) => { const u = (t * 0.5 + i * 0.29) % 1; g.scale.setScalar(Math.max(0.001, u < 0.3 ? Math.sin((u / 0.3) * PI) : 0)); })); }
     return null; },
   // a whole oak, roots and all, with a swing on its bough
+  // (NOTES 579) Granny's house has moved. It sits on your head like a hen on a nest, holds on to that with both feet, and looks about
+  henhouse(K) { const { hat, R0, hh, HA } = K, S = 0.054, Y = 19 * hh, L = [];
+    KIT.clothRing(hat, 'hhn' + K.key, [[R0 - 2, 6], [R0 + 0.6, 1.4], [R0 + 5, 1], [R0 + 9.4, 4.6], [R0 + 10.6, 10.4], [R0 + 7.6, 16], [R0 + 1, 19], [R0 - 9, 17.4], [0, 16.4]], false, (t, ph, i) => shade(i % 2 ? HA : mix(HA, 0x8a6430, 0.35), 0.84 + 0.2 * Math.abs(Math.sin(ph * 17 + i * 2.3))), (t, ph, i) => { const e = i >= 2 && i <= 6 ? 1 : 0.3; return [e * (1.5 * Math.sin(ph * 5 + i) + 1.1 * Math.sin(ph * 11 + i * 2)), e * 0.9 * Math.sin(ph * 7 + i * 1.7)]; });
+    for (let i = 0; i < 46; i++) { const a = i * 2.39996, r = R0 + 3 + 6.5 * hash(i + 3), y = 5 + 11 * hash(i * 3 + 1), w = a + (hash(i + 11) < 0.5 ? 1 : -1) * (1.05 + 0.4 * hash(i + 5)), l = 13 + 9 * hash(i + 8); L.push({ p: V(Math.sin(a) * r, y, Math.cos(a) * r), d: V(Math.sin(w), 0.10 + 0.34 * (hash(i + 21) - 0.3), Math.cos(w)), n: V(Math.sin(a) * 0.5, 1, Math.cos(a) * 0.5), l, w: 1.5, c: mix(HA, [0xf0d488, 0xb48a44, 0xffffff][i % 3], 0.3), cup: 0.05, b: 0.12, P: [[0, 0.7], [0.5, 1], [1, 0.4]] }); } leaves(hat, 'hhs' + K.key, L);
+    for (const e of [-1, 1]) { const f = grp(hat, e * 14, Y - 2.4, R0 * 0.92 - 1); f.rotation.y = PI - e * 0.24; f.rotation.x = -0.30; MK.meshOf(f, 'hhf', null, 0, () => propGeo(GR.hutFoot(), S * 1.35)); }
+    const g = grp(hat, 0, Y, -1), b = grp(g, 0, 0, 0); g.rotation.y = PI; MK.meshOf(b, 'hhb', null, 0, () => propGeo(GR.hutBody(), S)); MK.meshOf(b, 'hhg', null, 0, () => propGeo(GR.hutGlow(), S)); 
+    // a quick turn, and still; and a quick turn. When you walk it nods with every step
+    spin(K, b, (t, k) => { const q = t / 1.55, n = Math.floor(q), u = Math.min(1, (q - n) * 6.5), e = u * u * (3 - 2 * u), A = (i) => (hash(i * 1.7 + 3) - 0.5) * 0.62, B = (i) => (hash(i * 2.3 + 9) - 0.5) * 0.20; b.rotation.y = A(n) + (A(n + 1) - A(n)) * e; b.rotation.z = B(n) + (B(n + 1) - B(n)) * e; b.position.y = 0.7 * Math.sin(t * 1.9) + 2.4 * k * Math.abs(Math.sin(t * 9.2)); b.rotation.x = 0.03 * Math.sin(t * 1.3) - 0.07 * k * Math.sin(t * 18.4); });
+    return null; },
   sapling(K) { const { hat, R0, hh, HA, HB, add, G } = K, H = 34 * hh; KIT.clothRing(hat, 'oke' + K.key, [[R0 - 1, 3], [R0 + 1, -2], [R0 + 5, -3], [R0 + 7, -0.4], [R0 + 5.6, 3], [R0 + 0.4, 9], [R0 - 9, 14], [0, 16]], false, (t, ph, i) => (i <= 2 ? 0x5a3c22 : mix(0x6aa040, 0x3f7030, 0.4 + 0.4 * Math.sin(ph * 6 + i))), (t, ph, i) => (i >= 2 && i <= 5 ? [1.4 * Math.sin(ph * 5 + 1), 0.8 * Math.sin(ph * 4)] : [0, 0]));
     limb(hat, 'okt' + K.key, [[0, 12, 0], [-2, 12 + H * 0.4, 0], [2, 12 + H * 0.75, -1], [1, 12 + H, -1]], (t) => KIT.cprof([[0, 11], [0.14, 7.6], [0.5, 5.8], [1, 4.6]], t), (t) => (Math.floor(t * 30) % 3 ? HB : shade(HB, 0.84)), 0.4);
     for (let k = 0; k < 6; k++) { const a = k * 1.05 + 0.3, r = R0 - 3 + 4 * hash(k); limb(hat, 'okr' + k + K.key, [[Math.sin(a) * 5, 19, Math.cos(a) * 5], [Math.sin(a) * 13, 16.4, Math.cos(a) * 12.4], [Math.sin(a + 0.2) * (r - 3), 11, Math.cos(a + 0.2) * (r - 4)], [Math.sin(a + 0.2) * (r + 4), 3, Math.cos(a + 0.2) * (r + 2) * 0.94]], (t) => 3.6 * (1 - 0.8 * t) + 0.3, () => shade(HB, 0.92)); }

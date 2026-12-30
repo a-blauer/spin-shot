@@ -735,7 +735,7 @@ ${CAMP}
               if (vMat < 9.5 && vCut.z > 0.2 && vCut.w > -7990.0) { ed = min(vCut.z - abs(vCut.x), abs(vCut.w) - abs(vCut.y)); uv = vCut.xy; sd = ownNo(c0, vCut, floor(vCs * 64.0 + 0.5) / 64.0); }
             #endif
             #ifdef LX_CAMP
-              if (vMat > 24.5) col = bedFace(col, vHp, hn, hd); else if (vMat > 23.5) { col = scrapFace(col, vHp, hn, uv, hd); chn = max(chn, campGl); } else if (vMat > 22.5) col = sackFace(col, vHp, hn, uv, hd);
+              if (vMat > 25.5) { } else if (vMat > 24.5) col = bedFace(col, vHp, hn, hd); else if (vMat > 23.5) { col = scrapFace(col, vHp, hn, uv, hd); chn = max(chn, campGl); } else if (vMat > 22.5) col = sackFace(col, vHp, hn, uv, hd);
             #endif
             if (vMat > 21.5) { /* (NOTES 530) leather, painted plate: brown, and no wood */ } else if (vMat < 1.5) col = caveFace(col, vHp, hn, hd); else if (vMat < 2.5) col = dressFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 3.5) col = limeFace(col, vHp, hn, uv, ed, sd, hd); else if (vMat < 4.5) col = boneFace(col, vHp, hn, hd); else if (vMat < 5.5) col = looseFace(col, vHp, hn, hd); else if (vMat < 6.5) col = clayFace(col, vHp, hn, hd);
             else if (vMat > 20.5) col = mossFace(col, vHp, hd); else if (vMat > 19.5) col = capFace(col, uv, vHp, hd); else if (vMat > 14.5) col = keptFace(col, vHp, hn, uv, hd);
@@ -988,6 +988,9 @@ ${CARVE2}
             c = mix(c, (col * 0.75 + tint * 0.11) * env * mix(shadowTint.rgb, litTint.rgb, 0.35 + 0.65 * band) * 1.35, uKnob.z * 0.75 * mix(0.35, 1.0, uArt.y)); }
         #endif
         c += col * lxBounce(n, band, fogColor);
+        #ifdef LX_HEWN
+          if (vMat > 25.5 && uGlow <= 0.0) c += col * litTint.rgb * vec3(1.08, 1.0, 0.50) * (0.44 * smoothstep(0.05, -0.75, ndl) + 0.06);   // (NOTES 579) 26, a leaf or a petal: thin enough for the sun to come through from behind
+        #endif
         if (uGlow <= 0.0) c += col * lxLocal(n, vW);   // lamps, fires and flashes light what is near them
         #ifdef LX_RIM
           if (uGlow <= 0.0) c += lxRim(n, vW, col, litTint.rgb);

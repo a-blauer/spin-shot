@@ -229,6 +229,7 @@ export const Net = {
       const prev = G.pos.clone(); G.pos.lerp(G.to, Math.min(1, dt * 12)); const st = g.seatFor ? g.seatFor(G) : null; if (st) { G.pos.copy(st); prev.copy(st); } G.seated = !!st;   /* (NOTES 511) sitting on something that carries it: where that is on this screen */ G.vel.copy(G.pos).sub(prev).divideScalar(Math.max(dt, 1e-3));
       G.forward.set(Math.sin(G.yaw), 0, Math.cos(G.yaw));
       G.group.visible = !G.dead || G.down; G.group.position.set(G.pos.x, G.pos.y - (G.down ? 70 : 95), G.pos.z); G.group.rotation.y = G.yaw + Math.PI;
+      { const A = G.giant; if (A && !G.down) { G.group.scale.setScalar(A.s); G.group.position.y = A.y; G.wasBig = true; } else if (G.wasBig) { G.wasBig = false; G.group.scale.setScalar(1); } }   // (NOTES 579) a partner who has drunk Granny's brew: how big, and where the ground under his boots is (giant.js)
       G.char.rotation.x += ((G.down ? -Math.PI / 2 : 0) - G.char.rotation.x) * Math.min(1, dt * 8);   // a downed teammate lies where they fell
       if (G.down) { G.pulse = (G.pulse || 0) - dt; if (G.pulse <= 0) { G.pulse = 1.1; g.fx.ring(new THREE.Vector3(G.pos.x, G.pos.y - 88, G.pos.z), 150, [1, 0.3, 0.25], 0.9); } }
       if (G.queue > 0) { G.shotT = (G.shotT || 0) - dt; if (G.shotT <= 0) { G.shotT = Math.min(0.09, 0.1 / G.queue); G.queue--; this.ghostShot(G); } }

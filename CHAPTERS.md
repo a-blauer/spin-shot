@@ -50,7 +50,7 @@ Chapter 1: DONE (1 King's Road, 2 Broken Gate + the Gatekeeper, 3 Lower Wards, 4
 - 26 **The Red Road** (key redroad, morning): the dwarves' road, the bridge, the yard where the goblins race. BOARS to ride and a herd to lead (built, NOTES 569)
 - 27 **Flingtown** (key fling, dusk): the goblins' town on three flat hills. CATAPULTS fling them, and you. Boss: Skarn on Grimtooth, a chief on a giant wolf (built, NOTES 577)
 - 28 **The Bowl** (key bowl, night): the goblins' fighting pit. A troll on a chain in the middle hits whoever is nearest; set free he fights beside you. No boss (built, NOTES 578)
-- 29 **Granny's Garden** (key granny, morning): giant vegetables; her brew makes YOU a giant for a while. Boss: Granny Gulp
+- 29 **Granny's Garden** (key granny, morning): giant vegetables; her brew makes YOU a giant for a while. Boss: Granny Gulp (built, NOTES 579)
 - 30 **King Pipsqueak** (key bigthrone): the king has drunk the whole pot. He shrinks as he is hurt
 ## Chapter 7: the sea (needs mastery 8 to 12). Seafolk
 
@@ -75,3 +75,4 @@ Moves and their answers: hand (step out of the red), arm along the floor (jump),
 - 26 riding a boar (over goblins, tents, a wall of stakes), a team that bolts with its wagon, a herd that follows whoever rides and rams a gate, padlocks, tents that let enemies out until they are ridden down (NOTES 569).
 - 27 catapults: small ones that throw you where you look, great ones that throw you over a gorge, enemies thrown at you from other hills (marks, can be shot in the air), an ogre thrown through a drawbridge; a boss on a mount who circles you, throws a bone for his wolf through you, is dragged behind it on a rope (NOTES 577).
 - 28 a giant on a chain who hits whoever is nearest and becomes your friend; meat you kick to him as bait; a crowd that watches, throws you presents and runs away; enemies who jump down out of the stands; a gate that is a face with its teeth going up; a gate he runs through; a gate he lifts and holds for you (NOTES 578).
+- 29 a brew that makes you a giant who treads on enemies, lands on them and throws pumpkins; a turnip that sits in the gate like a cork; a house on a hen's legs that gets up, hops over the fence and looks on; vegetables that are trodden flat and grow back; enemies over the hurdles out of the maize; a boss whose bottle says what comes next, who bounces as a ball, walks on long legs, hiccups fire, makes vegetables shoot up under you, and ends as big as a mouse (NOTES 579).

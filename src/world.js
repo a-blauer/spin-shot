@@ -129,10 +129,10 @@ export const hewnOf = (key) => { const L = HEWN.filter((q) => q[0].test(key)); r
 export const geoLook = (g, moves = false) => { const U = g.userData; return { ...(U.gold ? { gold: true } : {}), ...lookOf(U.shape || ''), ...(U.grain ? { grain: 1 } : {}), ...(U.cut ? { cut: 1 } : {}), ...(U.hewn ? { hewn: moves ? 2 : 1 } : {}), ...(U.camp ? { camp: 1 } : {}) }; };
 export function shapeId(key, build) {
   let id = SHAPES.get(key); if (id !== undefined) return id;
-  const { pos, col, idx, kind, lod, grn, cut, mat } = build(), v = new Float32Array(pos.length);
+  const { pos, col, idx, kind, lod, grn, cut, mat, noShade } = build(), v = new Float32Array(pos.length);
   for (let i = 0; i < pos.length; i += 3) { v[i] = pos[i]; v[i + 1] = pos[i + 2]; v[i + 2] = pos[i + 1]; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); g.userData.shape = key;
+  g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); g.userData.shape = key; if (noShade) g.userData.noShade = true;
   // (NOTES 364) what each corner is, for the world shader: 1 leaves (propkit.js marks them), 2 open water (the level's streams,
   // ponds and pools by name: corners that face up and are blue or green-black, so the mud and stone round them stay dry)
   let K = kind && kind.some(Boolean) ? Float32Array.from(kind) : null; g.userData.leaf = !!K && kind.some((q) => q >= 1 && q < 1.5); if (K && kind.some((q) => q > 2.5)) g.userData.gold = true;   /* (NOTES 507) 3 gold, 4 a cut stone: props_hoard.js marks them */
@@ -141,7 +141,7 @@ export function shapeId(key, build) {
     g.userData.water = any > 0; }
   if (!K && lookOf(key).wall) K = new Float32Array(pos.length / 3); if (K) g.setAttribute('aKind', new THREE.BufferAttribute(K, 1)); if (lod) lodGeo(g, lod);   /* (NOTES 491) a shape may bring its own steps: coarser the farther its nearest bunch is */
   if (cut) { const L = lookOf(key); if ((!L.bark || L.only) && !L.rock && !L.wall && !g.userData.water) { g.setAttribute('aCut', new THREE.BufferAttribute(cut, 4)); g.userData.cut = true; } }
-  { const Hs = hewnOf(key), n = pos.length / 3; if (Hs || mat) { const A = new Uint8Array(n * 4); let any = false; for (let i = 0; i < n; i++) { const H = Hs && !(mat && mat[i]) && !(kind && kind[i] > 0.3) ? Hs.find((q) => q[2](col[i * 3], col[i * 3 + 1], col[i * 3 + 2])) : null, m = mat && mat[i] ? mat[i] : H ? H[1] : 0; if (m) { A[i * 4] = m; any = true; if (m > 22.5) g.userData.camp = true; } } if (any) { g.setAttribute('aMat', new THREE.BufferAttribute(A, 4)); g.userData.hewn = true; } } }
+  { const Hs = hewnOf(key), n = pos.length / 3; if (Hs || mat) { const A = new Uint8Array(n * 4); let any = false; for (let i = 0; i < n; i++) { const H = Hs && !(mat && mat[i]) && !(kind && kind[i] > 0.3) ? Hs.find((q) => q[2](col[i * 3], col[i * 3 + 1], col[i * 3 + 2])) : null, m = mat && mat[i] ? mat[i] : H ? H[1] : 0; if (m) { A[i * 4] = m; any = true; if (m > 22.5 && m < 25.5) g.userData.camp = true; } } if (any) { g.setAttribute('aMat', new THREE.BufferAttribute(A, 4)); g.userData.hewn = true; } } }
   if (grn && lookOf(key).bark) { g.setAttribute('aGrn', new THREE.BufferAttribute(grn, 3)); g.userData.grain = true; }
   id = GEOS.push(g) - 1; SHAPES.set(key, id); return id;
 }
@@ -1066,7 +1066,7 @@ export class World {
         list.forEach((it, i) => { mesh.setMatrixAt(i, it.m); mesh.setColorAt(i, it.c); });
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false; if (geo.userData.lod) mesh.onBeforeRender = lodPick;
+        mesh.computeBoundingSphere(); mesh.matrixAutoUpdate = false; if (geo.userData.lod) mesh.onBeforeRender = lodPick; if (geo.userData.noShade) mesh.userData.noShadow = true;
         { let big = 0; if (!geo.boundingSphere) geo.computeBoundingSphere(); for (const it of list) { const e = it.m.elements; big = Math.max(big, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); } mesh.userData.far = 1200 + big * geo.boundingSphere.radius * 230; }   // past this its biggest piece is a few dots
         mesh.userData.glows = !!glow;   /* (guard.js) */ if (chunk >= 0) { mesh.userData.chunk = chunk; (this.chunkMeshes = this.chunkMeshes || []).push(mesh); }
         this.scene.add(mesh);

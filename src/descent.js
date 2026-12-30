@@ -48,7 +48,7 @@ export const REGIONS = [
   { name: 'The Works', strain: 1, dests: ['The Goods Train', 'Hatbox Halt', 'Barleymow', 'The Cinderworks'] },
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
   { name: 'The Rot', strain: 4, dests: ['Under the Wing', 'The Dragon’s Hoard', 'The Ribs', 'The Skull'] },
-  { name: 'The Goblin Hills', strain: 0, dests: ['The Red Road', 'Flingtown', 'The Bowl'] },   // (NOTES 569) from here on it is other people's trouble: a region with folk of its own (dest.js cast)
+  { name: 'The Goblin Hills', strain: 0, dests: ['The Red Road', 'Flingtown', 'The Bowl', 'Granny\u2019s Garden'] },   // (NOTES 569) from here on it is other people's trouble: a region with folk of its own (dest.js cast)
 ];
 const BOSS_ROOMS = [2, 4];
 const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the last stretch of room 5
@@ -463,7 +463,7 @@ export class Descent {
     if (Rr.gold >= 0 && Math.random() < 0.012) return Rr.gold;
     if (Rr.lv) {   // a level: about half small, two fifths ordinary, the rest heavy (more heavy the deeper)
       const hv = !Rr.h.length ? 0 : Rr.hv || Math.min(0.22, 0.08 + 0.008 * this.depth), r = Math.random(), G = r < hv ? Rr.h : r < hv + 0.42 ? Rr.m : Rr.s, L = G.length ? G : Rr.m.length ? Rr.m : Rr.s;
-      const i = L[randInt(0, L.length - 1)], c = Rr.cap && Rr.cap[E[i].model]; if (c && Rr.m.length) { let n = 0; for (const Q of this.g.enemies) if (!Q.dead && Q.def === E[i]) n++; if (n >= c * (1 + 0.3 * (this.more || 0))) return Rr.m[randInt(0, Rr.m.length - 1)]; }   /* (NOTES 569) never too many of the kind that pile up: the slow and the far */
+      const i = L[randInt(0, L.length - 1)], c = Rr.cap && Rr.cap[E[i].model]; if (c && Rr.m.length) { let n = 0; for (const Q of this.g.enemies) if (!Q.dead && Q.def === E[i]) n++; if (n >= c * (1 + 0.3 * (this.more || 0))) { const F = [...Rr.m, ...Rr.s].filter((j) => !Rr.cap[E[j].model]), M_ = F.length ? F : Rr.m; return M_[randInt(0, M_.length - 1)]; } }   /* (NOTES 569) never too many of the kind that pile up: the slow and the far. (NOTES 579: somebody else comes instead; it was one of the same list again, so there could be forty witches) */
       return i;
     }
     const L = Rr.f.map((i) => [i, Math.max(3, E[i].weight) * 1.6]).concat(Rr.o.map((i) => [i, Math.max(0.6, E[i].weight)]), (Rr.h || []).map((i) => [i, 0.5 + 0.05 * this.depth]));

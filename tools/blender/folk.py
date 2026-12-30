@@ -302,6 +302,9 @@ class Folk(Carve):
             if r_.startswith('Arm') and held(kk): return {('ArmF3' if r_ == 'ArmFront' else 'ArmB3'): 1.0}
             J = self.jnt.get(r_)
             if r_ == 'Body':
+                al = getattr(self, 'along', None)      # (NOTES 579) along: (tags that follow the cloth under them corner by corner, tags that do it as a whole, the bones at a place)
+                if al and t in al[0]: return al[2](p)
+                if al and t in al[1]: return al[2](self.mid[kk])
                 if t in ('strip', 'apron'): a, b = self.span[kk]; u = max(0.0, min(1.0, (a - p[1]) / max(1e-3, a - b))) ** 1.2; hi = a > self.waist + 0.10 * height; return {'Cape': u, 'Chest': 1 - u} if hi else {'Rag': u * 0.75, 'Hip': 1 - u * 0.75}
                 if t == 'cape': a, b = self.span[kk]; u = max(0.0, min(1.0, (a - p[1]) / max(1e-3, a - b))); return {'Cape': u * 0.5, 'Chest': 1 - u * 0.5}
                 fn = getattr(self, 'boneof', {}).get(r_)

@@ -40,6 +40,7 @@ import { buildHeart, heartAir } from './ch5_heart.js';
 import { buildRed, redAir } from './ch6_red.js';
 import { buildFling, flingAir } from './ch6_fling.js';
 import { buildBowl, bowlAir } from './ch6_bowl.js';
+import { buildGranny, grannyAir } from './ch6_granny.js';
 
 const APART = 2800;   // (NOTES 462) how much room is kept between one destination and the next
 const C = (h) => new THREE.Color(h);
@@ -126,6 +127,9 @@ export const DEST_DEFS = [
   // (NOTES 578) The goblins' fighting pit at night, with a crowd (stands.js) and a troll (tiny_ai.js) in it (rules_bowl.js)
   { key: 'bowl', horde: 0.92, pw: 25, region: 5, name: 'The Bowl', hx: 5200, hy: 9200, H: 4200, flip: 1, bed: 'S_AmbBowl', build: buildBowl, ambient: bowlAir, cast: { s: ['Nipper', 'Nipper', 'Slinger', 'Boomer'], m: ['Basher', 'Basher', 'Slicer', 'TallFella', 'Drummer'], h: ['Lump'], f: ['Flapper'], gold: ['Swiper'], hv: 0.07, cap: { Lump: 5, Slinger: 13, Drummer: 4, TallFella: 9, Boomer: 9, Flapper: 5, Slicer: 18 } }, folk: ['gob1', 'gob2', 'gob3', 'gobtiny'],
     air: { own: true, dusk: 1, creep: 0, sky: 0x1b1d4c, fog: 0x5c3e62, fogStart: 5600, fogDensity: 0.000034, fogMax: 0.66, sun: [-0.36, 0.44, 0.74], lit: [1.08, 0.92, 0.84, 1.03], shadow: [0.44, 0.37, 0.60, 0.88], sprite: [1.0, 0.92, 0.92], shade: [0.31, 0.24, 0.45, 0.30, 1.18] } },
+  // (NOTES 579) The goblins' witch and her garden: vegetables as big as huts, a brew that makes a giant of you (giant.js), a house on a hen's legs (hut.js); boss_granny_ai.js, rules_granny.js
+  { key: 'granny', horde: 0.9, pw: 27, region: 5, name: 'Granny\u2019s Garden', hx: 5200, hy: 8600, H: 4200, flip: 1, bed: 'S_AmbGarden', build: buildGranny, ambient: grannyAir, boss: 'Granny Gulp', cast: { s: ['Nipper', 'Nipper', 'Slinger'], m: ['Basher', 'Basher', 'Slicer', 'Digger', 'Hexer'], h: ['Lump'], f: ['Flapper'], gold: ['Swiper'], hv: 0.06, cap: { Lump: 5, Slinger: 13, Hexer: 6, Digger: 12, Flapper: 5, Slicer: 18 } }, folk: ['gob1', 'gob2', 'gob3', 'gobgran'],
+    air: { own: true, creep: 0, sky: 0x86bfe0, fog: 0xf4dcb0, fogStart: 6000, fogDensity: 0.000028, fogMax: 0.56, sun: [-0.72, 0.30, 0.46], lit: [1.18, 1.08, 0.88, 1.04], shadow: [0.46, 0.52, 0.66, 0.88], sprite: [1.04, 1.0, 0.92], shade: [0.22, 0.27, 0.36, 0.3, 1.2] } },
 ];
 // (NOTES 462) five to a row, each row as deep as its deepest map and each column as wide as its widest (they were squares of 20,000 before)
 const COLX = [], ROWY = []; { const wide = (c) => Math.max(...DEST_DEFS.filter((_, i) => i % 5 === c).map((D) => D.hx)), deep = (r) => Math.max(...DEST_DEFS.filter((_, i) => Math.floor(i / 5) === r).map((D) => D.hy)); let x = 0, y = -10800; for (let c = 0; c < 5; c++) { if (c) x += wide(c - 1) + APART + wide(c); COLX.push(x); } for (let r = 0; r * 5 < DEST_DEFS.length; r++) { y -= deep(r); ROWY.push(y); y -= deep(r) + APART; } }
