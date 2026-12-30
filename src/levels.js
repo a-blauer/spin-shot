@@ -36,6 +36,7 @@ export const LEVEL_LINE = {
   redroad: 'The dwarves’ road through the red hills. Goblins have taken it, and they ride boars.',
   fling: 'The goblins’ town, built on three hills. They get around by catapult. The chief rides a giant wolf.',
   bowl: 'The goblins’ fighting pit at night. A chained troll hits anyone who gets close, and the crowd throws things.',
+  bigthrone: 'The goblin king has drunk all of the witch\u2019s brew. He is as big as a house, and he shrinks when he gets hurt.',
   granny: 'The garden of the goblins\u2019 witch. Everything in it is huge, and her brew can make you huge too.',
   cistern: 'The flooded hall at the bottom of the well. The old kings kept a giant axolotl here as a pet. Nobody has fed it for a thousand years.',
 };
@@ -53,8 +54,8 @@ export function levels() {
   // (NOTES 228) a Behemoth level follows the boss levels that have one built (meta.js BEH_AFTER): a level that is only
   // that fight, at the power of the boss level before it. The numbers after it move up by one.
   table = [];
-  for (const B of base) { table.push(B); const q = BEH_AFTER.includes(B.power) && all.find((x) => x.d.behemoth && x.d.after === B.power);
-    if (q) table.push({ arena: q.a, key: q.d.key, name: q.d.name, region: B.region, power: B.power, boss: false, behemoth: q.d.behemoth, foe: q.d.foe }); }
+  for (const B of base) { table.push(B); const q = all.find((x) => x.d.behemoth && (x.d.after === B.key || (x.d.after === B.power && BEH_AFTER.includes(B.power))));   /* (NOTES 580) or it names the level it comes behind: nothing before it moves up, so a save need not be told */
+    if (q) table.push({ arena: q.a, key: q.d.key, name: q.d.name, region: B.region, power: q.d.pw || B.power, boss: false, behemoth: q.d.behemoth, foe: q.d.foe }); }
   table.forEach((T, i) => { T.n = i + 1; });
   // (NOTES 353) the last level is the Last Stand: no boss and no events, only the horde, stronger every minute, for as long as you last
   // (NOTES 569) it is the one its place says (dest.js stand), not the last in the list: chapters come after it. Each of those wants a mastery rank: 3 for level 26, and one more for every level after

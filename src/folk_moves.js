@@ -7,6 +7,7 @@ import { FOLK, NB } from './folk.js';
 import { WolfGait } from './wolf.js';
 import { TinyGait } from './tiny.js';
 import { GrannyGait } from './granny.js';
+import { KingGait } from './king.js';
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, clamp = (x, a, b) => max(a, min(b, x)), mix = (a, b, t) => a + (b - a) * t;
 export const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, eout = (t) => { t = 1 - clamp(t, 0, 1); return 1 - t * t * t; }, ein = (t) => { t = clamp(t, 0, 1); return t * t * t; };
 // where each number lives in a pose
@@ -240,4 +241,4 @@ const LIMBS = [['ArmFront', 7, 1], ['ArmBack', 10, -1], ['LegFront', 13, 1], ['L
 const ROLE = ['Body', 'Body', 'Body', 'Head', 'Head', 'Ears', 'Ears', 'ArmFront', 'ArmFront', 'ArmFront', 'ArmBack', 'ArmBack', 'ArmBack', 'LegFront', 'LegFront', 'LegFront', 'LegBack', 'LegBack', 'LegBack', 'Tail', 'Prop', 'Body', 'Body'];
 const turned = (F) => { const X = []; for (const [r, b, sd] of LIMBS) { const a = (F.spread[r] || 0) * sd * D2R, q = F.at[r]; if (!a || !q) continue; const m = new THREE.Matrix4().makeRotationZ(-a); m.premultiply(new THREE.Matrix4().makeTranslation(q.p[0], q.p[1], q.p[2])); m.multiply(new THREE.Matrix4().makeTranslation(-q.p[0], -q.p[1], -q.p[2])); X[b] = X[b + 1] = X[b + 2] = m; } return X; };
 export const folkFrame = (n) => { FR.n = n; };
-export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : new Gait(B));
+export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : B.creature === 'King' ? new KingGait(B) : new Gait(B));

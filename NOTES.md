@@ -5268,6 +5268,26 @@ A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance
 - **Pictures**: `tools/card.py` laid the Blight's stain over every level it took a picture of, by the level's number; it now takes the level's own value (`AIR.creep`, 0 in the goblin levels). Level 27's picture is done again without it.
 - **Tests**: floats 0, things all on the ground, feet 0, reach all, snag 0.8 %, pockets: two slits of 7 m2 at the rim of the yard; plan: half the ground over 4 m wide, a fifth over 7; perchall: nowhere is safer than the ground by much (three vegetables let half as many at you); shootable: both padlocks; late 0. `dodge_g.py` in all three thirds: who steps out of the marks is hit less than once in an attack (her bottles in the last third: 3.6 before, 0.6 now). The whole level from start to end at 3.5 kills a second (`gob/run29.js`): padlock 304 s, house 631 s, boss 975 s; 114 alive on average, 165 at most. Frame: 10.4 ms of its own with 89 alive, as levels 26 to 28.
 - **Not checked**: how hard it feels, how it runs on a real graphics card, how it sounds.
+## 580. Level 30: The Big Throne, and King Pipsqueak (chapter 6's Behemoth, user 2026-12-29 14:00)
+- **The place** (`ch6_throne.js`, `props_throne.js`; key bigthrone, noon, rank 7, power 29): the dwarves' last hall, on a cliff over the sea, with a hole in the roof where he stood up. Everything he owns was somebody else's; his face hangs wherever there was a nail; on the board by his chair he is measured every morning (the first line is a hand off the floor).
+  The carpet is blue: the red marks on the floor were hard to see on a red one. Loot lies between the pillars, nothing lies where one fights (76 % of the floor over 4 m wide).
+- **`sea.js`** (class Sea): one sheet of water round the eye, long swells, foam round rocks and along the shore. Meant for chapter 7.
+- **Order**: a Behemoth's level may name the level it comes behind (`after: 'granny'`) and say its own power (`pw`). `BEH_AFTER` is as it was, so no save is renumbered.
+- **The fight** (`pipsqueak.js`, class Pipsqueak; his body `king.js`, KingGait; carved by `tools/blender/gob_king.py`, set gobking). He has drunk the whole pot and it wears off: every hit takes some of it out of him. Size 4.4 (880 high) to 3.75 in the first act, 2.85 to 2.35, 1.55 to 1.1, at the end 0.42.
+  What he has does not shrink with him: the crown is a hat, then slung over his shoulder, then a hoop round his middle, then a cage; the mace is a mace, then he drags it, then he leaves it lying.
+  Act 1: slam (2 or 3), sweep (a piece of a ring: far off, or right up to him under the shaft), hop (he sits down on you and has a tantrum: 6 to 8 blows with his fists), bowl (his crown rolls along the floor, bounces, comes back by way of you, while he goes on with something else), sneeze (cone, three green puddles), stamp.
+  Then he sees that the king of gold is bigger than the king, and shoves it through the sea wall (stones fall, the hole stays open).
+  Act 2: slam, sweep, whirl (round and round after you, then he lets the mace go), leap (belly first), hula (coins out of the crown), bowl. When the mace has lain there for four moves he jumps to it and fetches it with a sweep. Then the crown falls down round him; he throws it, and the other king of gold comes down across the hall on a marked lane.
+  Act 3: wheel (he runs in the crown, 3 or 4 passes), jab, leap, hula, giant (the last of the brew: one jump as big as he was, then he flies about like a balloon).
+  The light goes from noon to a low sun act by act (`env.mood`). Nobody else is in it; he can be hurt anywhere, any time (0.9, his face 1.35). Nothing leaves him winded.
+  The end: one more bottle, he flies about and gets smaller, there he stands and looks up at you, the crown drops over him; it gets up on two small feet, runs out through the hole and over the edge, and sails away with him in it, shaking his fists, under a rock arch out to sea. (Whoever steps out through the hole sees it: a blocker stands at x -4,040.)
+- **`cut(T, R, v)`** instead of `aim`: where to strike so that somebody who just keeps running in one direction gets the edge of it, and somebody who turns, stops or dashes gets nothing. With the old lead his blows never came near a runner (0 of 34 slams hit the bot).
+- **Gold** (`gilded.js`): anybody of the folk cast in gold in a pose: the two statues are himself (pose noble), the fist on his mace is his own right hand with a ruby in it.
+- **Numbers** (bot with 0.4 s of reaction, `gob/kbot.sh LEVEL SEED`, his damage x2.6 to see all of it): acts after 155 and 269 s, done after 370; 7 hits a minute (Mother Mold 7.8), 551 damage a minute (493). Health 495,000 (hers 186,000: levels 26 to 30 climb by a tenth a power and the guns can be legendary by now). In `review/beyes.sh` his face is 3 to 17 degrees off the player while he runs round him.
+- **Sounds**: 44 new ones (80 with their takes) in `foley/s_p_king.py`, pack `pk_king`, bed `S_AmbThrone`. His voice is one voice, played lower when he is big and higher when he is small.
+- **Prize**: `back:kingmace`, King's Mace: the gold fist is baked out of his hand (`goldfist.js`, 14 KB). The level's card shows the piece of clothing a first clear gives (all levels). The Hall of Records has a fourth shelf for the bosses beyond the valley (Skarn, Granny Gulp and the king had no place there).
+- **Pictures**: `level_shots.json bigthrone`; landmark `mr_throne` with `f_King`, `f_KingGold` (`goldply.py` turns any figure to gold); the little bridge on the second board had no deck under its paving stones.
+- **Not checked**: how hard it feels, how it runs on a real graphics card, how it sounds.
 ## 582. Level 25: enemies jump over the jaw again
 - Two functions in `rules_jaws.js` had the same name since 562 (`over(E, s)`, the jump over the jaw, and `over(P)`, is a player outside the jaw): the later one won, so enemies who come over the rim simply stood there. The jump is `overJaw` now (1.8 s, as before).
 - esbuild says so ("Duplicate member"): the check before shipping now also looks for WARNING in the build's output. There must be none.
@@ -5280,3 +5300,28 @@ A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance
 - The old title (three whole levels built while loading, `title_battle.js`, `game.titleDraw`) is gone: nothing is loaded for the title but the video, so the first loading is shorter. The town is drawn four times under the loading screen so that Play finds its shaders ready (`titleCam`).
 - The loading screen has the still behind it, dark and out of focus.
 - Test: `title_film.py DIST OUT [W H]` (env STILL=1 reduced motion, MISS=film files that are missing, DPR). Hooks: `__menuSong()`.
+
+## 583. More clothes for mastery levels, better than the rest (user 2026-12-29 14:00: "even more cosmetics that unlock at different mastery ranks. I want these to look very good and feel higher quality than the regular cosmetics")
+- **What makes them better**: (1) they are built like the things in the levels, from the level kit (`props_legend.js`: gold that shines, cut stones, hewn granite, steel), and put on with `worn()` (`worn.js`); (2) every one of them does something, all the time.
+- Thirteen pieces (`legend_cos.js`, `gloves.js`, `cosmetics.js` with `ml`):
+  | mastery | piece | what it does |
+  |---|---|---|
+  | 4 | Walking Forge (back) | burns behind bars, bellows breathe, the flue smokes |
+  | 6 | The Little Smith (hat) | a wind-up dwarf hammers an ingot on top of the helm; sparks when he hits |
+  | 8 | Fish Bowl (hat) | glass, a castle, weed, two fish that swim round it, bubbles |
+  | 10 | Pet Kraken (back) | eight arms, each one skin that bends anew in every picture; two hold on over the shoulders, one plays with a ship; the eyes look about and blink |
+  | 11 | Pocket Storm (hat) | it rains on its umbrella; every 3.4 s the lightning finds the rod |
+  | 12 | Shoulder Golem | swings its feet, looks about, waves now and then |
+  | 16 | Phoenix Wings (back) | real feathers, burning at the tips; they breathe, and beat twice every 6 s |
+  | 20 | Mountain Railway (hat) | a train goes round a mountain with a village, a tunnel and a waterfall; clouds and an eagle |
+  | 21 | Thunder Hammer (back) | lightning crawls over it, its signs pulse |
+  | 25 | Magma Plate (outfit) | slabs of black rock, running lava in the gaps (a shader) |
+  | 27 | Magma Fists (gloves) | the same on the hands; one sees them in first person |
+  | 29 | Star Engine (back) | three gold rings turn round a star |
+  | 31 | Robe of the Night Sky (outfit) | the cloth is a window: stars at three depths behind it, a falling star now and then; moon phases down the front, a gnome's hat as a constellation on the back |
+  The Ring of Runes asked for mastery 38, but there are only 36 guns: 35 now.
+- Makers in `legend_cos.js`, all one mesh each so that a piece stays cheap: `flame`, `blaze` (many tongues of fire), `motes` (many grains), `arcs` (lightning), `arm` (a boneless arm), `glassM`, `haloM` (its strength is its alpha: the wardrobe's picture has nothing behind it), `magmaM`, `nightM` (one clock: `CLK`).
+- A hat may give back `{ cam: V }`: a height for the wardrobe's camera without a place for a hat tip.
+- Prop (x, y, z) lies at three's (x, z, y): +y of a prop is three's +z, NOT -z (the train ran on the wrong side of the mountain at first).
+- Look at them: `wsheet.py` with a LIST of looks; in first person `LOOK='{"gloves":"magmag"}' GUN=1 play.sh KEY OUT SCRIPT` (script: `vm.clear(); vm.build()` first).
+- Bake the wardrobe's little pictures after every change: `tools/bake_cos.py DIST hat,back,outfit,shoulder,gloves`.

@@ -1098,7 +1098,6 @@ export class Game {
     this.fx.draw();
     bodies3dBegin(cam);
     for (const E of this.enemies) E.draw(B);
-    if (this.titleDraw) this.titleDraw(B);   // the title's last stand (title_battle.js)
     if (this.actorDraw) this.actorDraw(B);   // (NOTES 569) creatures that are nobody's enemy (boars.js)
     bodies3dEnd(); this.b3 = bodies3dStats; this.b3audit = bodies3dAudit;
     this.projectiles.draw(B.add);

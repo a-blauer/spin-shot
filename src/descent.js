@@ -20,9 +20,10 @@ import { Meta, UNLOCK_NAMES, CLASS_AT, STATUES } from './meta.js';
 import { MotherMold } from './mothermold.js';
 import { HiveMind } from './hivemind.js';
 import { Leviathan } from './leviathan.js';
+import { Pipsqueak } from './pipsqueak.js';
 import { GraftSisters } from './graftsisters.js';
 import { Keepbreaker } from './keepbreaker.js';
-const FIGHTS = { keep: Keepbreaker, mold: MotherMold, hive: HiveMind, levi: Leviathan, sisters: GraftSisters };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
+const FIGHTS = { keep: Keepbreaker, mold: MotherMold, hive: HiveMind, levi: Leviathan, sisters: GraftSisters, pip: Pipsqueak };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
 import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
 import { Beats } from './beats.js';
@@ -48,7 +49,7 @@ export const REGIONS = [
   { name: 'The Works', strain: 1, dests: ['The Goods Train', 'Hatbox Halt', 'Barleymow', 'The Cinderworks'] },
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
   { name: 'The Rot', strain: 4, dests: ['Under the Wing', 'The Dragon’s Hoard', 'The Ribs', 'The Skull'] },
-  { name: 'The Goblin Hills', strain: 0, dests: ['The Red Road', 'Flingtown', 'The Bowl', 'Granny\u2019s Garden'] },   // (NOTES 569) from here on it is other people's trouble: a region with folk of its own (dest.js cast)
+  { name: 'The Goblin Hills', strain: 0, dests: ['The Red Road', 'Flingtown', 'The Bowl', 'Granny\u2019s Garden', 'The Big Throne'] },   // (NOTES 569) from here on it is other people's trouble: a region with folk of its own (dest.js cast)
 ];
 const BOSS_ROOMS = [2, 4];
 const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the last stretch of room 5

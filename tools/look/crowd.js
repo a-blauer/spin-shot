@@ -4,6 +4,9 @@ import { Atlas } from '../../src/render.js';
 import { setParts } from '../../src/puppet.js';
 import { loadFolk, FOLK, NB } from '../../src/folk.js';
 import { Body3D, bodies3dInit } from '../../src/body3d.js';
+import * as TR from '../../src/props_throne.js';
+import { fistShape } from '../../src/goldfist.js';
+import { HEADS } from '../../src/king.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 window.__bake = async (name, stance, T, lod, skin, cloth, yaw = 0) => {
   if (!Atlas.tex.x) { const d = new THREE.DataTexture(new Uint8Array(4).fill(255), 1, 1); Atlas.meta = new Proxy({}, { get: () => ({ atlas: 'x', u0: 0, v0: 0, u1: 1, v1: 1 }) }); Atlas.tex.x = d; setParts([]); bodies3dInit(new THREE.Scene()); } for (const q of ['gob1', 'gob2', 'gob3', ...(window.__sets || [])]) await loadFolk(q);
@@ -11,6 +14,12 @@ window.__bake = async (name, stance, T, lod, skin, cloth, yaw = 0) => {
   const D = new Float32Array(NB * 12); B.gait.write(D, 0, new THREE.Matrix4()); const S = FOLK.get(name).skins[lod], P = S.position.array, C = S.color.array, W = S.aW.array, Bi = S.aBi.array, Bw = S.aBw.array, n = P.length / 3, sk = rgb(skin), cl = rgb(cloth), pos = [], col = [];
   for (let i = 0; i < n; i++) { let x = 0, y = 0, z = 0; const a = P[i * 3], b = P[i * 3 + 1], c = P[i * 3 + 2]; for (let j = 0; j < 4; j++) { const w = Bw[i * 4 + j] / 255; if (!w) continue; const o = Bi[i * 4 + j] * 12; x += w * (D[o] * a + D[o + 1] * b + D[o + 2] * c + D[o + 3]); y += w * (D[o + 4] * a + D[o + 5] * b + D[o + 6] * c + D[o + 7]); z += w * (D[o + 8] * a + D[o + 9] * b + D[o + 10] * c + D[o + 11]); }
     pos.push(x, y, z); const q = W[i * 4] / 255, kd = Math.floor(W[i * 4 + 1] / 40 + 0.5), dy = kd === 1 || kd > 3.5 ? sk : kd === 2 ? cl : [0, 0, 0]; col.push(...[0, 1, 2].map((m) => Math.min(1, C[i * 4 + m] / 255 + dy[m] * q))); }
-  return { pos, col, idx: Array.from(S.index.array), n, tris: S.index.count / 3, kinds: [...new Set(Array.from(W).filter((_, i) => i % 4 === 1))], lods: FOLK.get(name).skins.map((q) => q.tris) };
+  const idx = Array.from(S.index.array);
+  if (name === 'King' && !window.__bare) {      // (NOTES 580) with his crown on his head and his mace in his hand, as big as they are when he is at his biggest
+    const G = B.gait, I = new THREE.Matrix4(), M4 = () => new THREE.Matrix4(), s = 4.4, v = V3(), put = (pair, M) => { const q = pair[1](), o = pos.length / 3; for (let i = 0; i < q.pos.length; i += 3) { v.set(q.pos[i], q.pos[i + 2], q.pos[i + 1]).applyMatrix4(M); pos.push(v.x, v.y, v.z); col.push(q.col[i], q.col[i + 1], q.col[i + 2]); } for (const k of q.idx) idx.push(o + k); }; G.bones(1);
+    put(TR.crown(), M4().copy(G.M[3]).multiply(M4().makeTranslation(0, 170, HEADS.CROWN.z - 3)).multiply(M4().makeRotationY(Math.PI)).multiply(M4().makeScale(1 / s, 1 / s, 1 / s)));
+    const h = G.hand(1, I, V3()), d = G.haft(1, I, V3()).normalize(), z = V3(0, 0, 1).addScaledVector(d, -d.z).normalize(), x = d.clone().cross(z), M = M4().makeBasis(x, d, z).setPosition(h.x, h.y, h.z).multiply(M4().makeScale(1 / s, 1 / s, 1 / s)); for (const q of [TR.maceShaft(), TR.maceGem(), fistShape()]) put(q, M);
+  }
+  return { pos, col, idx, n, tris: S.index.count / 3, kinds: [...new Set(Array.from(W).filter((_, i) => i % 4 === 1))], lods: FOLK.get(name).skins.map((q) => q.tris) };
 };
 window.__ready = 1;

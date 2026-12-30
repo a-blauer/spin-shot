@@ -1,0 +1,5 @@
+// key: court  secs: 0.83
+// bar 20, first half. The castle wall comes apart and the Keepbreaker is what comes out of it
+const B=L.BEAT,GR={con:1.14,sat:1.13,vig:0.44,hi:[1.08,1.0,0.88],lo:[0.94,0.96,1.12]};L.noGun();L.bare();if(R.begin)R.begin();const X=60,Y=1900;L.put(X,Y,null,Math.PI);const hold=()=>{P.pos.copy(L.w3([X,Y,L.G(X,Y)+91]));P.vel.set(0,0,0);};
+R.disc=R.lane=R.cone=()=>({});const w0=L.run(()=>R.t>=2.95,30,hold);const H=L.squad(X+10,Y+400,{who:['sniper','gunslinger','engineer'],gap:140,yaw:0});H.forEach(h=>{h.pitch=0.25;});const E0=g.enemies.find(e=>e.isBoss);L.log('t',w0,R.t,E0?L.loc(E0.pos).map(Math.round):0);
+return {pre:0,before(){hold();R.cd=1e9;},frame(t,dt){const u=t/0.83,q=E0?L.loc(E0.pos):[0,2600,900];H.forEach((h,i)=>{h.pose=(k,R_)=>{const j=Math.exp(-t*4);R_.body.rotation.x-=0.22*j;R_.head.rotation.x-=0.12*j;};});const cx=X-170+u*50,cy=Y+60-u*40,cz=L.G(cx,cy)+44;L.cam(L.shake([cx,cy,cz],t,6+26*Math.exp(-Math.abs(t-0.15)*5)),[q[0],q[1],L.lerp(700,980,u)],{fov:L.lerp(78,88,u),at:[0.18,0.08],focus:900,blur:0.3,max:8,roll:L.lerp(-4,5,u),shut:0.5,grade:GR});}};

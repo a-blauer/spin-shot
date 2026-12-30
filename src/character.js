@@ -17,6 +17,7 @@ import { OUTFITS as RO, ARMS } from './regalia.js';
 import { JEWEL } from './jewels.js';
 import { OUTFITS as MO, SLEEVES as MS_, HATS as MH, SHOULDERS as MSH, WAISTS as MW, BACKS as MB } from './mastery_cos.js';   // (NOTES 433)
 import { HATS as CH, BACKS as CB, SHOULDERS as CSH, WAISTS as CW, NECKS as CN, bootExtra } from './challenge_cos.js';   // (NOTES 481) what challenges give
+import { HATS as LH, BACKS as LB, SHOULDERS as LSH, WAISTS as LW, OUTFITS as LO, SLEEVES as LS_ } from './legend_cos.js';   // (NOTES 583) the highest of what mastery levels give
 import { chisel, Locks, SEC } from './carved.js';   // (NOTES 510)
 import { JointHand, castHandParts, WRIST } from './casthand.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -394,7 +395,7 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
       break; }
     case 'skulls': for (const s of [-1, 1]) { const g = grp(wg, s * 20, -9, 17); g.rotation.y = s * 0.5; add(g, G.cyl, WS.a, 1.6, 12, 1.6, 0, 9, 0); add(g, G.ball, WS.b, 12.6, 11.4, 12, 0, 0.6, 0); rbox(g, WS.b, 7.4, 5, 6, 0, -5, 2.4, 1.8);   // little skulls: a round crown, a jaw, hollow eyes and a gap for the nose
         for (const k of [-1, 1]) add(g, G.ball, 0x140d12, 4, 4.4, 2.4, k * 2.7, 0, 5.2); add(g, G.cone, 0x140d12, 1.8, 2.4, 1.4, 0, -2.8, 5.8); for (const k of [-1.6, 0, 1.6]) add(g, G.box, 0x3a2a22, 0.5, 2.6, 0.8, k, -5.4, 5.3); } break;
-    default: { const f = MW[WS.id] || CW[WS.id]; if (f) f({ wg, WS, body, beltR, add, G, shade, rbox, R, key: [WS.a, WS.b].join(':') }); break; }
+    default: { const f = MW[WS.id] || CW[WS.id] || LW[WS.id]; if (f) f({ wg, WS, body, beltR, add, G, shade, rbox, R, key: [WS.a, WS.b].join(':') }); break; }
   }
 
   // ---- the torso and what is worn on it. One smooth torso in the outfit's colour (or in the shirt under a coat or vest);
@@ -603,7 +604,7 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
     for (const y of [24, 38]) { strip('qs' + y, O.b, (t) => [-18 + 36 * t, y], 4, 1.4, false, 0.8); for (const sg of [-1, 1]) { const g = disc(0x9aa0aa, sg * 8, y, 4.6, 1.9); add(g, G.box, 0x6a6a72, 3.2, 1, 1, 0, 0, 0.8); } }   // straps and their buckles
     panel('qp', shade(O.a, 0.84), 42, 51, () => [8, 18], 1.6); panel('qpt', 0xe0ac2a, 46, 49, () => [10, 16], 2.6);   // a pocket with a tag
     { const m = add(body, G.tor, shade(O.a, 0.9), 38, 38, 50, 0, 61.6, 0); m.rotation.x = Math.PI / 2; }   // the padded collar
-  } else if (RO[O.id] || MO[O.id]) (RO[O.id] || MO[O.id])({ O, body, torso, panel, strip, wrapPanel, collar, placket, disc, pin, opening, lapels, beltR, shade, mix, add, G, rbox, R, key: OKY, bearded: !!look.beard && look.beard !== 'none' });
+  } else if (RO[O.id] || MO[O.id] || LO[O.id]) (RO[O.id] || MO[O.id] || LO[O.id])({ O, body, torso, panel, strip, wrapPanel, collar, placket, disc, pin, opening, lapels, beltR, shade, mix, add, G, rbox, R, key: OKY, bearded: !!look.beard && look.beard !== 'none' });
   else torso(63, () => O.a);
   add(body, taper(0.46, 0.52), O.c, 27, 6, 25.4, 0, 61.4, 0);   // the collar band round the neck
   // ---- round the neck: bands follow the slope of the shoulders, and what hangs from them is laid on the chest
@@ -660,7 +661,7 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
       if (st === 'brigandine') band(-39, -27, O.c, 0.12);   // leather bracers
       if (st === 'knit') { band(-39, -32.6, shade(O.a, 0.84), 0.1); band(-14, -9.6, O.b, 0.02); }
       if (st === 'wanderer') { band(-21, -15.6, shade(O.a, 0.86), 0.12); band(-39, -21, tone, -0.1); }   // sleeves rolled to the elbow, bare forearms below
-      if (MS_[O.id]) for (const q of MS_[O.id](O)) band(...q);
+      for (const M of [MS_, LS_]) if (M[O.id]) for (const q of M[O.id](O)) band(...q);
       const inB = (t) => B.find((q) => t > q[0] && t < q[1]);
       const PR = vm ? [[-39, 9.4], [-31, 10.4], [-22, 10.2], [-17, 10.4], [-8, 11.2], [2, 11.8]] : [[-39, 9.2], [-35, 10.6], [-29, 11], [-22, 10.3], [-15, 11], [-6, 12.7], [1, 12.8], [6, 11.2], [9.6, 8.2], [11.6, 4.6], [12.4, 0.4]];
       const radAt = (t) => cprof(PR, Y1 - t * (Y1 + 39)) * (1 + ((inB(t) || [])[3] || 0));
@@ -720,7 +721,7 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
         add(g, G.cyl, SH.a, 10, 2, 10, 0, 1, 0); add(g, G.cyl, SH.a, 2.4, 6, 2.4, 0, 5, 0); add(g, G.cyl, SH.a, 11, 2, 11, 0, 9, 0);
         add(g, G.cyl, SH.b, 8, 9, 8, 0, 14.4, 0, 1.6); for (let k = 0; k < 4; k++) { const a = (k + 0.5) * Math.PI / 2; add(g, G.box, SH.a, 1.2, 10, 1.2, Math.sin(a) * 4.6, 14.4, Math.cos(a) * 4.6); }
         add(g, taper(0.22, 0.5), SH.a, 11.6, 4.4, 11.6, 0, 21.2, 0); add(g, G.cyl, SH.a, 3, 1.6, 3, 0, 24, 0); { const m = add(g, G.tor, SH.a, 12, 12, 10, 0, 25.4, 0); void m; } } break;
-      default: { const f = PETS[SH.id] || MSH[SH.id] || CSH[SH.id]; if (f) f({ SH, body, perch, capG, capAt, rim, add, G, shade, mix, R, key: [SH.a, SH.b].join(':'), capRing: (g, k, l, e, c) => clothRing(g, k, capP(l, e), false, c) }, s); break; }
+      default: { const f = PETS[SH.id] || MSH[SH.id] || CSH[SH.id] || LSH[SH.id]; if (f) f({ SH, body, perch, capG, capAt, rim, add, G, shade, mix, R, key: [SH.a, SH.b].join(':'), capRing: (g, k, l, e, c) => clothRing(g, k, capP(l, e), false, c) }, s); break; }
     }
   }
   // ---- gun in the right hand
@@ -1195,10 +1196,10 @@ const len = P.L * 0.94, R = Math.max(3, Math.round(len / 8.4)); let id = 0; for 
     default: break;
   }
 
-  { const f = HH[H.id] || MH[H.id] || CH[H.id]; if (f) tipAt = f({ hat, R0, hh, flop, brimW, cone, brim, HA, HB, HC, shade, mix, add, G, R, tip: TIP, key: [H.id, HA, HB, Math.round(hh * 20)].join(':') }); }
+  { const f = HH[H.id] || MH[H.id] || CH[H.id] || LH[H.id]; if (f) tipAt = f({ hat, R0, hh, flop, brimW, cone, brim, HA, HB, HC, shade, mix, add, G, R, tip: TIP, key: [H.id, HA, HB, Math.round(hh * 20)].join(':') }); }
   // something on the tip, for the hats that come to one
-  if (tipAt) { hat.updateMatrix(); head.updateMatrix(); body.updateMatrix(); R.tip = tipAt.p.clone().applyMatrix4(hat.matrix).applyMatrix4(head.matrix).applyMatrix4(body.matrix); }   // where the hat ends, for the wardrobe's camera
-  if (tipAt && TIP !== 'none') {
+  if (tipAt) { hat.updateMatrix(); head.updateMatrix(); body.updateMatrix(); R.tip = (tipAt.cam || tipAt.p).clone().applyMatrix4(hat.matrix).applyMatrix4(head.matrix).applyMatrix4(body.matrix); }   // where the hat ends, for the wardrobe's camera
+  if (tipAt && tipAt.p && TIP !== 'none') {   /* (a hat may give a height for the camera alone: cam) */
     const t = grp(hat, tipAt.p.x, tipAt.p.y, tipAt.p.z);
     if (TIPS[TIP]) TIPS[TIP]({ R, HA, HB }, t, tipAt.d);   // (NOTES 488) tips.js
   }
@@ -1281,7 +1282,7 @@ const len = P.L * 0.94, R = Math.max(3, Math.round(len / 8.4)); let id = 0; for 
         const f = (k, n, x, y, L, a, wd, c, z) => sweepAB(w, 'fth' + [k, n, K].join(':'), [[s * x, y, z], [s * (x + Math.sin(a) * L * 0.5 + 1), y - Math.cos(a) * L * 0.5, z - 1.4], [s * (x + Math.sin(a * 1.2) * L), y - Math.cos(a * 1.2) * L, z - 0.6]], (t) => [wd * cprof([[0, 0.6], [0.5, 1], [0.85, 0.86], [1, 0.4]], t), 1], (t) => (t > 0.76 ? B.b : c), -1e9, 0.9);
         for (let k = 0; k < 7; k++) { const t = k / 6; f('l', k, 4 + 41 * t, 10 - 8 * Math.abs(t - 0.45), 34 + 16 * Math.sin(t * 2.4), 0.05 + 0.6 * t, 5, B.a, -5.6 - 0.5 * k); }
         for (let k = 0; k < 7; k++) { const t = k / 6; f('s', k, 3 + 40 * t, 12 - 8 * Math.abs(t - 0.45), 17, 0.05 + 0.5 * t, 4.4, shade(B.a, 0.94), -8.6 - 0.5 * k); } } break;
-    default: { const f = MB[B.id] || CB[B.id]; if (f) f({ back, body, B, add, G, shade, mix, rbox, strip, R, key: [B.a, B.b].join(':') }); break; }
+    default: { const f = MB[B.id] || CB[B.id] || LB[B.id]; if (f) f({ back, body, B, add, G, shade, mix, rbox, strip, R, key: [B.a, B.b].join(':') }); break; }
   }
   root.userData.rig = R; R.topY = new THREE.Box3().setFromObject(root).max.y; R.headY = HIP + 60 + 16 * HS;
   return root;
@@ -1407,6 +1408,11 @@ export function poseSit(root, { hold, tale } = {}) {
     const W = _V().set(sx * a[0], p.y + a[1], a[2] + 14 * wide), q = fistQ(sx * a[3], a[4], a[5], sx * a[6], a[7], a[8]); bendArm(R, s, S, W, _V().set(sx, -0.55, up || tale ? -0.4 : -0.75), q, W.clone().add(_V().set(0, -5.5 * hs, 0).applyQuaternion(q)), frame);
     if (up || tale) { const arm = R['arm' + s], T = new THREE.Matrix4().makeTranslation(-S.x, -S.y, -S.z); arm.matrixAutoUpdate = true; arm.rotation.set(0, 0, 0); arm.scale.set(1 / B.scale.x, 1, 1 / B.scale.z); for (const c of arm.children) c.matrix.premultiply(T); }
   }
+}
+// one arm where it is wanted. a: the wrist from the shoulder (out, up, forward), the way the knuckles point, the way the thumb side faces; pole: where the elbow goes
+export function poseArm(root, s, a, pole = [1, -0.7, -0.5]) {
+  const R = root.userData.rig, B = R.body, frame = new THREE.Matrix4().makeScale(1 / B.scale.x, 1, 1 / B.scale.z), p = R['arm' + s].position, sx = p.x < 0 ? -1 : 1, S = _V().set(p.x * B.scale.x, p.y, p.z * B.scale.z), hs = R['hand' + s].scale.y;
+  const W = _V().set(S.x + sx * a[0], p.y + a[1], a[2]), q = fistQ(sx * a[3], a[4], a[5], sx * a[6], a[7], a[8]); bendArm(R, s, S, W, _V().set(sx * pole[0], pole[1], pole[2]), q, W.clone().add(_V().set(0, -5.5 * hs, 0).applyQuaternion(q)), frame);
 }
 // where a handle lies in a hand closed round one ('hold'), in that hand's own frame: its middle, and up along it. s: the side, -1 or 1
 export function holdBar(s) { const [a, b] = OPEN.bar.map((p) => new THREE.Vector3(s * p.z * OK_, 1.5 - (p.y + 9.4) * OK_ * 0.92, p.x * OK_)); return { p: a.clone().add(b).multiplyScalar(0.5), up: a.sub(b).normalize() }; }

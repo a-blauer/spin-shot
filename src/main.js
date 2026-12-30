@@ -2,14 +2,14 @@
 import { underfoot, wayOut } from './danger.js';
 import { modNote } from './modfit.js';
 import { Turret } from './turret.js';
-import { TitleBattle } from './title_battle.js';
+import { TitleFilm } from './title_film.js';
 import { VILLAGE_IDX } from './map_descent.js';
 import { CLASSES, rollBuff, rollGunMod } from './classes.js';
 import { MELEE, rollMelee } from './melee.js';
 import { FEAT } from './data.js';
 import { DATA, MUTATORS, setMutators, mutators, mutXp, DIFFS, RARITY_HEX, RAR_ORDER, RAR_INK, gunMl, difficulty, setDifficulty, zombieCount, maxAlive, zombieHealth, setHorde, ENEMY_CREATURES } from './data.js';
 import { preloadGunSounds } from './gunsound.js';
-import { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, compactCharacter, dropCharacter } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, poseArm, holdBar, compactCharacter, dropCharacter } from './character.js';
 import { loadJewels, fingerPlan } from './jewels3d.js';
 import { levelJewels, jewelPic, JEWEL, jewelLines, TIERS } from './jewels.js';
 import { jewelSigns } from './jewel_signs.js';
@@ -271,7 +271,7 @@ function startRange() {
   if (!TEST) rangeSplash(() => start());
 }
 function start() {
-  endTitleFight();
+  endTitle();
   audio.unlock();
   preloadGunSounds(audio);
   audio.preload(['S_AimIn', 'S_AimOut', 'S_ShellDrop', 'S_HullDrop', 'S_ShellIn', 'S_Rack', 'S_HitFlesh', 'S_HitFlesh2', 'S_HitMarker', 'S_Kill', 'S_Step0', 'S_Step1', 'S_Step2', 'S_Step3', 'S_Jump', 'S_Land', 'S_Groan0', 'S_Groan1', 'S_EnemyDie', 'S_Coin', 'S_Explosion', 'S_RoundStart', 'S_Swing', 'S_SwingBig', 'S_Blade', 'S_Blunt', 'S_Zap', 'S_Part', 'S_Gib', 'S_Hurt', 'S_Enter', 'S_Clear']);
@@ -484,7 +484,7 @@ function gunSheet(name, S = 380) { const SW = 560, SH = 330;
   const G = Object.values(groups).sort((a, b) => b.length - a.length), loose = G.slice(1).map((L) => { const b = new THREE.Box3(); L.forEach((m) => b.union(m.b)); const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); return { n: L.length, at: [c.x, c.y, c.z].map((x) => +x.toFixed(1)), size: [z.x, z.y, z.z].map((x) => +x.toFixed(1)), name: L[0].o.name || L[0].o.parent?.name || '' }; });
   return { url: cv.toDataURL('image/png'), meshes: M.length, loose, box: [box.min, box.max].map((v) => [v.x, v.y, v.z].map((x) => +x.toFixed(1))) };
 }
-if (TEST) { window.__cosShot = cosPic; window.__cosPics = () => Object.keys(COSMETICS).filter((k) => COS_FRAME[k] && (k === 'hatcol' || !COSMETICS[k].every((J) => J.c !== undefined && J.a === undefined))).flatMap((k) => COSMETICS[k].map((I) => k + ':' + I.id)); window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__jw = { JEWEL, fingerPlan }; window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, compactCharacter }; }   // tests draw a gun's picture on its own
+if (TEST) { window.__cosShot = cosPic; window.__cosPics = () => Object.keys(COSMETICS).filter((k) => COS_FRAME[k] && (k === 'hatcol' || !COSMETICS[k].every((J) => J.c !== undefined && J.a === undefined))).flatMap((k) => COSMETICS[k].map((I) => k + ':' + I.id)); window.__gunTurn = gunSheet; window.__modelThumb = modelThumb; window.__cosT = (r) => cosThumbs(r); window.__jw = { JEWEL, fingerPlan }; window.__charKit = { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, poseArm, holdBar, compactCharacter }; }   // tests draw a gun's picture on its own
 let recTab = 'hall', chFilter = 'open';   // (NOTES 292) challenges: open (waiting and in progress), done, or all
 const MAP_CLEAR = (m) => ACHIEVEMENTS.find((x) => x.stat === 'clear_' + m.id);
 const tabOf = (key) => (/^ml\d/.test(key) ? 'mastery' : key[0] === 'c' ? 'classes' : key[0] === 'h' ? 'maps' : ACHIEVEMENTS.some((A) => 'a:' + A.id === key && /^clear_/.test(A.stat)) ? 'maps' : 'challenges');
@@ -546,7 +546,7 @@ function recordsHTML() {
   if (recTab === 'hall') {   // (NOTES 404) the wall itself: your rank, every boss of the valley you have put on it, what is waiting and what is nearly done
     const done = Meta.levelsCleared(), F = levels().filter((v) => v.boss || v.behemoth || v.last), N = (k) => Meta.stat(k).toLocaleString();
     h += `<div class="hl-wall vp-scroll"><section class="gkwood hl-rank"><div class="hl-medal"><b class="gkf">${ML}</b></div><h2 class="gkf">Mastery level</h2>${(() => { const N = nextMaster(), M = Meta.nextMastery(); return `${N ? `<div class="rc-bar"><i style="width:${Math.round(N[2] * 100)}%"></i></div><small>${esc(N[0])} is closest, at level ${N[1]} of ${GUN_MAX}</small>` : ''}${M ? `<div class="hl-next"><small>Mastery level ${M.n} gives</small><div class="hl-give">${M.guns.map((g) => mastItem({ drop: g })).join('')}${M.cos.map((c) => mastItem({ cos: c })).join('')}${M.skins.map((k) => mastItem({ skin: k, gun: Meta.loadout()[0] })).join('')}</div></div>` : ''}`; })()}<p>Get a gun to level ${GUN_MAX} to gain a mastery level.</p></section>`;
-    h += `<section class="hl-shelves">${[F.slice(0, 5), F.slice(5, 10), F.slice(10, 15)].filter((q) => q.length).map((q) => `<div class="hl-shelf">${q.map((v) => { const got = v.n <= done; return `<div class="hl-tro ${got ? 'got' : ''} ${v.behemoth ? 'beh' : ''}" title="${got ? 'Beaten' : `Level ${v.n}, not cleared yet`}"><div class="hl-pic"><img src="ui/levels/${v.key}.webp" alt="">${got ? '' : `<span>${ukLock('#d8c8a4')}</span>`}</div><b>${esc(got || v.n <= done + 1 ? v.foe || v.foeBoss || (v.last ? 'The Last Stand' : v.name) : '???')}</b><small>Level ${v.n}</small></div>`; }).join('')}</div>`).join('')}`;
+    h += `<section class="hl-shelves">${[0, 5, 10, 15, 20].map((i) => F.slice(i, i + 5)).filter((q) => q.length).map((q) => `<div class="hl-shelf">${q.map((v) => { const got = v.n <= done; return `<div class="hl-tro ${got ? 'got' : ''} ${v.behemoth ? 'beh' : ''}" title="${got ? 'Beaten' : `Level ${v.n}, not cleared yet`}"><div class="hl-pic"><img src="ui/levels/${v.key}.webp" alt="">${got ? '' : `<span>${ukLock('#d8c8a4')}</span>`}</div><b>${esc(got || v.n <= done + 1 ? v.foe || v.foeBoss || (v.last ? 'The Last Stand' : v.name) : '???')}</b><small>Level ${v.n}</small></div>`; }).join('')}</div>`).join('')}`;
     h += `<div class="hl-plates">${[['Kills', N('kills')], ['Levels cleared', N('lvClears')], ['Headshots', N('headshots')], ['Bosses killed', N('bosses')], ['Last Stand best', N('lastStandK')]].map(([k, v]) => `<div><b class="gkf">${v}</b><span>${k}</span></div>`).join('')}</div></section>`;
     h += '<aside class="hl-side">';
     if (ready.length) h += `<div class="gkpaper hl-ready"><h3 class="gkf">${ready.length === 1 ? 'A reward is waiting' : `${ready.length} rewards are waiting`}</h3><ul>${ready.slice(0, 4).map((M) => `<li>${esc(M.title)}</li>`).join('')}${ready.length > 4 ? `<li class="dim">and ${ready.length - 4} more</li>` : ''}</ul><button class="gkb red" id="rclaimall">${ready.length > 1 ? 'Claim all' : 'Claim'}</button></div>`;
@@ -967,7 +967,7 @@ window.__shapeSheet = (list, cols = 4, cw = 360, ch = 300) => {
   lockR.setSize(LW, LH, false);
   return out.toDataURL('image/jpeg', 0.9);
 };
-if (TEST) import('./render.js').then((m) => { window.__UNI = m.UNI || m.G; }), import('./dest.js').then((m) => { window.__AIR = m.AIR; });   // (NOTES 525) stills want the stain as it is after a while, not as it is on the first picture
+if (TEST) import('./render.js').then((m) => { window.__UNI = m.UNI || m.G; }), import('./world.js').then((m) => { window.__world = m; }), import('./props_wing.js').then((m) => { window.__wingProps = m; }), import('./dest.js').then((m) => { window.__AIR = m.AIR; }), import('./spells.js').then((m) => { window.__classSpells = m.CLASS_SPELLS; });   // (NOTES 525) stills want the stain as it is after a while, not as it is on the first picture
 if (TEST) import('./props_emblem.js').then((m) => { window.__emprops = m; });
 if (TEST) window.__lookOf = (n) => { const g = World.PRIM_GEOS.find((q) => q.userData.shape === n); return g ? geoLook(g) : {}; };
 if (TEST) { import('./guard.js').then((m) => { window.__soft = (n) => m.softShape({ userData: { shape: n } }); }); import('./props_castle.js').then((m) => { window.__cprops = m; }); import('./props_reed.js').then((m) => { window.__rprops = m; }); import('./props_knot.js').then((m) => { window.__knprops = m; }); import('./props_malt.js').then((m) => { window.__maltprops = m; }); import('./props_gaffer.js').then((m) => { window.__gaprops = m; }); import('./props_engine.js').then((m) => { window.__enprops = m; }); import('./props_paint.js').then((m) => { window.__paprops = m; }); import('./props_smith.js').then((m) => { window.__smprops = m; }); import('./props_cinder.js').then((m) => { window.__cinprops = m; }); import('./props_brew.js').then((m) => { window.__brewprops = m; }); import('./props_bough.js').then((m) => { window.__bprops = m; }); import('./props_oak.js').then((m) => { window.__oprops = m; }); import('./props_crown.js').then((m) => { window.__crprops = m; }); import('./props_train.js').then((m) => { window.__trprops = m; }); import('./props_raider.js').then((m) => { window.__zprops = m; }); import('./props_lost.js').then((m) => { window.__lprops = m; }); import('./props_station.js').then((m) => { window.__stprops = m; }); import('./props_lamp.js').then((m) => { window.__lampprops = m; }); import('./props_ward.js').then((m) => { window.__wdprops = m; }); import('./terrakit.js').then((m) => { window.__tkprops = m; }); import('./props_keep.js').then((m) => { window.__kprops = m; }); import('./props_wild.js').then((m) => { window.__wwprops = m; }); window.__shapeTris = (q) => { const g = World.PRIM_GEOS[shapeId(q[0], q[1])]; return g.index.count / 3; }; import('./levels.js').then((m) => { window.__levels = m.levels; });  import('./props_boot.js').then((m) => { window.__btprops = m; }); import('./props_round.js').then((m) => { window.__rdprops = m; }); import('./props_hive.js').then((m) => { window.__hvprops = m; }); }
@@ -1108,7 +1108,7 @@ function renderLobby() {
     if (endlessOk(cur)) h += `<div class="lbend"><button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'Endless: on' : 'Endless: off'}</button><span class="lbendtxt">Enemies never stop coming and keep getting stronger. You can leave at any time.</span></div>`;   // (NOTES 270)
     h += '</div>';   // the give cards sit under this, beside the picture on a wide screen (NOTES 143)
     // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
-    { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && !cur.behemoth), guns = (AG && AG.guns) || [], ball = AG && AG.xpb, nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
+    { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && (!cur.behemoth || cur.rank)), guns = (AG && AG.guns) || [], ball = AG && AG.xpb, nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
       const JL = cur.behemoth ? [] : levelJewels(cur.n);
       const row = (img, name, sub, got, signs = '') => `<div class="lgrow ${got ? 'got' : ''}">${img}<div><b>${esc2(name)}</b>${signs}${sub ? `<span>${esc2(sub)}</span>` : ''}</div>${got ? '<i class="ok">✓</i>' : ''}</div>`;
       h += '<section class="lvgive">';
@@ -1117,6 +1117,7 @@ function renderLobby() {
       for (const k of opens) h += row(`<span class="lgic town">${TAB_ICONS[{ trainer: 'trainer', lectern: 'lectern', showcase: 'records' }[k] || 'mods']}</span>`, UNLOCK_NAMES[k], 'opens in town', cleared);
       for (const k of opensCls) h += row(`<span class="lgic pic">${clsArt(k, 44)}</span>`, UNLOCK_NAMES[k], 'a new class to play', cleared);
       for (const gname of guns) { const W = DATA.weapons.find((w) => w.name === gname) || {}; h += row(`<img class="lggun" src="${modelThumb('gun', gname)}" alt="">`, gname, `${W.cls || ''}`.trim(), Meta.hasGun(gname)); }
+      for (const c of (AG && AG.cos) || []) { const [sl, id] = c.split(':'), I = (COSMETICS[sl] || []).find((q) => q.id === id); if (I) h += row(`<img class="lth lgitem" data-k="${esc2(c)}" alt="">`, I.name, `${cap1(SLOT_NAMES[sl] || sl)}, a prize to wear`, cleared); }      // (NOTES 580) what there is to wear for it
       if (ball) h += row(`<img class="lgitem" src="ui/items/xp${ball}.webp" alt="">`, XPB[ball].name, `${XPB[ball].xp} XP for a gun, class or jewelry`, cleared);
       if (nx) h += row(`<img class="lgpic" src="${lvPic(nx)}" alt="">`, `Level ${nx.n}: ${nx.name}`, nx.rank ? `the next level, needs mastery level ${nx.rank}` : 'the next level', cleared);
       if (!opens.length && !opensCls.length && !guns.length && !ball && !nx) h += '<p class="lgnone">This is the last level for now.</p>';
@@ -1205,7 +1206,7 @@ function renderLobby() {
     if (client) h += `</main></div><div class="lbfoot">${sum}${partyBtn()}<button id="lbready" class="lbstart ${Net.ready ? 'on' : ''}">${Net.ready ? 'Ready. Click to change' : 'I’m ready'}</button></div>`;
     else h += `</main></div><div class="lbfoot">${sum}${partyBtn()}<button id="lbprev" class="lbstart alt">${LEVELS ? 'Change level' : 'Run settings'}</button><button id="lbstart" class="lbstart" ${waiting.length ? 'disabled' : ''}>${waiting.length ? `Waiting for ${esc2(waiting.join(', '))}` : LEVELS ? `Play level ${Meta.levelPick()}` : 'Play'}</button></div>`;
   }
-  lobby.classList.toggle('lv', step === 'run' && !!LEVELS); lobby.classList.toggle('lo', step !== 'run'); morph(lobby, h);   // (NOTES 537)
+  lobby.classList.toggle('lv', step === 'run' && !!LEVELS); lobby.classList.toggle('lo', step !== 'run'); morph(lobby, h); cosThumbs(lobby);   // (NOTES 537)
   const q = (id) => lobby.querySelector(id);
   q('#lbback').onclick = (e) => { e.stopPropagation(); closeLobby(); };
   const saveName = () => { const n = q('#lname'); if (n) { try { localStorage.setItem('dmh-name', n.value || 'Player'); } catch (err) { /* private mode */ } } return myName(); };
@@ -1364,37 +1365,19 @@ function tickLobby(dt) {
 }
 lobby.addEventListener('click', (e) => e.stopPropagation());
 Net.init().then(() => { Net.tried = true; });
-// ---- the title (NOTES 137): Thimblewick behind it, seen from a slow camera drifting round the village at dusk, its
-// people idling and the fireflies out. A few shots, each a gentle dolly, crossfaded by the overlay's vignette.
-let titleT = 0;
-const TITLE_SHOTS = [
-  { a: [130, -3380, 240], b: [150, -2780, 250], at: [0, -100, 240] },   // over the bridge toward the arch
-  { a: [-180, -1690, 340], b: [170, -1310, 320], at: [0, 0, 190] },   // across the square
-  { a: [-375, -125, 280], b: [-525, -875, 280], at: [-1620, -560, 180] },   // past the shops by the water
-  { a: [375, -1560, 340], b: [810, -2190, 310], at: [1350, -3000, 150] },   // down to the Training Yard
-];   // village coordinates [x, y, height]; 14 seconds a shot
+// ---- the title: a film behind the name and the menu (NOTES 581, title_film.js). The town stands behind it, unseen: it is drawn a few times under the loading screen, so that Play finds
+// everything on the graphics card, and then not at all
+const film = new TitleFilm(title); let titleWarm = 0;
 function titleScene() {
   if (!game || !game.villageRT) return;
-  try { game.player.setBody(Meta.look()); game.villageRT.enter(); game.vm.hidden = true; titleT = 0; } catch (e) { console.warn('title scene', e); }
-  try { titleFight = new TitleBattle(game); if (!titleFight.start()) titleFight = null; window.__titleFight = titleFight; } catch (e) { console.warn('title fight', e); titleFight = null; }   // the last stand on Bramble Farm (NOTES 170); the village shots if it cannot be built
+  try { game.player.setBody(Meta.look()); game.villageRT.enter(); game.vm.hidden = true; } catch (e) { console.warn('title scene', e); }
+  titleWarm = 4; film.start();
 }
-let titleFight = null;
-addEventListener('mousemove', (e) => { TitleBattle.mouse[0] = (e.clientX / Math.max(1, innerWidth)) * 2 - 1; TitleBattle.mouse[1] = (e.clientY / Math.max(1, innerHeight)) * 2 - 1; });   // the title's camera drifts a little with the pointer
-function endTitleFight() { if (!titleFight) return; try { titleFight.stop(); } catch (e) { /* gone anyway */ } titleFight = null; window.__titleFight = null; /* (NOTES 553) it kept the whole first game alive for good */ if (game && game.village && game.village.on) game.world.showChunk(VILLAGE_IDX); }
+function endTitle() { film.stop(); if (game && game.village && game.village.on) game.world.showChunk(VILLAGE_IDX); }
+// one of the four looks over the town that nobody sees
 function titleCam(dt) {
-  if (titleFight && titleFight.on) {
-    titleT += dt; const T = window.__titleT !== undefined ? window.__titleT : titleT;
-    try { titleFight.tick(dt); game.fx.update(dt); } catch (err) { if (!window.__tfErr) { window.__tfErr = true; console.error(err); } }
-    title.style.setProperty('--tfade', String(titleFight.cam(T, dt)));   // a quick dip through dark only when the place changes
-    return true;
-  }
-  const V = game && game.villageRT; if (!V || !V.on) return false;
-  titleT += dt; const T = window.__titleT !== undefined ? window.__titleT : titleT, D = 14, k = Math.floor(T / D) % TITLE_SHOTS.length, u = (T % D) / D, Sh = TITLE_SHOTS[k];
-  const e = u * u * (3 - 2 * u), L = (i) => Sh.a[i] + (Sh.b[i] - Sh.a[i]) * e, [x, z] = V.w(L(0), L(1)), [tx, tz] = V.w(Sh.at[0], Sh.at[1]);
-  const C = game.camera; C.position.set(x, L(2), z); C.lookAt(tx, Sh.at[2], tz); C.updateMatrixWorld();
-  try { V.tick(dt); game.fx.update(dt); } catch (err) { /* the village keeps still */ }
-  const f = Math.min(u, 1 - u) * D; title.style.setProperty('--tfade', String(Math.max(0, 1 - f / 1.2)));   // a dip to dark between shots
-  return true;
+  const V = game && game.villageRT; if (!V || !V.on) return false; const S = [[130, -3380, 240, 0, -100, 240], [-180, -1690, 340, 0, 0, 190], [-375, -125, 280, -1620, -560, 180], [375, -1560, 340, 1350, -3000, 150]][titleWarm & 3], [x, z] = V.w(S[0], S[1]), [tx, tz] = V.w(S[3], S[4]);
+  const C = game.camera; C.position.set(x, S[2], z); C.lookAt(tx, S[5], tz); C.updateMatrixWorld(); try { V.tick(dt); game.fx.update(dt); } catch (err) { /* the town keeps still */ } return true;
 }
 if (TEST) window.__creator = () => { creating = true; lockPage = 'cls'; locker.style.display = 'block'; renderLocker(); };
 let creating = false;   // the first PLAY makes your gnome first (NOTES 137)
@@ -1518,19 +1501,19 @@ pauseEl.querySelectorAll('input[type=range]').forEach((el) => {
     const want = !!S && title.style.display !== 'none' && document.body.classList.contains('ready') && !document.hidden;   // the title screen only: the village and the Way Down have their own music
     if (S !== mFor) { mAudio.pause(); mGain = 0; if (mUrl) URL.revokeObjectURL(mUrl); mUrl = S && S.data ? URL.createObjectURL(new Blob([S.data], { type: S.type || 'audio/mpeg' })) : ''; mAudio.src = S && S.url ? S.url : mUrl; mFor = S || null; }
     mWant = want;
-    if (want && mAudio.paused) { mGain = 0; mAudio.volume = 0; mAudio.play().catch(() => { /* waits for the first click */ }); }
+    if (want && mAudio.paused) { mGain = 0; mAudio.volume = 0; if (S === BUILT_IN) { try { mAudio.currentTime = film.songStart(); } catch (e) { /* not known yet how long it is */ } } mAudio.play().catch(() => { /* waits for the first click */ }); }
   };
   // the song never cuts: it swells in over a second and a half when a menu comes up and falls away as the game takes over
   let mWant = false, mGain = 0, mLast = performance.now();
   setInterval(() => {
-    const now = performance.now(), dt = Math.min(0.2, (now - mLast) / 1000); mLast = now;
+    const now = performance.now(), dt = Math.min(0.2, (now - mLast) / 1000); mLast = now; film.follow(mFor === BUILT_IN ? mAudio : null);
     if (mAudio.paused && !mWant) { mGain = 0; return; }
     mGain = mWant ? Math.min(1, mGain + dt / 1.6) : Math.max(0, mGain - dt / 1.1);
     const e = mGain * mGain * (3 - 2 * mGain);
     mAudio.volume = Math.max(0, Math.min(1, (audio.musicVol ?? 0.5) * 0.4 * e));
     if (!mWant && mGain <= 0 && !mAudio.paused) mAudio.pause();
   }, 40);
-  setInterval(mSync, 200); window.addEventListener('pointerdown', mSync); R.ready.then(mSync);
+  setInterval(mSync, 200); window.addEventListener('pointerdown', mSync); R.ready.then(mSync); window.__menuSong = () => ({ t: +mAudio.currentTime.toFixed(3), paused: mAudio.paused, vol: +mAudio.volume.toFixed(2) });   /* tests */
   pauseEl.querySelector('#pmenu').onclick = () => mFile.click();
   mFile.onchange = async () => { mName.textContent = 'loading\u2026'; await R.setMenu(mFile.files[0]); mFile.value = ''; mSync(); };
   pauseEl.querySelector('#pmenuclr').onclick = async () => { await R.clearMenu(); mSync(); };
@@ -1538,6 +1521,7 @@ pauseEl.querySelectorAll('input[type=range]').forEach((el) => {
 }
 pauseEl.querySelector('#ptips').onclick = (e) => { Meta.tipsReset(); Meta.save(); e.target.textContent = 'TIPS WILL SHOW AGAIN'; };
 pauseEl.querySelector('#presume').onclick = () => { if (pauseEl.classList.contains('menu')) { pauseEl.classList.remove('menu'); pauseEl.style.display = 'none'; } else setPaused(false); };
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && pauseEl.classList.contains('menu') && pauseEl.style.display === 'flex') { e.preventDefault(); e.stopPropagation(); pauseEl.querySelector('#presume').click(); } });   // Settings on the title: Escape closes them
 pauseEl.querySelector('#pfull').onclick = () => { const on = !fsOn(); settings.fullscreen = on; saveSettings(); setFullscreen(on); };
 pauseEl.querySelector('#pquit').onclick = () => { hubOff(); pauseEl.style.display = 'none'; restartRun('title'); };
 pauseEl.querySelector('#prestart').onclick = () => { pauseEl.style.display = 'none'; restartRun(); };   // home to the village
@@ -1801,8 +1785,8 @@ function frame(now) {
     let In = readInput(); const pv = abPrev.on, was = Meta.practice(); if (pv) { Meta.setPractice(true); try { In = abPrev.input(dt); } catch (e) { console.error(e); } abPrev.hush(true); }
     if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } } if (pv) Meta.setPractice(was);
   } else if (mode === 'title') {
-    if (!(titleFight && titleFight.on)) game.vm.hidden = true;   // the trailer shows the gun in its first-person beats
-    if (!titleCam(dt)) { game.player.yaw += dt * 0.05; game.player.updateCamera(dt); }   // Thimblewick from the air (NOTES 137), or the old slow turn
+    game.vm.hidden = true; film.cover(creating); if (film.on && titleWarm <= 0) return;   // (NOTES 581) the film plays by itself
+    titleWarm--; if (!titleCam(dt)) { game.player.yaw += dt * 0.05; game.player.updateCamera(dt); }
     game.env.update(dt, game.camera.position, game.zone);
   }
   if (holdOn) return;   // (just arrived: loadLevel draws it when all that it needs is there)

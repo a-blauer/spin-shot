@@ -1,0 +1,6 @@
+const c=A.c,F=D.raid; D.bossT=0.01; let k=0; const walk=(q)=>{k+=1/60;P.pos.set(c[0]+1500*Math.sin(k*0.5),95,c[1]-300+1300*Math.cos(k*0.41));P.vel.set(750*Math.cos(k*0.5),0,-533*Math.sin(k*0.41));P.health=P.maxHealth;};
+sim(7.3,walk); const E=F.bossE(); const out={},V0=()=>V(); let last=null; const bad=[];
+const spots=()=>({root:[F.px,F.py,F.pz],head:F.spot(3,V(0,150,20)).toArray(),hl:F.G.hand(0,F.root_(),V()).toArray(),hr:F.G.hand(1,F.root_(),V()).toArray(),fl:F.spot(15,V(20,8,6)).toArray(),fr:F.spot(18,V(-20,8,6)).toArray(),crown:[F.cr.M.elements[12],F.cr.M.elements[13],F.cr.M.elements[14]],mace:[F.mc.M.elements[12],F.mc.M.elements[13],F.mc.M.elements[14]]});
+const run=(secs)=>sim(secs,(q)=>{walk(q);E.health=E.maxHealth*want;const s=spots();if(last){const m=(F.mv.map(m=>m.k.slice(2)).join('+')||'-'); for(const n in s){const d=Math.hypot(s[n][0]-last[n][0],s[n][1]-last[n][1],s[n][2]-last[n][2]),r=d/(n==='root'||n==='crown'||n==='mace'?1:1);const key=n;out[key]=Math.max(out[key]||0,Math.round(d));const lim={root:70,head:150,hl:210,hr:210,fl:230,fr:230,crown:230,mace:260}[n];if(d>lim&&bad.length<70)bad.push([F.t.toFixed(2),m,n,Math.round(d),F.cr.st,F.mc.st,F.mv.map(m=>m.t.toFixed(2)).join('+')].join(' '));}}last=s;});
+let want=0.9; run(60); want=0.5; run(70); want=0.2; run(60);
+return {out,bad};

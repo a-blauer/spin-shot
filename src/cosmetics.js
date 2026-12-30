@@ -103,7 +103,7 @@ export const COSMETICS = {
     { id: 'gauntlets', name: 'Iron Gauntlets', a: 0x8e9098, b: 0x5a4430, fresh: true, need: ['bosses', 20] },
     { id: 'woolg', name: 'Wool Gloves', a: 0x5a3a5a, b: 0xe8dcc4, fresh: true, price: 220 },
     // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
-    { id: 'smithg', name: 'Gunsmith\u2019s Gloves', a: 0x6e4526, b: 0xc9963e, ml: 1 }, { id: 'runeg', name: 'Runed Gauntlets', a: 0x565c66, b: 0xb08648, ml: 9 },
+    { id: 'smithg', name: 'Gunsmith\u2019s Gloves', a: 0x6e4526, b: 0xc9963e, ml: 1 }, { id: 'runeg', name: 'Runed Gauntlets', a: 0x565c66, b: 0xb08648, ml: 9 }, { id: 'magmag', name: 'Magma Fists', a: 0x352f36, b: 0xff7a1c, ml: 27 },
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'jeweler', name: 'Jeweler\u2019s Gloves', a: 0x1f4a3a, b: 0xe8b648, ch: 'win_mine' }, { id: 'paws', name: 'Bear Paws', a: 0x6a4428, b: 0xeadfc2, ch: 'jewel3' },
   ],
@@ -127,7 +127,7 @@ export const COSMETICS = {
     { id: 'owl', name: 'Owl', a: 0x8a6a42, b: 0xe8dcc4, fresh: true, need: ['headshots', 3000] }, { id: 'frog', name: 'Frog', a: 0x5a9a3a, b: 0xe8e0a0, fresh: true, price: 400 },
     { id: 'toadstool', name: 'Toadstool Pal', a: 0xbc3226, b: 0xf2e8d5, fresh: true, price: 360 },
     // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
-    { id: 'dragon', name: 'Little Dragon', a: 0x2f8a5a, b: 0xe8c060, ml: 7 }, { id: 'moth', name: 'Moon Moth', a: 0xb8e6c4, b: 0xf6f2e6, ml: 15 }, { id: 'dragonpads', name: 'Dragonscale Pads', a: 0x1c6a4c, b: 0xe0a83e, ml: 23 },
+    { id: 'dragon', name: 'Little Dragon', a: 0x2f8a5a, b: 0xe8c060, ml: 7 }, { id: 'golem', name: 'Shoulder Golem', a: 0x8d8578, b: 0x6f8f3a, ml: 12 }, { id: 'moth', name: 'Moon Moth', a: 0xb8e6c4, b: 0xf6f2e6, ml: 15 }, { id: 'dragonpads', name: 'Dragonscale Pads', a: 0x1c6a4c, b: 0xe0a83e, ml: 23 },
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'antlers', name: 'Hunter\u2019s Antlers', a: 0x6a4428, b: 0xcdb48a, ch: 'elite25' }, { id: 'tusks', name: 'Behemoth Tusks', a: 0x4a3a34, b: 0xeadfc2, ch: 'hard8' }, { id: 'crystals', name: 'Crystal Pads', a: 0x5a5a66, b: 0x4ad0d8, ch: 'lvgun14' },
     { id: 'goldgnome', name: 'Golden Gnome', a: 0xe8b03a, b: 0xf6e0a0, ch: 'legend10' }, { id: 'magpie', name: 'Magpie', a: 0x16181e, b: 0x2a6ad0, ch: 'win_frost' }, { id: 'troll', name: 'Little Troll', a: 0x7c7086, b: 0xc4b2ac, ch: 'lvgun28' }, { id: 'orbit', name: 'Circling Spores', a: 0xf2e8d5, b: 0x9be24a, ch: 'maps6' },
@@ -196,7 +196,9 @@ export const COSMETICS = {
     { id: 'gunsmith', name: 'Gunsmith\u2019s Coat', a: 0x6e4526, b: 0x4a2f1c, c: 0xe2d2ae, style: 'master', ml: 3 },
     { id: 'runeplate', name: 'Runeplate', a: 0x5a616c, b: 0xb08648, c: 0x3e4046, style: 'master', ml: 10 },
     { id: 'moonrobe', name: 'Moonlit Robe', a: 0x1c2c5a, b: 0xd6deec, c: 0x2c4478, style: 'master', ml: 17 },
+    { id: 'magma', name: 'Magma Plate', a: 0x352f36, b: 0xff7a1c, c: 0x2b262c, style: 'master', ml: 25 },
     { id: 'dragonmail', name: 'Dragonscale Mail', a: 0x1c6a4c, b: 0xe0a83e, c: 0x7a2018, style: 'master', ml: 22 },
+    { id: 'nightrobe', name: 'Robe of the Night Sky', a: 0x14265a, b: 0xe0ac3c, c: 0x101e4c, style: 'master', ml: 31 },
     { id: 'oldking', name: 'Mantle of the Old Hold', a: 0x8e1a28, b: 0xe8b648, c: 0x5a1018, style: 'master', ml: 33 },
   ],
   legs: [
@@ -231,8 +233,8 @@ export const COSMETICS = {
     { id: 'deerstalker', name: 'Deerstalker', a: 0x8a6a42, b: 0x5a3a22, fresh: true, price: 460 }, { id: 'trapper', name: 'Fur Trapper', a: 0x6a4a32, b: 0xe8dcc4, fresh: true, price: 500 },
     { id: 'nest', name: "Bird's Nest", a: 0x8a6a42, b: 0x4a7ac0, fresh: true, need: ['dAsc', 3] }, { id: 'flowers', name: 'Flower Crown', a: 0x4a7a2c, b: 0xe86a9a, fresh: true, price: 380 },
     // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
-    { id: 'clockwork', name: 'Clockwork Hat', a: 0x6a4024, b: 0xc9963e, ml: 5 }, { id: 'runehelm', name: 'Runed Helm', a: 0x5a616c, b: 0xb08648, ml: 13 },
-    { id: 'moonhat', name: 'Moonlit Hat', a: 0x1c2c5a, b: 0xd6deec, ml: 18 }, { id: 'dragonskull', name: 'Dragon Skull', a: 0xe6d8b8, b: 0xc8b48c, ml: 24 },
+    { id: 'littlesmith', name: 'The Little Smith', a: 0x6c747e, b: 0xc89a48, ml: 6 }, { id: 'clockwork', name: 'Clockwork Hat', a: 0x6a4024, b: 0xc9963e, ml: 5 }, { id: 'fishbowl', name: 'Fish Bowl', a: 0x3a9ad8, b: 0xf0601a, ml: 8 }, { id: 'pocketstorm', name: 'Pocket Storm', a: 0x24406c, b: 0xeee2c4, ml: 11 }, { id: 'runehelm', name: 'Runed Helm', a: 0x5a616c, b: 0xb08648, ml: 13 },
+    { id: 'mountain', name: 'Mountain Railway', a: 0x82b44a, b: 0x8a8078, ml: 20 }, { id: 'moonhat', name: 'Moonlit Hat', a: 0x1c2c5a, b: 0xd6deec, ml: 18 }, { id: 'dragonskull', name: 'Dragon Skull', a: 0xe6d8b8, b: 0xc8b48c, ml: 24 },
     { id: 'oldcrown', name: 'Crown of the Old Hold', a: 0xe8b648, b: 0x8e1a28, ml: 30 },
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'tower', name: 'Thistlekeep', a: 0xb8ac94, b: 0x2c5a9a, ch: 'd5' }, { id: 'briar', name: 'Wildwood Crown', a: 0x7a5232, b: 0xe0567a, ch: 'd10' }, { id: 'railway', name: 'Little Railway', a: 0x6aa040, b: 0x7a4a2a, ch: 'd15' },
@@ -283,12 +285,12 @@ export const COSMETICS = {
     { id: 'quiver', name: 'Quiver', a: 0x6a4a32, b: 0xbc3226, fresh: true, price: 420 }, { id: 'rod', name: 'Fishing Rod', a: 0x8a6a42, b: 0xd8dce6, fresh: true, price: 360, tf: [-30, 340, Math.PI - 0.7] },
     { id: 'basket', name: 'Mushroom Basket', a: 0xb08a52, b: 0xbc3226, fresh: true, price: 400 }, { id: 'parasol', name: 'Parasol', a: 0xe86a9a, b: 0xf2e8d5, fresh: true, price: 480, tf: [10, 430, Math.PI - 0.55] },
     // (NOTES 433) opened by mastery levels (ml), made in mastery_cos.js
-    { id: 'boiler', name: 'Steam Pack', a: 0xc08a3a, b: 0xe0b050, ml: 8 }, { id: 'runeaxe', name: 'Rune Axe', a: 0x5a616c, b: 0xb08648, ml: 14 },
-    { id: 'dragonwings', name: 'Dragon Wings', a: 0x8e2418, b: 0xe0803a, ml: 26 }, { id: 'banner', name: 'Banner of the Old Hold', a: 0x8e1a28, b: 0xe8b648, ml: 36 }, { id: 'runering', name: 'Ring of Runes', a: 0xd8a83e, b: 0xffc65a, ml: 38 },
+    { id: 'forge', name: 'Walking Forge', a: 0x8a7a68, b: 0xc89a48, ml: 4 }, { id: 'boiler', name: 'Steam Pack', a: 0xc08a3a, b: 0xe0b050, ml: 8 }, { id: 'kraken', name: 'Pet Kraken', a: 0x15727c, b: 0xf2a07c, ml: 10 }, { id: 'runeaxe', name: 'Rune Axe', a: 0x5a616c, b: 0xb08648, ml: 14 },
+    { id: 'phoenix', name: 'Phoenix Wings', a: 0xe4421a, b: 0xffc83a, ml: 16 }, { id: 'thunder', name: 'Thunder Hammer', a: 0x8b98a8, b: 0x9ae4ff, ml: 21 }, { id: 'dragonwings', name: 'Dragon Wings', a: 0x8e2418, b: 0xe0803a, ml: 26 }, { id: 'starengine', name: 'Star Engine', a: 0xd8a83e, b: 0xbfe6ff, ml: 29 }, { id: 'banner', name: 'Banner of the Old Hold', a: 0x8e1a28, b: 0xe8b648, ml: 36 }, { id: 'runering', name: 'Ring of Runes', a: 0xd8a83e, b: 0xffc65a, ml: 35 },
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'swatter', name: 'Fly Swatter', a: 0xa8282a, b: 0xf2e8d5, ch: 'kills250' }, { id: 'armoury', name: 'Walking Armory', a: 0x7a5232, b: 0x565c66, ch: 'kills1000' }, { id: 'beanstalk', name: 'Beanstalk', a: 0x4a8a34, b: 0x6aa83e, ch: 'champ50' },
     { id: 'cup', name: 'Champion\u2019s Cup', a: 0xe8b648, b: 0xbc3226, ch: 'champ150' }, { id: 'fin', name: 'Leviathan Fin', a: 0xd8c6d4, b: 0xc63a40, ch: 'dwin' }, { id: 'valley', name: 'Cloak of the Valley', a: 0x2f6a3a, b: 0xe0ac2a, ch: 'dwin5' },
-    { id: 'trap', name: 'Bear Trap', a: 0x5a606a, b: 0x8a3a24, ch: 'boss3' }, { id: 'target', name: 'Target Shield', a: 0xbc3226, b: 0xf2e8d5, ch: 'hard1' }, { id: 'gobbanner', name: 'Goblin Banner', a: 0xb04030, b: 0xf0e0b8, ch: 'lvgun26' }, { id: 'catapult', name: 'Pocket Catapult', a: 0x7a5638, b: 0x8a6444, ch: 'lvgun27' }, { id: 'balloon', name: 'Red Balloon', a: 0xbc3226, b: 0xde3a2e, ch: 'events10' },
+    { id: 'trap', name: 'Bear Trap', a: 0x5a606a, b: 0x8a3a24, ch: 'boss3' }, { id: 'target', name: 'Target Shield', a: 0xbc3226, b: 0xf2e8d5, ch: 'hard1' }, { id: 'gobbanner', name: 'Goblin Banner', a: 0xb04030, b: 0xf0e0b8, ch: 'lvgun26' }, { id: 'kingmace', name: 'King\u2019s Mace', a: 0xe8b03a, b: 0x8a2a22, ch: 'lvgun30' }, { id: 'catapult', name: 'Pocket Catapult', a: 0x7a5638, b: 0x8a6444, ch: 'lvgun27' }, { id: 'balloon', name: 'Red Balloon', a: 0xbc3226, b: 0xde3a2e, ch: 'events10' },
     { id: 'hourglass', name: 'Hourglass', a: 0x7a4a2a, b: 0xc9963e, ch: 'endless10' }, { id: 'chest', name: 'Spore Chest', a: 0x8a5a32, b: 0xc9963e, ch: 'asc1' }, { id: 'flask', name: 'Alchemist\u2019s Flask', a: 0xff7a2a, b: 0x8ae04a, ch: 'fuse3' },
     { id: 'net', name: 'Butterfly Net', a: 0xb08a52, b: 0xf2ecdc, ch: 'evo10' }, { id: 'peacock', name: 'Peacock Tail', a: 0x2f8a5a, b: 0x1f6aa8, ch: 'win_carnival' }, { id: 'bell', name: 'Abbey Bell', a: 0xb08040, b: 0x6a4426, ch: 'lvgun18' },
   ],
