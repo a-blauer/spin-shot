@@ -139,7 +139,7 @@ export class DinnerBells {
 }
 
 // ---------------------------------------------------------------- the great bell: over the nave, with the water coming down on it; and then on a chain in the beast's mouth. r: how far its lip is from its middle
-export const GB = { r: 640, h: 1150, z: 2700, chain: 1500 };
+export const GB = { r: 460, h: 830, z: 2700, chain: 1500 };   // (NOTES 571) three quarters of what it was: "especially the bell because its so large of an area of attack"
 export class GreatBell {
   constructor(F) { this.F = F; this.m = toonMaterial({ vcol: true, double: true, rim: true, glow: 0.0001 }); this.cm = toonMaterial({ vcol: true, double: true }); this.G = new THREE.Group(); this.b = mesh(P.bell(GB.r, GB.h, 1), this.m); this.c = mesh(P.clapper(GB.r, GB.h), this.cm); this.G.add(this.b, this.c); F.root.add(this.G); this.p = F.w(0, 0, GB.z); this.q = new THREE.Quaternion(); this.free = false; this.lit = 0; this.ax = 0; this.az = 0; this.vx = 0; this.vz = 0; this.scale = 1; this.v = V3(); }
   ring(k = 1, dir = null) { this.lit = Math.max(this.lit, k); if (dir) { this.vx += dir.z * 0.5 * k; this.vz -= dir.x * 0.5 * k; } }

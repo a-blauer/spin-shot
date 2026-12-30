@@ -190,7 +190,7 @@ export class Fight {
   }
   ball(hex) { const G = new THREE.Group(), m = new THREE.Mesh(this.ballG || (this.ballG = (() => { const g = new THREE.IcosahedronGeometry(170, 2); g.userData.keep = true; return g; })()), toonMaterial({ rim: true })); m.material.uniforms.uColor.value.setHex(hex); G.add(m); return G; }
   // where they come down, i the how-manieth: where you will be by then if you go on, half way to that, and round about. ok: whether there is floor
-  rainOn(i, ok) { const Q = this.pick(); if (!Q) return null; for (let n = 0; n < 5; n++) { const [x, y] = this.lead(Q, RAIN * (i % 2 ? 0.4 : 0.8)), a = Math.random() * TAU, r = i % 3 ? rnd(200, 1100) : n * 120, u = x + Math.cos(a) * r, v = y + Math.sin(a) * r; if (!ok || ok(u, v)) return [Math.round(u), Math.round(v)]; } return null; }
+  rainOn(i, ok) { const Q = this.pick(); if (!Q) return null; for (let n = 0; n < 5; n++) { const [x, y] = this.lead(Q, RAIN * (i % 2 ? 0.4 : 0.8), this.rainK ?? this.leadK), a = Math.random() * TAU, r = i % 3 ? rnd(200, 1100) : n * 120, u = x + Math.cos(a) * r, v = y + Math.sin(a) * r; if (!ok || ok(u, v)) return [Math.round(u), Math.round(v)]; } return null; }
   rainAt(n, ok) { this.rainOk = ok; const p = []; for (let i = 0; i < n; i++) p.push(...(this.rainOn(i, ok) || [])); return p; }
 
   // ---- words: one short line on the bar, the first times it matters
@@ -201,6 +201,7 @@ export class Fight {
   tick(dt) {
     const g = this.g, time = g.time || 0; if (this.begun || this.ph) this.t += dt; /* (NOTES 438) the clock of the entrance waits for begin(): it used to run from the moment the level loaded, and then again */ this.sayT = Math.max(0, this.sayT - dt);
     const E = this.bossE(); this.dmg = E ? E.attackDamage : this.dmg || 40;
+    if (this.host) { const S = this.paces || (this.paces = {}), k = 1 - Math.exp(-dt / 0.3); for (const p of this.players()) { const v = p.vel || V3(), o = S[p.id] || (S[p.id] = { x: v.x || 0, z: v.z || 0 }); o.x += ((v.x || 0) - o.x) * k; o.z += ((v.z || 0) - o.z) * k; } }
     if (this.host) { const Q = this.q; this.q = []; for (const o of Q) { o.t -= dt; if (o.t <= 0) o.fn(); else this.q.push(o); } this.run(dt); }
     this.bar = 9;   // how soon the next thing to jump reaches this player (the test bot's eyes)
     if (E && E.maxHealth > 0 && !g.range) { const q = Math.floor(40 * (1 - Math.max(0, E.health) / E.maxHealth)); if (this.paid === undefined) this.paid = q; if (q > this.paid) { const P = g.player, u = V3(E.pos.x - P.pos.x, 0, E.pos.z - P.pos.z), d = u.length() || 1; g.player.behPay(7 * (q - this.paid), P.pos.clone().addScaledVector(u, Math.min(420, d * 0.5) / d), q); this.paid = q; } }   // (NOTES 485) no horde comes any more: what it was worth comes off the Behemoth itself
@@ -227,7 +228,11 @@ export class Fight {
     for (let r = d; r > 200; r -= 150) for (const da of [0, 0.09, -0.09, 0.18, -0.18, 0.3, -0.3]) { const u = cx + Math.cos(a0 + da) * r, v = cy + Math.sin(a0 + da) * r; if (!ok(u, v)) continue; const p = this.w(u, v, 126); if (ph.overlapsCapsule(p, 100, 90)) continue; const h = ph.raycastDown(this.w(u, v, 300), 700); if (h && h.point.y < 40) return this.w(u, v, 140); }
     return this.w(cx, cy, 140);
   }
-  lead(P, s) { const [x, y] = this.loc(P.pos), v = P.vel; return v ? [x + (v.x || 0) * s, y + (v.z || 0) * s] : [x, y]; }
+  // (NOTES 571) where he will be s seconds on, if he goes on as he does. By the pace he has kept up for a third of a second, not by the step he has only just taken; and it trusts that only a part of
+  // the way (leadK), and never more than four and a half metres. ("attacks ... that predict your movement are now a bit too difficult to dodge", 2026-12-29)
+  get leadK() { return 0.7; }
+  paceOf(P) { const S = this.paces, v = S && S[P.id !== undefined ? P.id : P.peer]; return v || P.vel || null; }
+  lead(P, s, k = this.leadK) { const [x, y] = this.loc(P.pos), v = this.paceOf(P); if (!v) return [x, y]; const l = Math.hypot(v.x || 0, v.z || 0) * s * k, q = s * k * (l > 450 ? 450 / l : 1); return [x + (v.x || 0) * q, y + (v.z || 0) * q]; }
   // a latecomer, or a guest that missed something
   state() { return [this.ph, Math.round(this.t * 10) / 10, this.act, this.sacs.map((S) => S.id), Math.round(this.openLeft * 10) / 10, this.extra ? this.extra() : 0]; }
   sync(d) { if (!Array.isArray(d) || this.host) return; if (!this.begun && (+d[1] || d[0])) { this.begun = true; this.t = +d[1] || 0; if (d[0] | 0) { this.ph = d[0] | 0; this.phase && this.phase(this.ph); } } else if ((d[0] | 0) !== this.ph && this.t > 1.2) { this.ph = d[0] | 0; this.t = +d[1] || 0; this.phase && this.phase(this.ph); } this.act = clamp(d[2] | 0, 1, 3); const L = Array.isArray(d[3]) ? d[3] : []; this.sacs.forEach((S, i) => { const id = L[i] || 0; if (id !== S.id) { S.id = id; S.E = null; S.alive = !!id; S.last = undefined; } }); this.openLeft = +d[4] || 0; if (this.extraSync) this.extraSync(d[5]); }

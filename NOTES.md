@@ -5100,3 +5100,11 @@ User: "We need to deeply analyze the elemental system to make sure there isnt a 
 ## 570. Psiloshards stay rare (2026-12-29)
 "I wanted them to be rare, we can adjust it to 15k instead of 20k." The one every Behemoth gave since 568 (my idea) is out again: `SHARDS_BEH`, the row on the level's card, the line in the spoils.
 A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance`; it was 1 in 20,000). The Lectern says so when you have too few.
+
+## 571. Attacks lead your movement less; the bell is smaller (user, 2026-12-29 17:45)
+"Attacks like his bell, and projectiles that predict your movement are now a bit too difficult to dodge- especially the bell because its so large of an area of attack. In the grafted twins behemoth fight when they spawned stuff to attack you, they predicted your movement too well as well. Needs to be toned down a touch."
+- **Behemoths** (`beh.js lead`): a place ahead of you is now worked out from the pace you have kept up for about a third of a second (a quick step to the side is not followed at once), only `leadK` of the way (0.7; Leviathan 0.55; Graft Sisters 0.66), and never more than 4.5 m. What falls in a shower uses `rainK` where a fight has one. The Keepbreaker's volley leads by 0.72 instead of 0.9.
+- **Graft Sisters**: hands from the ground, blossoms, briar and the drops of the dance lead by 0.45 to 0.5; a hand gives 0.96 s of warning instead of 0.82, they come 0.07 s further apart and up to 1.3 m off.
+- **Chapter bosses** (`bosskit.js ahead`): 12 % less.
+- **The great bell**: 460 across from its middle instead of 640 (`GB`), so the slam hits within 5.2 m instead of 7.2, the roll along the floor is 9.6 m wide instead of 13.2; 1.32 s of warning for the slam (1.15), 1.35 s for the roll (1.15), 1.9 s for the swing round (1.7).
+- Measured with `behthreat.py` (a player who keeps moving and gets out of a mark after 0.38 s; 90 s an act): Leviathan 8 / 6.7 / 12.7 hits a minute before, 4.7 / 2 / 6.7 after; the bell alone 14 hits in 90 s before, 5 after. Graft Sisters 15.3 / 12 / 17.3 before, 11.3 / 14.7 / 14.7 after (before the longer warning of the hands).

@@ -20,7 +20,7 @@ export const spikes = (E, at, r, delay, k, g) => { const H = E.game.hazards.mark
 // draws back and leads you; he may hold it there a moment longer; and only then is the place marked, about half a second before it lands.
 export const foe = (E) => { const T = E.game.net.targetOf(E); return T && T.pos ? T : near(E)[0] || E.game.player; };
 // where somebody will be t seconds from now if he goes on as he does, k how much of that is reckoned with, never more than max off
-export const ahead = (E, P, t, k = 0.75, max = 720) => { const v = P.vel || V3(), q = Math.hypot(v.x, v.z), m = q > 1 ? Math.min(max, q * Math.max(0, t) * k) / q : 0; return V3(P.pos.x + v.x * m, P.pos.y, P.pos.z + v.z * m); };
+export const ahead = (E, P, t, k = 0.75, max = 720) => { const v = P.vel || V3(), q = Math.hypot(v.x, v.z), m = q > 1 ? 0.88 * Math.min(max, q * Math.max(0, t) * k) / q : 0; return V3(P.pos.x + v.x * m, P.pos.y, P.pos.z + v.z * m); };
 export const toward = (E, P, t, k) => flat(ahead(E, P, t, k).sub(E.pos));
 export const turnBy = (d, a) => { const b = Math.atan2(d.x, d.z) + a; return V3(Math.sin(b), 0, Math.cos(b)); };
 export const yawOf = (d) => Math.atan2(d.z, d.x);

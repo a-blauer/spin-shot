@@ -260,8 +260,8 @@ export class Keepbreaker extends Fight {
   }
   // where they come down: where you will be, past that, where you are now, and to the sides. Going on is no good, and nor is stopping: get out sideways
   spread(n) {
-    const Q = this.pick(); if (!Q) return []; const [x, y] = this.loc(Q.pos), v = Q.vel || V3(), sp = Math.hypot(v.x, v.z), L = [], add = (u, w) => { if (walkable(u, w)) L.push(Math.round(u), Math.round(w)); };
-    if (sp > 160) { const gx = v.x / sp, gy = v.z / sp, e = Math.random() < 0.5 ? 1 : -1, s = Math.min(sp, 1000) * LAND(0) * 0.9; for (const [f, o] of [[s, 0], [s + 640, 0], [-70, 0], [s * 0.7, 580 * e], [s + 420, -640 * e], [s + 1150, 420 * e]].slice(0, n)) add(x + gx * f - gy * o, y + gy * f + gx * o); }
+    const Q = this.pick(); if (!Q) return []; const [x, y] = this.loc(Q.pos), v = this.paceOf(Q) || V3(), sp = Math.hypot(v.x, v.z), L = [], add = (u, w) => { if (walkable(u, w)) L.push(Math.round(u), Math.round(w)); };
+    if (sp > 160) { const gx = v.x / sp, gy = v.z / sp, e = Math.random() < 0.5 ? 1 : -1, s = Math.min(sp, 900) * LAND(0) * 0.72; for (const [f, o] of [[s, 0], [s + 640, 0], [-70, 0], [s * 0.7, 580 * e], [s + 420, -640 * e], [s + 1150, 420 * e]].slice(0, n)) add(x + gx * f - gy * o, y + gy * f + gx * o); }
     else { const a = Math.random() * TAU; add(x, y); for (let i = 0; i < n - 1; i++) add(x + Math.cos(a + i * TAU / (n - 1)) * 600, y + Math.sin(a + i * TAU / (n - 1)) * 600); }
     for (const G of this.g.net.ghosts.values()) if (G !== Q && !G.dead && L.length < 20) add(...this.lead(G, LAND(1) * 0.9)); return L;
   }
