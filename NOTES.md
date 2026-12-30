@@ -5190,3 +5190,9 @@ A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance
   Frequencies: even from 40 Hz to 1.5 kHz, then 3 dB less each octave. The whole game is about 3 dB quieter than before at the same volume setting.
 - To add a sound: give it a line in `mixspec.py`, run `mixspec.py`, `pack.py`.
 
+## 576. The old sounds are back (user, 2026-12-29 22:28)
+"Revert the sound effect change and instead make me an artifact displaying all the sounds you made"
+- The game sounds exactly as it did at 742b6d5: the old files, `gunsound.js`, `audio.js`, packs, trims, `tools/sfx`; the mix of 575 went with it (it was made for the new set). The only difference: sound files are looked at anew each time
+  (`cache: 'no-cache'`), because the packs keep their names while their contents change, and a browser that still held the new ones would have played garbage.
+- What was made (573 to 575) stays in `tools/foley`: the kit, all scripts, the measuring tools, the band. Nothing of it is in the game until he has heard it and says which.
+

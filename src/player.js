@@ -1573,6 +1573,7 @@ export class Player {
     this.addKick(heavy ? 2.2 : 0.5, -(this.meleeSide || 0) * (1.6 + Math.min(1.2, T.length * 0.4))); this.swingRoll = -(this.meleeSide || 0) * 2.2;   // the blade bites and stops: the view jolts back against the swing
     G.vm.mBite = heavy ? 1 : 0.6;
     { const blunt = ['bat', 'sledge', 'prod', 'shovel', 'brand', 'wrench', 'knuckles'].includes(W.model); this.play(blunt ? 'S_Blunt' : 'S_Blade', 0.9, heavy ? 0.8 : 1, 0.08); if (heavy) this.play('S_HitFlesh2', 0.7, 0.8, 0.08); }
+    G.audio.gunPunch(heavy ? 0.9 : 0.45);
     if (W.quake && heavy) { G.fx.quake(V3(this.pos.x, this.pos.y - 85, this.pos.z).addScaledVector(flat(f).normalize(), 120), 380); for (const E of G.enemies) if (!E.dead && !T.includes(E) && E.pos.distanceTo(this.pos) < 420) { this.dealDamage(E, base * 0.4, E.pos, safeN2(flat(E.pos.clone().sub(this.pos))), false, 0, true); if (!E.isBoss) E.applyKnock(safeN2(flat(E.pos.clone().sub(this.pos))).multiplyScalar(700).add(V3(0, 380, 0))); } }
     const leech = (W.leech || 0) + this.stat('MeleeLifesteal'); if (leech > 0) this.combatHeal(Math.min(12, dealt * leech));
     if (this.spells) this.spells.meleeHit();   // Bloodrage: a swing that lands heals a little
@@ -2429,7 +2430,7 @@ export class Player {
     const pay = E.money + (headshot ? Math.round(38 * Math.min(1, payScale(G.round))) : 0);   // the bonus shrinks with kill pay as the horde grows
     this.addMoney(pay, true);
     this.killPulse = 1;
-    this.kst = this.game.time - (this.kstT || -9) < 0.8 ? Math.min(8, (this.kst || 0) + 1) : 0; this.kstT = this.game.time; this.play('S_Kill', 0.6, 1, 0.04);   // kills close together climb in pitch
+    this.kst = this.game.time - (this.kstT || -9) < 0.8 ? Math.min(8, (this.kst || 0) + 1) : 0; this.kstT = this.game.time; this.play('S_Kill', 0.6, 1 + 0.045 * this.kst, 0.04);   // kills close together climb in pitch
     if (!G.descent) G.fx.coins(E.pos, clamp(Math.floor(pay / 40), 1, 8));
     if (E.isBoss) this.addShake(1.5);
     if (!G.descent) G.hud.floater(E.pos.clone().add(V3(0, 80, 0)), `+$${cash(pay)}`, [1, 0.85, 0.25], headshot ? 1.2 : 1);

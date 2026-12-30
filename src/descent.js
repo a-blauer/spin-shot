@@ -93,7 +93,6 @@ export class Descent {
       if (this.level.foeBoss) { const i = DATA.bosses.findIndex((b) => b.name === this.level.foeBoss); if (i >= 0) this.bossPick = [i]; } }
   }
   bed() { return (this.rule && this.rule.bed && this.rule.bed()) || bedOf(this.arena); }
-  where() { const A = ARENAS[this.arena]; return A && A.dest ? A.dest.key : ''; }   // (NOTES 573) for the echo of the place
   get host() { return this.g.net.role !== 'client'; }
   // (NOTES 228) a Behemoth level: the level is the raid fight and nothing else
   isRaid(r = this.room) { return LEVELS ? !!(this.level && this.level.behemoth) : r >= ROOMS; }
