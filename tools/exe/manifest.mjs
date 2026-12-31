@@ -1,0 +1,6 @@
+// manifest.mjs DIR : writes DIR/version.json, a checksum and a size for every file of the game (NOTES 604). The program for Windows compares it with what it has and fetches what changed. Run by hotship.sh, last thing before a commit
+import fs from 'fs'; import path from 'path'; import crypto from 'crypto';
+const D = process.argv[2], files = {}, skip = new Set(['version.json', 'range.html', '.nojekyll', 'CNAME']);
+const walk = (d) => { for (const e of fs.readdirSync(path.join(D, d), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const p = d ? d + '/' + e.name : e.name; if (e.isDirectory()) walk(p); else if (!skip.has(p)) { if (!/^[\w./-]+$/.test(p)) throw new Error('a name the program does not take: ' + p); const b = fs.readFileSync(path.join(D, p)); files[p] = [crypto.createHash('md5').update(b).digest('hex'), b.length]; } } };
+walk(''); const v = crypto.createHash('md5').update(JSON.stringify(files)).digest('hex').slice(0, 12); let at = Date.now(); try { const o = JSON.parse(fs.readFileSync(path.join(D, 'version.json'), 'utf8')); if (o.v === v) at = o.at; } catch (e) { /* the first */ }
+fs.writeFileSync(path.join(D, 'version.json'), JSON.stringify({ v, at, files })); console.log('version', v, Object.keys(files).length, 'files', (Object.values(files).reduce((t, f) => t + f[1], 0) / 1048576).toFixed(1), 'MB');

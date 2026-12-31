@@ -280,7 +280,7 @@ function start() {
   mode = 'play'; applySettings();
   if (TOUCH) { document.getElementById('touch').style.display = 'block'; lockFailed = true; }
   if (game) game.vm.hidden = false;
-  if (settings.fullscreen && !fsOn() && !TEST) setFullscreen(true, true);   // the player chose fullscreen: go back to it with each run
+  if (settings.fullscreen && !fsOn() && !TEST && !window.gnomeApp) setFullscreen(true, true);   // the player chose fullscreen: go back to it with each run
   requestLock();
 }
 // ---- progress screen (achievements, gun levels, cosmetics) on the title card
@@ -1411,6 +1411,7 @@ function renderParty() {
 }
 setInterval(() => { if (pauseEl.style.display === 'flex') renderParty(); }, 1000);   // the party list changes as friends come and go
 document.getElementById('playbtn').addEventListener('click', (e) => { e.stopPropagation(); if (!game) return; if (!Meta.created()) { creating = true; lockPage = 'cls'; locker.style.display = 'block'; renderLocker(); return; } goVillage(); });
+if (window.gnomeApp) { const b = document.createElement('button'); b.id = 'quitbtn'; b.textContent = 'Quit game'; b.addEventListener('click', (e) => { e.stopPropagation(); Meta.save(); window.gnomeApp.quit(); }); document.querySelector('#title .menu').appendChild(b); }
 document.getElementById('setbtn').addEventListener('click', (e) => { e.stopPropagation(); pauseEl.classList.add('menu'); renderParty(); pauseEl.querySelector('h2').textContent = 'SETTINGS'; pauseEl.querySelector('#presume').textContent = 'DONE'; pauseEl.style.display = 'flex'; });
 // (the CHARACTER button is gone from the title: the wardrobe is in town, and the first PLAY makes your gnome, NOTES 137)
 hudCanvas.addEventListener('click', () => {
@@ -1427,7 +1428,8 @@ document.addEventListener('pointerlockchange', () => {
 // (Chrome, Edge, Opera) let it hold named keys with every modifier, so sliding on Ctrl while moving forward, opening the
 // upgrade list or reloading is safe. Esc is not held: it still leaves fullscreen and frees the mouse.
 const LOCK_KEYS = ['KeyG', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyT', 'KeyN', 'KeyQ', 'KeyE', 'KeyF', 'KeyX', 'KeyV', 'KeyC', 'KeyB', 'KeyH', 'KeyP', 'Tab', 'Space', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'F3', 'PageUp', 'PageDown'];
-const fsOn = () => !!document.fullscreenElement;
+const APP = window.gnomeApp || null;   // (NOTES 604) the program for Windows: its own window goes full screen, and there is a way to quit
+const fsOn = () => (APP ? APP.full() : !!document.fullscreenElement);
 let ctrlTipped = false;
 const canHoldKeys = () => !!(navigator.keyboard && navigator.keyboard.lock);
 function holdKeys() {
@@ -1435,6 +1437,7 @@ function holdKeys() {
   const b = document.getElementById('pfull'); if (b) b.textContent = 'Fullscreen: ' + (fsOn() ? 'ON' : 'OFF');
 }
 async function setFullscreen(on, quiet) {
+  if (APP) { APP.setFull(on); setTimeout(holdKeys, 350); return; }
   try {
     if (on && !fsOn()) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     else if (!on && fsOn()) await document.exitFullscreen();
@@ -1453,7 +1456,7 @@ function applySettings() {
 function setPaused(p) {
   pauseEl.classList.remove('menu'); pauseEl.querySelector('h2').textContent = 'Paused'; pauseEl.querySelector('#presume').textContent = 'Resume';
   if (p) { mode = 'paused'; keys.clear(); mouseL = mouseR = false; stick.x = stick.y = 0; touchFire = false; }
-  else { mode = 'play'; if (settings.fullscreen && !fsOn()) setFullscreen(true, true); requestLock(); }
+  else { mode = 'play'; if (settings.fullscreen && !fsOn() && !APP) setFullscreen(true, true); requestLock(); }
   pauseEl.style.display = p ? 'flex' : 'none';
   pauseEl.classList.toggle('town', !!(p && game && game.villageRT && game.villageRT.on));   // Reset Progress shows in town too, never mid-level
   if (p) renderParty();
@@ -1467,7 +1470,7 @@ menusTheme(); pauseEl.innerHTML = '<div class="pbox uk-cab">' + ukCorners() + '<
   // three pages (NOTES 141): the settings, playing with friends, and music. Same controls as before, laid out in cards
   + '<div class="pcols"><div class="ppane set">'
   + '<div class="pgrid">' + SET_GROUPS.map(([t, ks]) => `<div class="pcard"><h3 class="psec">${t}</h3>` + ks.map(sliderHtml).join('') + '</div>').join('')
-  + `<div class="pcard"><h3 class="psec">Screen and tips</h3><div class="pfs"><button id="pfull">Fullscreen: off</button><span>${canHoldKeys() ? 'Also stops Ctrl+W from closing the tab while you slide.' : 'Slide with C. In this browser, Ctrl+W can close the tab.'}</span></div><div class="pfs"><button id="ptips">Show tips again</button><span>Show every tip again.</span></div></div></div>`
+  + `<div class="pcard"><h3 class="psec">Screen and tips</h3><div class="pfs"><button id="pfull">Fullscreen: off</button><span>${window.gnomeApp ? 'F11 does the same.' : canHoldKeys() ? 'Also stops Ctrl+W from closing the tab while you slide.' : 'Slide with C. In this browser, Ctrl+W can close the tab.'}</span></div><div class="pfs"><button id="ptips">Show tips again</button><span>Show every tip again.</span></div></div></div>`
   + '<div class="pcard preset-row"><h3 class="psec">Progress</h3><div class="pfs"><button id="preset" class="danger">Reset progress</button><span>Erases all progress. Settings stay.</span></div><div class="pfs"><button id="psaveout">Back up save</button><button id="psavein">Restore save</button><input id="psavefile" type="file" accept=".json,application/json" hidden><span id="psaven">Your progress is saved in this browser. Clearing site data erases it, so keep a backup.</span></div></div>'
   + '</div><div class="ppane party"><div class="pcard"><div id="pparty"></div></div></div>'
   + '<div class="ppane music"><div class="pcard pradio"><div class="prh"><h3 class="psec">Radio</h3><span id="prn"></span><button id="pradd">Add songs</button><button id="prclr">Clear</button><input id="prfile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" hidden></div><div id="prlist"></div><p>← restarts the song, → skips. Songs stay in this browser. In co-op, everyone hears the host’s radio.</p></div>'

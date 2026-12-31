@@ -1,0 +1,6 @@
+// rcedit.mjs EXE ICON VERSION : the program's own icon and name in place of the runtime's (no Windows needed)
+import fs from 'fs'; import * as ResEdit from 'resedit';
+const [, , exe, ico, ver] = process.argv, X = ResEdit.NtExecutable.from(fs.readFileSync(exe), { ignoreCert: true }), R = ResEdit.NtExecutableResource.from(X), I = ResEdit.Data.IconFile.from(fs.readFileSync(ico));
+const G = ResEdit.Resource.IconGroupEntry.fromEntries(R.entries), id = G.length ? G[0].id : 1, lang = G.length ? G[0].lang : 1033; ResEdit.Resource.IconGroupEntry.replaceIconsForResource(R.entries, id, lang, I.icons.map((i) => i.data));
+const V = ResEdit.Resource.VersionInfo.fromEntries(R.entries)[0] || ResEdit.Resource.VersionInfo.createEmpty(), n = ver.split('.').map(Number); V.setFileVersion(n[0], n[1] || 0, n[2] || 0, 0, 1033); V.setProductVersion(n[0], n[1] || 0, n[2] || 0, 0, 1033);
+V.setStringValues({ lang: 1033, codepage: 1200 }, { FileDescription: 'Gnomes with Guns', ProductName: 'Gnomes with Guns', CompanyName: 'a-blauer', InternalName: 'Gnomes with Guns', OriginalFilename: 'Gnomes with Guns.exe', LegalCopyright: '' }); V.outputToResourceEntries(R.entries); R.outputResource(X); fs.writeFileSync(exe, Buffer.from(X.generate())); console.log('icon group', id, 'icons', I.icons.length);
