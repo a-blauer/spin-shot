@@ -1000,7 +1000,7 @@ export class Enemy {
 
   // a boss on its way down: it bursts here and there along the body, quicker and quicker, and then all at once
   fallApart(dt) {
-    if (this.raidHeart || this.boss.mech === 'skarn' || this.boss.mech === 'granny') { if (this.deathAge > 2.05) { this.puppet.visible = false; this.remove = true; } return; }   // (NOTES 572) a Behemoth's end is its fight's own to show: no ball of fire in the middle of it
+    if (this.raidHeart || this.boss.mech === 'captain' || this.boss.mech === 'skarn' || this.boss.mech === 'granny') { if (this.deathAge > 2.05) { this.puppet.visible = false; this.remove = true; } return; }   // (NOTES 572) a Behemoth's end is its fight's own to show: no ball of fire in the middle of it
     const G = this.game, at = this.feet(), h = this.puppet.heightCm || 300, r = (this.puppet.bodyR || 100) * 1.1, BP = this.puppet.parts.find((P) => P.role === 'Body' && P.visible), mid = BP ? this.puppet.partWorld(BP) : at, sap = this.sap, gl = sap ? sap.glow : [1, 0.6, 0.3];
     this.burstT -= dt;
     if (this.burstT <= 0 && this.deathAge < 1.9) {
@@ -1037,7 +1037,7 @@ export class Enemy {
       G.fx.withSap(this.sap, () => G.fx.gibs(loc, this.bodyColor, this.bodyScale, this.isBoss ? 34 : this.elite ? 16 : 10));
       this.puppet.visible = false;
       G.audio.playAt('S_Gib', loc, 1, 1, 0.1);
-    } else if (this.bossFall && (this.boss.mech === 'skarn' || this.boss.mech === 'granny')) {   // (NOTES 577, 579) the level shows it: he only falls off his wolf (rules_fling.js)
+    } else if (this.bossFall && (this.boss.mech === 'captain' || this.boss.mech === 'skarn' || this.boss.mech === 'granny')) {   // (NOTES 577, 579) the level shows it: he only falls off his wolf (rules_fling.js)
       this.puppet.startDeath(hitDir);
     } else if (this.bossFall) {
       G.fx.withSap(this.sap, () => { G.fx.gibs(loc, this.bodyColor, this.bodyScale, 10); G.fx.bloodBurst(loc, 240, this.sap ? this.sap.flesh : undefined); });

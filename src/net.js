@@ -18,11 +18,12 @@ import { FX_MIRROR, fxUnpack } from './fx.js';
 import { dropPlates } from './bossact.js';
 import { MkMirror } from './netmesh.js';
 import { soon } from './soon.js';
+import { KINDS } from './flykinds.js';
 import { ghostArm, ghostPack, PACK } from './backarms.js';
 import { dressTurret, turretType } from './turret.js';
 import { pack as packSigns, unpack as unpackSigns } from './signs.js';
 
-const THROWN = new Set(['Spear', 'Spine', 'Orb', 'Card', 'Rocket', 'Missile', 'Grenade', 'Dynamite', 'Saw', 'Dagger', 'Nail', 'Apple', 'Bomb', 'Stone', 'Clod', 'Bone', 'Loot', 'Rivet', 'Lamp', 'Tine', 'Pick', 'Coin', 'Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die']);   // (NOTES 523) a boss's lanterns, stones and rivets were glowing balls on a friend's screen
+const THROWN = new Set(['Spear', 'Spine', 'Orb', 'Card', 'Rocket', 'Missile', 'Grenade', 'Dynamite', 'Saw', 'Dagger', 'Nail', 'Apple', 'Bomb', 'Stone', 'Clod', 'Bone', 'Loot', 'Rivet', 'Lamp', 'Tine', 'Pick', 'Coin', 'Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die', 'Hatchet', 'BrewR', 'BrewY', 'BrewG', 'BrewB', 'BrewP']);   // (NOTES 523; tests/names.py looks whether one is missing) a boss's lanterns, stones and rivets were glowing balls on a friend's screen
 const num = (v, lo = -1e6, hi = 1e6) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
 const cleanName = (s) => String(s || 'Player').replace(/[^\w .\-']/g, '').slice(0, 16) || 'Player';
 
@@ -470,7 +471,7 @@ export const Net = {
   onProjectile(d) {
     const g = this.game; if (!g || !Array.isArray(d) || g.projectiles.list.length > 150) return;
     const col = Array.isArray(d[11]) ? d[11].slice(0, 3).map((c) => num(c, 0, 4)) : [1, 1, 1]; while (col.length < 3) col.push(1);
-    const kind = THROWN.has(d[10]) ? d[10] : 'Orb';
+    const kind = THROWN.has(d[10]) || Object.hasOwn(KINDS, d[10]) ? d[10] : 'Orb';
     const mine = d[14] === 1;   // a teammate's own shot: for show
     this._in = true;
     g.projectiles.spawn({ hostile: !mine, pos: new THREE.Vector3(num(d[0]), num(d[1]), num(d[2])), vel: new THREE.Vector3(num(d[3], -9000, 9000), num(d[4], -9000, 9000), num(d[5], -9000, 9000)),

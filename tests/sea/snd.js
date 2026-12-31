@@ -1,0 +1,4 @@
+await sim(5); const heard = []; const oa = g.audio.playAt.bind(g.audio); g.audio.playAt = (n, ...r) => { if (/^S_Cap/.test(n)) heard.push(n.slice(5) + '@' + (g.time - t0).toFixed(2)); return oa(n, ...r); }; let t0 = g.time;
+for (const [n, ph, s] of [['CapCut', 1, 3.2], ['CapShoot', 1, 3.2], ['CapJet', 1, 3], ['CapRum', 1, 3.4], ['CapAnchor', 2, 4.6], ['CapSlap', 2, 4.6], ['CapShoot', 2, 3.6], ['CapJet', 2, 4.6], ['CapRum', 2, 4], ['CapPipe', 3, 4]]) { W(-100, 6500); E.pos.x = c0[0]; E.pos.z = c0[1] + 7500; P.health = 9999; seeE(); heard.length = 0; t0 = g.time; force(n, ph); await sim(s, () => { P.health = 9999; seeE(); }); lg(n, ph, heard.join(' ')); force('zzz', ph); await sim(0.4); }
+// idle
+E.phase = 1; E.phaseT = 0; const seen = {}; await sim(12, () => { P.health = 9999; seeE(); E.bossTimer = 5; E.bossAttack = -1; const Q = E.puppet && E.puppet.actor; if (Q) seen[Q.nn || '-'] = (seen[Q.nn || '-'] || 0) + 1; }); lg('idle', JSON.stringify(seen));

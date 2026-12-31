@@ -1,0 +1,8 @@
+W(-300, 6300); E.enterT = 0; await sim(0.4); E.enterT = 0; E.phase = 3; E.phaseT = 0; E.pos.x = c0[0] + 500; E.pos.z = c0[1] + 7000; await sim(0.3, seeE);
+// a mast on his head first
+{ const M = R.ms.L[7]; lg('mast', M.x, M.y, M.st, M.keep, 'open', R.ms.open(M.T)); W(2350, 5250); E.pos.x = c0[0] + 1200; E.pos.z = c0[1] + 7900; const d = V(E.pos.x - c0[0] - M.x, 0, E.pos.z - c0[1] - M.y).normalize(), h0 = E.health; R.ms.cut(M.T, d); const hold = () => { W(300, 6200); P.invuln = 9; E.pos.x = c0[0] + 1200; E.pos.z = c0[1] + 7900; E.bossTimer = 3; E.bossAttack = -1; P.yaw = Math.atan2(-(E.pos.x - P.pos.x), -(E.pos.z - P.pos.z)); P.pitch = 0.1; }; for (const [t, l] of [[1.2, 'falls'], [0.7, 'nearly'], [0.24, 'on him'], [0.2, '+0.2'], [0.4, '+0.6'], [0.8, '+1.4']]) { await sim(t, hold); await shot(l, null); } lg('health', (h0 - E.health) / E.maxHealth); }
+E.takeHit(1e12, P.pos, V(0, 0, 1), false); await sim(0.1);
+const now = () => (R.fin ? R.fin.t : 0), go = async (q) => { let i = 0; while (now() < q && i++ < 1500) await sim(1 / 60, () => { W(-300, 7200); P.invuln = 9; }); };
+await go(1.5); await shot('landed 1.5', [c0[0] - 700, 330, c0[1] + 7400, c0[0], 130, c0[1] + 8300]); await go(1.75); await shot('1.75', [c0[0] - 700, 330, c0[1] + 7400, c0[0], 130, c0[1] + 8300]);
+for (const q of [8.5, 11, 14, 18]) { await go(q); P.yaw = 0.25; P.pitch = 0.05; await shot('to the bow ' + q + ' b ' + R.hl.b.toFixed(1) + ' up ' + R.hl.up.toFixed(0), null); await shot('stern ' + q, [...F(-1500, 5200, 900), ...F(500, 9300, 200)]); }
+lg('cleared', D.cleared, 'exit', !!D.exitI, JSON.stringify(D.A().S && D.A().S.exit || ''), 'phase', g.phase);

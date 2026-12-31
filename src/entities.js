@@ -15,6 +15,7 @@ import { xpBall } from './pickup3d.js';
 import { Swish } from './swish.js';
 import { RopeLine } from './rope_line.js';
 import { LOOKS, looksTick, looksClear } from './floorlooks.js';
+import { KINDS } from './flykinds.js';
 import { DATA, PICKUP_NAMES, lin, RARITY_HEX } from './data.js';
 
 // (NOTES 430) a gun lying on the ground: its own model, one unit long, about its middle
@@ -56,6 +57,7 @@ export class Projectiles {
   spawn(o) {
     const P = Object.assign({ hostile: false, gravity: 0, damage: 10, splash: 0, life: 5, slow: 0, burn: 0, chains: 0, moneyPerHit: 0, critBonus: 0, procCoef: 1,
       fromProc: false, pierce: 0, bounces: 0, bounceDamp: 0.5, fuse: 0, homing: 0, target: null, kind: 'Orb', color: [1, 1, 1], radius: 14, age: 0, hit: new Set(), trail: 0 }, o);
+    if (P.gravity > 20) P.gravity /= 980;   // (NOTES 594) some bosses give it in units a second squared: what they threw was in the ground one picture later, and nobody ever saw it fly
     const g = new THREE.Group();
     const D = P.radius * 2;
     switch (P.kind) {
@@ -96,6 +98,7 @@ export class Projectiles {
       case 'Ball': P.body = thing('ball'); P.body.scale.setScalar(D); g.add(P.body); break;
       case 'Die': P.body = thing('die'); P.body.scale.setScalar(D * 1.5); g.add(P.body); break;
       default:
+        if (KINDS[P.kind]) { KINDS[P.kind].make(P, g, D, this.game); break; }
         P.body = orbMesh(P.color, D); g.add(P.body);
         if (P.kind === 'Box') { P.head = new THREE.Group(); P.head.visible = false; g.add(P.head); }   // a gun that is out of the game; its own code (signatures2.js) still asks for this
         break;
@@ -103,7 +106,7 @@ export class Projectiles {
     g.position.copy(P.pos);
     this.scene.add(g);
     P.group = g;
-    P.glowSize = ['Boomerang', 'Spear', 'Spine', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die', 'Pick', 'Coin'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : P.kind === 'Bomb' ? 40 : P.kind === 'Dynamite' ? 30 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
+    P.glowSize = KINDS[P.kind] ? KINDS[P.kind].glow : ['Boomerang', 'Spear', 'Spine', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die', 'Pick', 'Coin', 'Hatchet', 'BrewR', 'BrewY', 'BrewG', 'BrewB', 'BrewP', 'Bone', 'Clod'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : P.kind === 'Bomb' ? 40 : P.kind === 'Dynamite' ? 30 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
     this.list.push(P);
     if (P.hostile) this.game.net.sentProjectile(P); else if (!P.ghost && this.game.net.sentShot && !(P.sx && P.sx.sig && P.sx.sig.tells)) this.game.net.sentShot(P);   /* (tells: its own rule sends it, once it knows how it will fly) */
     return P;
@@ -236,12 +239,12 @@ export class Projectiles {
         if (P.spin) P.group.rotation.y += P.spin * dt;
         else if (P.kind === 'Saw') { P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0); P.wheel.rotation.x -= 25 * dt; }
         else if (P.kind === 'Card') P.group.rotation.y += 15.7 * dt; else if (P.kind === 'Pick') P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0), P.body.rotation.x = -P.age * 13; else if (P.kind === 'Hatchet' || P.kind.startsWith('Brew')) P.group.rotation.set(0, Math.atan2(-P.vel.x, -P.vel.z), 0), P.wheel.rotation.x = -P.age * 15; else if (P.kind === 'Coin') { P.group.rotation.x += 14 * dt; P.group.rotation.y += 5 * dt; } else if (P.kind === 'Clod' || P.kind === 'Bone' || P.kind === 'Loot') { P.group.rotation.x += 8 * dt; P.group.rotation.z += 3 * dt; }
-        else if (P.kind === 'Stone') { P.group.rotation.x += 5 * dt; P.group.rotation.z += 3 * dt; } else if (P.kind === 'Lamp') { P.group.rotation.x += 7 * dt; P.group.rotation.z += 2 * dt; }
+        else if (KINDS[P.kind] && KINDS[P.kind].turn) KINDS[P.kind].turn(P, dt); else if (P.kind === 'Stone') { P.group.rotation.x += 5 * dt; P.group.rotation.z += 3 * dt; } else if (P.kind === 'Lamp') { P.group.rotation.x += 7 * dt; P.group.rotation.z += 2 * dt; }
         else if (P.kind === 'Grenade' || P.kind === 'Apple' || P.kind === 'Bomb' || P.kind === 'Dynamite') { P.group.rotation.x += 12 * dt; if (P.hand) { P.handT = (P.handT || 0) + dt; const k = Math.min(1, P.handT / 0.17); P.group.scale.setScalar(0.26 + 0.74 * k * (2 - k)); if (k >= 1) P.hand = 0; } }   /* (NOTES 425) as small as it was in the hand */
         else P.group.quaternion.setFromUnitVectors(V3(0, 0, -1), P.vel.clone().normalize());
       }
       if (P.wings) for (const [w, s] of P.wings) w.rotation.z = s * Math.sin(P.age * 26) * 0.75;
-      P.trail -= dt;
+      P.trail -= dt; if (KINDS[P.kind] && KINDS[P.kind].tick) KINDS[P.kind].tick(G, P, dt);
       if (P.trail <= 0 && P.kind === 'Dynamite') { P.trail = 0.03; P.group.updateMatrixWorld(true); const q = P.body.localToWorld(V3(0.245, 0.665, -0.045)); G.fx.puff(q, [0.66, 0.62, 0.58], P.radius * 0.7, 0.35); for (let k = 0; k < 2; k++) G.fx.add({ pos: q.clone(), vel: V3((Math.random() - 0.5) * 220, 40 + Math.random() * 150, (Math.random() - 0.5) * 220), gravity: 520, life: 0.26, size0: 8, size1: 2, c0: [1, 0.9, 0.5, 1], c1: [1, 0.4, 0.05, 0], fadeOut: 0.5, glow: 1.3, tex: 'FX_Disc' }); }   // the fuse spits
       if (P.trail <= 0 && P.kind === 'Bomb') { P.trail = 0.028; const q = P.pos.clone().add(V3(0, P.radius * 1.5 * P.group.scale.y, 0)); G.fx.puff(q, [0.62, 0.58, 0.54], P.radius * 0.8 * P.group.scale.y, 0.4); G.fx.add({ pos: q, vel: V3((Math.random() - 0.5) * 160, 60 + Math.random() * 120, (Math.random() - 0.5) * 160), gravity: 500, life: 0.28, size0: 7, size1: 2, c0: [1, 0.86, 0.4, 1], c1: [1, 0.4, 0.05, 0], fadeOut: 0.5, glow: 1.2, tex: 'FX_Disc' }); }
       if (P.trail <= 0 && (P.kind === 'Rocket' || P.kind === 'Missile')) {

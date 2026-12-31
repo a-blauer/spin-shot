@@ -7,6 +7,7 @@ import { DATA, lin, frandRange, randInt } from './data.js';
 import { SIG, SIG_MOVES, sigAttack, sigTick } from './boss_sig.js';
 import { OWN_MOVES, ownAttack, gateHit, hollowHit, toadHit, stagHit, lampHit, gafferHit, moleHit, giltHit, grannyHit, skarnHit } from './bossact.js';
 import { wormHit } from './boss_worm.js';
+ import { captainHit } from './bossact.js'; 
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (v) => { const d = Math.hypot(v.x, v.z) || 1; return V3(v.x / d, 0, v.z / d); };
@@ -37,6 +38,7 @@ const PH = {
   Gaffer: { col: [1, 0.62, 0.25], n: ['HE CALLS THE WHOLE SHIFT IN', 'HE WILL FINISH IT HIMSELF'] },
   Mouldwarp: { col: [1, 0.76, 0.34], n: ['HE HAS LOST A CROWN', 'ONE CROWN LEFT'] },
   Gilded: { col: [1, 0.82, 0.4], n: ['HIS GOLD IS CRACKING', 'HIS CROWN IS OFF'] },
+   Eightfinger: { col: [1, 0.55, 0.28], n: ['HE THROWS THE BOTTLE AWAY', 'HE WHISTLES FOR A WAVE'] }, 
   Granny: { col: [0.70, 0.95, 0.40], n: ['SHE HAS MORE BOTTLES', 'SHE DRINKS TWO AT ONCE'] },
   Skarn: { col: [1, 0.55, 0.3], n: ['HE’S GETTING OUT THE BOMBS', 'HE’S SLIDING OFF THE WOLF'] },
   Rootworm: { col: [1, 0.5, 0.72], n: ['IT GOES INTO THE WALLS', 'IT HAS HAD ENOUGH OF YOU'] },
@@ -83,7 +85,7 @@ export function phaseX(E, dt, C) {
     // its own moves (boss_sig.js): the second arrives now and is shown off at once; in the last act it leans on both
     const own = (SIG[E.boss.art] || []).map(C.idx).filter((i) => i >= 0);
     E.queue = want === 2 ? own.slice(1) : own.slice();
-    E.phase = want; E.phaseT = 1.4; E.bossAttack = -1; E.windup = 0; E.exposedT = 0;
+    E.phase = want; E.phaseT = 1.4;  if (E.boss.art === 'Eightfinger') E.phaseT = want === 2 ? 2.05 : 1.65;  E.bossAttack = -1; E.windup = 0; E.exposedT = 0;
     E.attackMask = E.baseMask.concat(own.slice(1).filter((i) => !E.baseMask.includes(i))).concat(want >= 3 ? own : []);
     G.audio.play('S_Phase', 1); G.audio.playAt(voiceOf(E), E.pos, 0.9, want === 3 ? 0.75 : 0.9); G.shakeAt(E.pos, 600);
     G.fx.flash(E.pos, D.col, 500, 0.5, true);   // no ring any more: a roar and a flash, nothing to jump
@@ -144,7 +146,7 @@ export function mechX(E, dt, C) {
 }
 
 // what sign a hit gets, and nothing else (a guest's own shots: what they do is the host's to say)
-export function markX(E, dir, role) { const m = E.boss.mech, M = E.mx || {}; if (m === 'gate') { if (role && role.startsWith('Plate') && !(M.plates <= 0)) E.hitMark = 'shield'; } else if (m === 'hollow') hollowHit(E, 0, dir, role); else if (m === 'toad') toadHit(E, 0, dir, role); else if (m === 'stag') stagHit(E, 0, dir, role); else if (m === 'lamp') lampHit(E, 0, dir, role); else if (m === 'gaffer') gafferHit(E, 0, dir, role); else if (m === 'mole') moleHit(E, 0, dir, role); else if (m === 'gilt') giltHit(E, 0, dir, role); else if (m === 'granny') grannyHit(E, 0, dir, role); else if (m === 'skarn') skarnHit(E, 0, dir, role); else if (m === 'worm') wormHit(E, 0, dir, role); }
+export function markX(E, dir, role) { const m = E.boss.mech, M = E.mx || {}; if (m === 'gate') { if (role && role.startsWith('Plate') && !(M.plates <= 0)) E.hitMark = 'shield'; } else if (m === 'hollow') hollowHit(E, 0, dir, role); else if (m === 'toad') toadHit(E, 0, dir, role); else if (m === 'stag') stagHit(E, 0, dir, role); else if (m === 'lamp') lampHit(E, 0, dir, role); else if (m === 'gaffer') gafferHit(E, 0, dir, role); else if (m === 'mole') moleHit(E, 0, dir, role); else if (m === 'gilt') giltHit(E, 0, dir, role);  else if (m === 'captain') captainHit(E, 0, dir, role);  else if (m === 'granny') grannyHit(E, 0, dir, role); else if (m === 'skarn') skarnHit(E, 0, dir, role); else if (m === 'worm') wormHit(E, 0, dir, role); }
 // ------------------------------------------------------------------ what a hit does to it
 export function hitX(E, dmg, fromDir, headshot, role = null) {
   const B = E.boss, G = E.game, M = E.mx || {};
@@ -158,6 +160,7 @@ export function hitX(E, dmg, fromDir, headshot, role = null) {
     case 'mole': return moleHit(E, dmg, fromDir, role);
     case 'gilt': return giltHit(E, dmg, fromDir, role);
     case 'granny': return grannyHit(E, dmg, fromDir, role);
+     case 'captain': return captainHit(E, dmg, fromDir, role); 
     case 'skarn': return skarnHit(E, dmg, fromDir, role);
     case 'worm': return wormHit(E, dmg, fromDir, role);
     case 'front': {   // Old Ironhide: iron plate all over. Make it miss a charge and it stands winded; what you put into it then

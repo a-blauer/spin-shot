@@ -300,7 +300,9 @@ class Folk(Carve):
         gone = self.finish(reach=reach or self.H * 0.20, floor=floor, drop=keep, tint=(0.66, 0.58, 0.60)); gl2 = [t[4] for t in self.T]
         # what each corner is dyed with: (how much, which), and what is left of its colour
         def dye(c, kind):
-            c = V(c); b = SK0 if kind == 1 else CL0; q = float(min(1.0, max(0.0, np.min(c / np.maximum(b, 1e-3))))); return q, np.clip(c - b * q, 0, 1)
+            c = V(c)
+            if getattr(self, 'nodye', False): return 0.0, np.clip(c, 0, 1)      # (NOTES 594) there is only one of him: every colour as it is painted
+            b = SK0 if kind == 1 else CL0; q = float(min(1.0, max(0.0, np.min(c / np.maximum(b, 1e-3))))); return q, np.clip(c - b * q, 0, 1)
         PL = ('wrap', 'pants', 'patch', 'plain', 'bag_', 'whole_plain')
         def acc_bones(M, i):      # a carved piece: whole pieces follow whole bones, but for what is long
             r_ = max(M.W[i].items(), key=lambda q: q[1])[0]; kk = M.K[i] if M is self else self.lo_of.get(M.K[i]); t = self.tags.get(kk, '') if M is not self else M.tag_.get(M.K[i], ''); p = V(M.P[i])

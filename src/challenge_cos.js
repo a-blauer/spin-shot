@@ -12,6 +12,7 @@ import * as HB from './props_harbor.js';
 import * as SE from './props_sea.js';
 import { fistShape } from './goldfist.js';
 import { worn } from './worn.js';
+import * as CP from './props_cap.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), Zp = V(0, 0, 1), Yp = V(0, 1, 0);
 const GOLD = 0xe8b648, BRASS = 0xc9963e, IRON = 0x565c66, STEEL = 0xaab2bc, WOOD = 0x7a5232, DARK = 0x2c2018, LEATHER = 0x6a4428, BONE = 0xeadfc2, LEAF = 0x5a9a3a, SPORE = 0x9be24a;
 const { shade, mix, grp } = { shade: (c, k) => KIT.shade(c, k), mix: (a, b, k) => KIT.mix(a, b, k), grp: (p, x, y, z) => KIT.grp(p, x, y, z) };
@@ -146,6 +147,12 @@ export const HATS = {
     const l = grp(b, 0, (TH + 160) * 0.0345, 0); K.add(l, K.G.ball, 0xffe08a, 6.4, 7.6, 6.4, 0, 0, 0, 1.4);
     for (const e of [0, PI]) { const m = new THREE.Mesh(KIT.cache('lhbeam', beamGeo), BEAMM()); m.rotation.y = e; m.userData.noShadow = true; m.renderOrder = 3; l.add(m); } spin(K, l, (t) => { l.rotation.y = t * 0.9; });
     const u = grp(g, -20 * hh, 8.5, 9 * hh); u.rotation.y = -0.9; MK.meshOf(u, 'lhg', null, 0, () => propGeo(SE.gullSit(0), 0.17)); spin(K, u, (t) => { const q = t / 1.9, n = Math.floor(q), f = Math.min(1, (q - n) * 7), A = (i) => (hash(i * 1.9 + 5) - 0.5) * 1.1; u.rotation.y = -0.9 + A(n) + (A(n + 1) - A(n)) * f; u.position.y = 8.5 + 0.5 * Math.abs(Math.sin(t * 3.1)); });
+    return null; },
+  // (NOTES 594) Captain Eightfinger's own hat, the 8 and all. The crab came with it: it looks about, snaps at what it does not like, and ducks when you run
+  caphat(K) { const { hat, R0, hh, HA } = K, s = (R0 + 1.2) / 37.5, g = grp(hat, 0, 5.4, 1.5); g.rotation.x = -0.10; g.scale.set(1, hh, 1); worn(g, CP.capHat(HA), s);
+    const F = [[0, -0.05, 0.16], [1, -0.62, 0.34], [2, 0.42, 0.30]].map(([k, z, x]) => { const f = grp(g, -34 * s, 21 * s, -4 * s); f.rotation.set(x, -0.35 + z * 0.5, z); worn(f, CP.capFeather(k), s * 0.98); return { f, x, z, k }; });
+    const eb = 0.72, cx = 36 * s, cz = 30 * s, cy = 37 * s, q = grp(g, cx, cy, cz), b = grp(q, 0, 0, 0), C = [1, -1].map((e) => { const c = grp(b, e * 8.4 * eb * s * 1.5, 1.2 * s, 5 * s); worn(c, CP.hatCrab(1), s * eb * 1.35); c.scale.x = e; return c; }); q.rotation.y = 0.35; worn(b, CP.hatCrab(0), s * eb * 1.35);
+    spin(K, q, (t, k) => { const n = Math.floor(t / 2.3), u = t / 2.3 - n, f = Math.min(1, u * 9), A = (i) => (hash(i * 1.9 + 5) - 0.5) * 1.3, sn = hash(n * 3 + 1) > 0.45 ? Math.max(0, Math.sin(u * 26)) * (u < 0.36 ? 1 : 0) : 0; b.rotation.y = A(n) + (A(n + 1) - A(n)) * f; b.position.y = 0.5 * Math.abs(Math.sin(t * 2.1)) - 3.2 * k; C[0].rotation.x = -0.12 + 0.16 * Math.sin(t * 1.7) - 0.55 * sn; C[1].rotation.x = -0.10 + 0.16 * Math.sin(t * 1.4 + 1) - 0.4 * (hash(n + 8) > 0.6 ? sn : 0); C[0].rotation.z = 0.35 * sn; for (const w of F) { w.f.rotation.x = w.x + 0.05 * Math.sin(t * 1.6 + w.k) + 0.20 * k; w.f.rotation.z = w.z + 0.05 * Math.sin(t * 1.3 + w.k * 2) + 0.05 * k * Math.sin(t * 11 + w.k); } });
     return null; },
   sapling(K) { const { hat, R0, hh, HA, HB, add, G } = K, H = 34 * hh; KIT.clothRing(hat, 'oke' + K.key, [[R0 - 1, 3], [R0 + 1, -2], [R0 + 5, -3], [R0 + 7, -0.4], [R0 + 5.6, 3], [R0 + 0.4, 9], [R0 - 9, 14], [0, 16]], false, (t, ph, i) => (i <= 2 ? 0x5a3c22 : mix(0x6aa040, 0x3f7030, 0.4 + 0.4 * Math.sin(ph * 6 + i))), (t, ph, i) => (i >= 2 && i <= 5 ? [1.4 * Math.sin(ph * 5 + 1), 0.8 * Math.sin(ph * 4)] : [0, 0]));
     limb(hat, 'okt' + K.key, [[0, 12, 0], [-2, 12 + H * 0.4, 0], [2, 12 + H * 0.75, -1], [1, 12 + H, -1]], (t) => KIT.cprof([[0, 11], [0.14, 7.6], [0.5, 5.8], [1, 4.6]], t), (t) => (Math.floor(t * 30) % 3 ? HB : shade(HB, 0.84)), 0.4);

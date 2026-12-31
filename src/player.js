@@ -1851,7 +1851,7 @@ export class Player {
     const SK = G.settings.shake ?? 1, sh = this.shake * this.shake * SK * 0.6;   // (NOTES 546) the setting reaches all of it now: the shake, a shot's kick, its tilt and its breath of zoom (fireFeedback). It only ever reached the shake
     const pitch = this.pitch + (this.camKick.x * SK + noise1(this.shakeT) * 4 * sh) * D2R;
     const yaw = this.yaw - (this.camKick.y * SK + noise1(this.shakeT + 31.7) * 4 * sh) * D2R;
-    const roll = -(this.camRoll + (this.rollK || 0) * SK + bobRoll + noise1(this.shakeT + 77.1) * 3 * sh) * D2R;
+    const roll = -(this.camRoll + (this.leanR || 0) + (this.rollK || 0) * SK + bobRoll + noise1(this.shakeT + 77.1) * 3 * sh) * D2R;
     cam.position.set(this.pos.x, this.pos.y + this.eyeZ + bobZ + this.landDip - G.guard.dip, this.pos.z);
     cam.rotation.set(pitch, yaw, roll, 'YXZ');
     let zoom = 1;

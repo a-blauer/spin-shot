@@ -50,7 +50,7 @@ export const REGIONS = [
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
   { name: 'The Rot', strain: 4, dests: ['Under the Wing', 'The Dragon’s Hoard', 'The Ribs', 'The Skull'] },
   { name: 'The Goblin Hills', strain: 0, dests: ['The Red Road', 'Flingtown', 'The Bowl', 'Granny\u2019s Garden', 'The Big Throne'] },   // (NOTES 569) from here on it is other people's trouble: a region with folk of its own (dest.js cast)
-  { name: 'The Sea', strain: 0, dests: ['Gull Harbor'] },   // (NOTES 584)
+  { name: 'The Sea', strain: 0, dests: ['Gull Harbor', 'The Drowned Fleet'] },   // (NOTES 584)
 ];
 const BOSS_ROOMS = [2, 4];
 const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the last stretch of room 5
@@ -242,7 +242,7 @@ export class Descent {
     const hpK = BOSS_HP[(B.tier || 1) - 1] || BOSS_HP[0], more = g.net.role === 'host' ? g.net.ghosts.size : 0;   // (NOTES 211) a full boss more for every extra player (was +60% each)
     g.boss = g.spawnEnemy(B.minion, at, false, bi, 1, hpK * (1 + 1.0 * more), 0, false);
     if (g.boss) g.boss.hpMul = hpK * (1 + 1.0 * more);
-    if (g.boss && B.own) { const E = g.boss; if (way) { E.emerge = 0; E.pos.y = way.y + E.half; } E.enterT = 3.6; E.bossTimer = 3.8; }
+    if (g.boss && B.own) { const E = g.boss; if (way) { E.emerge = 0; E.pos.y = way.y + E.half; } { const L = (this.rule && this.rule.enterL) || 0; E.enterT = 3.6 + L; E.bossTimer = 3.8 + L; E.enterL = 3.5 + L; } }   /* (NOTES 594) enterL: a longer way in */
     if (B.mech === 'twin') { const T = g.spawnEnemy(B.minion, at.clone().add(V3(500, 0, 0)), false, bi, 1, hpK * 0.72 * (1 + 1.0 * more), 0, false); T.twin = g.boss; g.boss.twin = T; }
     // the entrance: the room holds its breath, the name goes up big, then it comes for you
     g.hitstop = Math.max(g.hitstop || 0, 0.45); g.shakeAt(at, 1400); if (!(this.rule && this.rule.perch)) g.fx.flash(at, [1, 0.3, 0.2], 900, 0.6, true);   /* (NOTES 577) not where nobody stands yet: he howls from his perch first */

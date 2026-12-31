@@ -1,0 +1,3 @@
+W(-300, 6300); E.enterT = 0; await sim(0.4); E.enterT = 0; E.phase = 3; E.phaseT = 0; E.pos.x = c0[0] + 500; E.pos.z = c0[1] + 7000; await sim(0.3, seeE); E.takeHit(1e12, P.pos, V(0, 0, 1), false); lg('dead', E.dead); await sim(0.1); lg('fin', !!R.fin, R.fin && R.fin.t);
+let t = 0; const now = () => (R.fin ? R.fin.t : 0), go = async (q) => { let i = 0; while (now() < q && i++ < 900) await sim(1 / 60, () => { W(-300, 6900); P.invuln = 9; }); };
+for (const q of [0.2, 0.9, 1.2, 1.5, 2.1, 2.7, 3.05, 3.3, 3.6, 4.2, 4.7, 5.0, 5.25, 5.4, 5.62, 5.95, 6.25, 6.7, 7.4, 8.4]) { await go(q); const h = R.cap, f = R.lb.feet; await shot('t ' + now().toFixed(2), [c0[0] - 500, 330, c0[1] + 7300, c0[0] + 0, 130, c0[1] + 8300]); }

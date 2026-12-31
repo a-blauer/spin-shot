@@ -721,7 +721,7 @@ export class Body3D extends Puppet {
     super.draw(batch, fxBatch, addBatch, alive);
     if (!this.is3D || !this.visible || !this.feet || !this.S) return;
     let far = false, vfar = false, dot = false;
-    if (FRUST_ON && !this.dying) { const h = this.heightCm || 200; _sph.center.set(this.feet.x, this.feet.y + h * 0.5, this.feet.z); _sph.radius = (this.actor && this.actor.span) || h * 0.8 + 140; if (!FRUST.intersectsSphere(_sph)) return;
+    if (FRUST_ON && !this.dying) { const h = this.heightCm || 200; _sph.center.set(this.feet.x, this.feet.y + h * 0.5, this.feet.z); if (this.actor && this.actor.shift) { _sph.center.add(this.actor.shift); _sph.center.y += this.actor.alt || 0; }   /* (NOTES 594) where it is drawn, not where it stands: on his way in on a rope he was not to be seen by whoever stood where he would land */ _sph.radius = (this.actor && this.actor.span) || h * 0.8 + 140; if (!FRUST.intersectsSphere(_sph)) return;
       const d = _sph.center.distanceTo(CAMP), dn = d - h; DL.push(dn); far = dn > NEAR; vfar = d - h * 2 > MID; dot = d - h * 2 > LOW; }   // a big creature switches later
     const flash = this.flashT > 0 ? 1 : 0, t = this.tint, sg = this.statusGlow;   // a status lights the body's edge in its colour (enemies.js animate)
     DRAWING = this; TB_OK = false; this.rootMatrix();

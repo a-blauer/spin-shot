@@ -1,0 +1,6 @@
+// straight to the flagship and the Captain
+const lg = (...a) => console.log('LOG', ...a), c0 = R.A.c, F = (x, y, z) => [c0[0] + x, z, c0[1] + y], W = (x, y, z = 91) => { P.pos.set(c0[0] + x, z, c0[1] + y); P.vel.set(0, 0, 0); };
+g.hud.helpT = 99; await __loadFolk('seacap'); g.toSpawn = D.stageN; g.spawned = g.killed = 0; g.hordeK = 0; await sim(0.3); R.fore(false); await sim(0.2); R.ropes(false); W(0, 6600); P.yaw = Math.PI; await sim(0.5); for (const K of R.buds || []) Object.defineProperty(K, 'gone', { get: () => true, set() {} });
+const cull = () => { for (const E of g.enemies) if (!E.isBoss && !E.dead) E.takeHit(1e9, P.pos, V(0, 0, 1), false); }; { const n = g.toSpawn; g.hordeK = n; g.spawned = n; g.killed = n; } let u = 0; while (!g.boss && u < 40) { cull(); await sim(0.1); u += 0.1; } const E = g.boss; lg('boss after', u.toFixed(1), E && E.boss.name, E && E.maxHealth, 'at', E && R.loc(E.pos).map(Math.round).join());
+const face = (p) => { P.yaw = Math.atan2(-(p.x - P.pos.x), -(p.z - P.pos.z)); P.pitch = Math.atan2(p.y - P.pos.y - 55, Math.hypot(p.x - P.pos.x, p.z - P.pos.z)); }, seeE = () => face(E.pos.clone().add(V(0, 60, 0)));
+const force = (n, ph = 1) => { E.enterT = 0; E.phase = ph; E.phaseT = 0; E.ownNext = n; E.bossAttack = -1; E.bossTimer = 0; E.bossT = 0; };

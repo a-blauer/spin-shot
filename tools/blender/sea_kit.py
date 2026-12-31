@@ -132,3 +132,8 @@ def clawbones(M, role):
         if t in ('palm', 'finger', 'tooth', 'nail_'): return n + '2'
         return n + ('1' if float(np.linalg.norm(p - a)) < float(np.linalg.norm(J[0] - a)) * 1.02 and float((p - J[0]) @ unit(J[1] - J[0])) < 2 else '2')
     return f
+
+def turned(M, prof, c, bone, col, axis=(0, 1, 0), k=16, sx=1.0, sz=1.0, ahead=(0, 0, 1), **q):
+    """(NOTES 594) something turned, of skin: rings (radius, how far along its axis), so that it grows into what it sits on. (M.lathe is a thing of its own, also when it is made of skin)"""
+    c, ax = V(c), unit(V(axis)); z = V(ahead) - ax * float(V(ahead) @ ax); z = unit(z) if float(z @ z) > 1e-4 else unit(cross(ax, (1, 0, 0))); x = cross(ax, z); R = sorted([(max(0.05, r), h) for r, h in prof], key=lambda e: e[1]) if q.pop('mono', False) else [(max(0.05, r), h) for r, h in prof][::-1]
+    return M.loft([[c + ax * h + (x * math.sin(a) * sx + z * math.cos(a) * sz) * r for a in [i / k * TAU for i in range(k)]] for r, h in R], bone, col, hard=[1] * k, ends=('round', 'round'), rigid=True, **{'mat': GSKIN, 'tag': 'skull', 'bev': 0.04, 'lit': 0.3, **q})

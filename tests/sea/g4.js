@@ -1,0 +1,4 @@
+await sim(5);
+for (const [n, ph, ts, ey] of [['CapSlap', 2, [0.36, 0.5, 0.56, 0.72, 0.9], 7350]]) { W(-100, 6500); E.pos.x = c0[0]; E.pos.z = c0[1] + ey; E.phase = ph; await sim(0.5, () => { seeE(); E.bossTimer = 3; }); force(n, ph); let t = 0; for (let i = 0; i < 40 && !(E.act && E.bossAttack >= 0); i++) await sim(1 / 60, seeE); for (const q of ts) { await sim(q - t, seeE); t = q; const p = E.pos; await shot(n + ' ' + q, [p.x + 520, 420, p.z - 760, p.x - 60, 90, p.z - 330]); } }
+// he walks
+E.bossAttack = -1; E.bossTimer = 9; E.act = null; W(-100, 5200); E.pos.z = c0[1] + 8600; E.pos.x = c0[0]; await sim(0.9, () => { seeE(); E.bossTimer = 9; }); for (let i = 0; i < 7; i++) { await sim(0.1, () => { seeE(); E.bossTimer = 9; }); const p = E.pos; await shot('walk ' + i + ' v ' + Math.round(Math.hypot(E.vel.x, E.vel.z)), [p.x + 560, 260, p.z - 420, p.x, 150, p.z]); }

@@ -5430,3 +5430,29 @@ Measured with two games joined, both through the loading screen (`tests/review/c
 - The sheet of a piece never scrolls any more: with much to say the note under the XP balls goes and the picture gets smaller, the button stays in sight.
 - The review page (`tools/jewelpage`): `done.mjs` holds what came of each note, with the note's own time. A note with that time is shown as done and its fields are free again; one written later is a new one. Then
   `node data.mjs` (bundled), publish `index.html` and `pieces.json`.
+
+## 594. Level 32, The Drowned Fleet, and Captain Eightfinger (user 2026-12-29 14:00: chapter 7)
+- **Place.** Three of the Big Folk's warships, pulled up from the bottom and tied together, toward sunset. `ch7_fleet.js` (the three decks, `MASTS`, `ROUND`, `HATCH`), `props_fleet.js` (hull, masts, wheel, guns, bell, hatch), `props_ship.js`,
+  `sea.js`. Map frame as always: x across, y the way you go, z up; the deck is at 91.
+- **Masts** (`masts.js`): every mast has a yellow rope on it. Shoot it and the mast falls the way you are looking: a lane on the deck in white, then it comes down over everything in it, breaks what stands there and lies there as a thing to
+  climb over. A mast that points to the next ship is the bridge. The five on the flagship can only be shot when the Captain is there (fifth value in `MASTS`), and one that hits him takes 7 % of his health.
+- **Ropes** (`swings.js`): from the second ship to the flagship you swing. [F] at a rope at the rail, let go by yourself at the right moment.
+- **The Captain** (`captain.js` the body, `captain_moves.js` the poses, `boss_captain.js` the actor and what is in his hands, `boss_captain_ai.js` the attacks). He stands on four arms and fights with four. The arms have no bones: each is one
+  skin bent anew in every picture along a curve (`arms2`), so a pose is where an arm's tip is and how it curls. Hold two poses and everything between them is right. What he holds changes with the thirds of the fight: cutlass, pistol and bottle;
+  two pistols; cutlass, anchor and pipe. **Attacks:** cuts with a step in (each aims anew), pistols, a jump back on a jet of ink that leaves a puddle that slows you, a bottle thrown over your head and shot in the air (burning rum on the
+  marks), the ship's anchor whirled, thrown and hauled home, two arms slapped down one after the other, a pipe that smokes. **Waves** (`heel.js`): from the second third on a swell comes over the rail, the ship leans, casks roll down lanes with
+  moving arrows in them; behind a mast you are safe. **Entrance:** on a rope from the crow's nest, his hat comes after him. **End:** jets back onto the hatch, laughs, the grating breaks, his arms let go one by one, the sea throws his hat out
+  and the ship goes down while you leave.
+- **What he does is heard and seen on every machine.** Only the host thinks for a boss. So a sound or a cloud of smoke must hang on what every machine has: the act and its time (`SND` in `captainTick`), or on the projectile when it appears
+  (`make` in `flykinds.js` gets the game as its fourth parameter). A `voice()` in the thinking code is heard by the host alone.
+- **Prize:** `Eightfinger's Hat` (`caphat`): his own hat with a crab on it that looks about, snaps and ducks when you run. A green patch on the crab was a mix with a negative share that ran over into the next color: mix only with 0 to 1.
+- `flykinds.js`: a thing that flies has its look in `KINDS[kind]` (`glow, make, turn, tick`), next to whoever throws it.
+- Traps found on the way: `new THREE.Vector4()` is (0,0,0,1); a boss's `art` name must be new over all levels (Captain Graves had `Captain`); the test whether a boss is in view has to know that he is up in the air (`shift`, `alt`).
+- **Things bosses throw were never seen in the air** (levels 7, 27, 29 and at first here): a projectile's `gravity` counts in units of 980, these gave it in units a second squared, so the thing was in the ground one picture later. Skarn's axes
+  could not even hit. `Projectiles.spawn` now takes both (over 20 means a second squared). His axes lead less than was written there (0.25 and 0.6 of the way) and hit a running player about once in an attack. A teammate saw any thrown thing that
+  `THROWN` in net.js does not know as a ball of light: Skarn's axes, Granny's bottles. Kinds out of `flykinds.js` are known by themselves; `tests/names.py` says what is missing.
+- `this.gr` was a number of the base rule (goals met) that the host sends over: on a guest it wrote over the grating and his end threw an error. `tests/names.py` now lists fields a class sets over the class above it. Two machines, whole
+  level: `coop_whole.py fleet`; the Captain on both, with what each hears: `coop_cap.py`.
+- **How hard**: `app.py` 1739 +- 285 damage a minute (level 31: 1568 to 1669, level 29: 1663). `dodge_g.py`, a player who keeps running round him: cuts 0.4 / 1.1 / 1.0 hits an attack, pistols 0.8 of 3, 1.1 of 5, 1.1 of 7, a bottle 1.1, anchor 0.6.
+  523 draws and 1.8 million triangles at the most (level 31: 558 and 2.7).
+- Tools: `tests/review/dodge_g.py` for the attacks; whole level by bot: `seabot.py`; scenes with him: `tests/gob/play.py fleet`.

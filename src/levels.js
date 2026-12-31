@@ -39,6 +39,7 @@ export const LEVEL_LINE = {
   bigthrone: 'The goblin king has drunk all of the witch\u2019s brew. He is as big as a house, and he shrinks when he gets hurt.',
   granny: 'The garden of the goblins\u2019 witch. Everything in it is huge, and her brew can make you huge too.',
   harbor: 'The gnomes\u2019 harbor on a stormy morning. The seafolk row in by the boatload, and the harbor\u2019s cannons are yours to use.',
+   fleet: 'Giant old warships, pulled up from the bottom of the sea and tied together. Shoot the ropes on a mast and it falls on whoever is in the way.', 
   cistern: 'The flooded hall at the bottom of the well. The old kings kept a giant axolotl here as a pet. Nobody has fed it for a thousand years.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room
