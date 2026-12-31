@@ -349,6 +349,7 @@ function vmMat(color, glow) {
 const dispMats = new Map(), DOCC = { uOcc: { value: null }, uOccLo: { value: new THREE.Vector3() }, uOccInv: { value: new THREE.Vector3() }, uOccCell: { value: 1 }, uOccOn: { value: 0 }, uInf: { value: 0 }, uLxEye: { value: new THREE.Vector3() }, uGunInv: { value: new THREE.Matrix4() }, sunDir: { value: new THREE.Vector3(0.45, 0.75, 0.6).normalize() }, litTint: { value: new THREE.Vector4(1.02, 1, 0.96, 1.05) }, shadowTint: { value: new THREE.Vector4(0.6, 0.62, 0.72, 0.86) } };
 // (NOTES 432) the same on a gun out in the world (a teammate's, your gnome's in the menus): lit by the place it is in. For guns with a painted skin, whose pattern the world's own material cannot draw
 const WOCC = { uOcc: { value: null }, uOccOn: { value: 0 }, uInf: { value: 0 }, uLxEye: { value: new THREE.Vector3() }, uGunInv: { value: new THREE.Matrix4() } };
+const welded = new Map();   // (NOTES 590) mergeStatic's meshes, by what they were made of
 function fineDisplay(g, key, world = false) {
   g.position.set(0, 0, 0); g.quaternion.identity(); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
   const by = new Map(), list = [], go = (o) => { if (!o.visible) return; if (o.isMesh && o.geometry.attributes.normal && o.material.uniforms && o.material.uniforms.uColor) { list.push(o); if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } for (const c of o.children) go(c); }; go(g);
@@ -684,7 +685,7 @@ export class ViewModel {
   }
   clear() {
     for (const m of this.lumps || []) m.removeFromParent(); this.lumps = []; this.lumpJob = null;   // Infection's growths go with the gun they were fitted to
-    for (const p of this.parts) { p.removeFromParent(); if (p.userData.merged) p.geometry.dispose(); }
+    for (const p of this.parts) { p.removeFromParent(); if (p.userData.merged && !p.geometry.userData.kept) p.geometry.dispose(); }
     this.parts = [];
     this.bow = null; this.bowStr = null;
     this.supWrist = null; this.MagRoot = this.PumpRoot = this.SpinPart = this.CylPart = this.DoorRoot = this.support = this.supHand = this.muzzle = this.eject = this.hand = null; this.WhipCoil = null; this.whipPts = null;
@@ -1479,6 +1480,9 @@ export class ViewModel {
       for (const m of P.children) { if (!m.isMesh || keep.has(m) || m.children.length || !m.material.uniforms || !m.material.uniforms.uMetal) continue; if (!by.has(m.material)) by.set(m.material, []); by.get(m.material).push(m); }
       for (const [mat, list] of by) {
         if (list.length < 2) continue;
+        // (NOTES 590) the same parts in the same places are the same mesh: it is kept, not welded again at every swap
+        let hk = list.length + '|'; { let a = 7, b = 11; for (const m of list) { m.updateMatrix(); a = (Math.imul(a, 31) + m.geometry.id) | 0; const e = m.matrix.elements; for (let q = 0; q < 16; q++) b = (Math.imul(b, 33) + Math.round(e[q] * 512) + q) | 0; } hk += a + '|' + b; }
+        const had = welded.get(hk); if (had) { welded.delete(hk); welded.set(hk, had); for (const m of list) m.removeFromParent(); const M = new THREE.Mesh(had, mat); M.userData.merged = true; P.add(M); this.parts.push(M); continue; }
         let n = 0; const src = list.map((m) => { let g = flatCache.get(m.geometry); if (!g) { g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; flatCache.set(m.geometry, g); } n += g.attributes.position.count; return g; });
         const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), edg = new Float32Array(n); let k = 0;
         list.forEach((m, i) => {
@@ -1491,6 +1495,7 @@ export class ViewModel {
           m.removeFromParent();
         });
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aEdge', new THREE.BufferAttribute(edg, 1));
+        g.userData.kept = true; welded.set(hk, g); if (welded.size > 260) { const k = welded.keys().next().value; welded.get(k).dispose(); welded.delete(k); }
         const M = new THREE.Mesh(g, mat); M.userData.merged = true; P.add(M); this.parts.push(M);
       }
     }

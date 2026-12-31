@@ -1280,6 +1280,7 @@ async function loadLevel() {
       for (const i of R) Q.push(() => bodyAhead(ENEMY_CREATURES[i])); let tq = performance.now(); for (const f of Q) { try { f(); } catch (e) { console.warn('ahead', e); } if (performance.now() - tq > 50) { await paint(); if (my !== loadN) return; tq = performance.now(); } } }
     { const t1 = performance.now(); while (rigsBusy() && performance.now() - t1 < 20000) { await new Promise((q) => setTimeout(q, 40)); if (my !== loadN) return; } }   // (NOTES 550) every body the level has asked for
     if (G.env) G.env.at = true; for (let i = 0; i < 3; i++) G.step(1 / 60, { ...idle, choice: [0, 0, 0, 0] });
+    try { P.handsReady(); } catch (e) { console.warn('hands', e); } await paint(); if (my !== loadN) return;   // (NOTES 590) the hands on every gun you carry, here and not at the first swap
     const w = await warmLevel(G, (k) => curtain.set(0.26 + 0.54 * k)); if (my !== loadN) return; const yaw = P.yaw, pitch = P.pitch;
     SunShadow.pace = 400;   // (all that the wide shadows are cast by, made in one go)
     for (let k = 1; k <= 4; k++) { P.yaw = yaw + k * Math.PI / 2; P.pitch = 0; P.updateCamera(0.016); G.render(); curtain.set(0.8 + 0.05 * k); await paint(); if (my !== loadN) return; } P.yaw = yaw; P.pitch = pitch; P.updateCamera(0.016); G.render(); await paint(); window.__loaded = { ...w, all: performance.now() - t0 };

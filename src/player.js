@@ -528,7 +528,7 @@ export class Player {
     this.tickAbility(dt);
     this.fxRecOff(fxRec, dt);
     if (this.leapN) { this.leapTop = Math.max(this.leapTop ?? this.pos.y, this.pos.y); if (this.grounded && this.game.time - this.leapAt > 0.12) this.leapLand(); } if (this.grounded && this.rjAir) { this.rjAir = false; this.rjShots = 0; }   // (NOTES 358) Boomtown: the 2 rockets in the air come back the moment you touch the ground
-    if (!this.gunAsk && this.game.descent && this.game.descent.level && !(this.game.village && this.game.village.on)) { this.gunAsk = true; if (!this.game.range) this.gunReady(); this.handsReady(); }   // the first moment of a level
+    if (this.game.descent && this.game.descent.level && !(this.game.village && this.game.village.on)) { if (!this.gunAsk) { this.gunAsk = true; if (!this.game.range) this.gunReady(); } let sg = ''; for (const S of this.weapons) sg += S.def + ','; if (sg !== this.gunSig) { this.gunSig = sg; this.handsReady(); } }   /* (NOTES 590) whenever the guns he carries are others than before: it was once, and in co-op that was before the second gun was there. The first swap then stood still for up to 0.4 s, while the hands on that gun were carved */   // the first moment of a level
     if (this.gunLate && (this.game.enemies.length < 3 || this.game.descent && this.game.descent.cleared)) { this.gunLate = false; if (!this.game.range) this.gunReady(); }   // (NOTES 542) a new gun can drop from here on: its model is made when it is quiet, not in the middle of a fight
     this.tickMelee(dt, menu);
     if (In.back) { if (menu) this.closeMenu(); else this.showInventory = !this.showInventory; }

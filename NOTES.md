@@ -5352,3 +5352,9 @@ A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance
 - Facets on skin and cloth were lit too evenly at their corners (a patchwork of tiles on the skull): corner light with inset 0.14 (`INSET`) instead of 0.30.
 - Studio: `look.sh` takes `"jaw": 28` (mouth open that wide) and `"inside": 1` (walls seen from behind in magenta). `tools/look/mouths.sh OUT SETS NAMES JAW INSIDE LOD` shows six sides of every head with its mouth open.
 - The seafolk (not in the game yet) have the same hoop jaws: Finling, Eel, Angler, Brinewitch get a cut-out mouth before their chapter goes live.
+
+## 590. Co-op: swapping guns made the game stand still (user, 12-30 18:17: "Emergency- swapping weapons in multiplayer causes a serious lag spike in the game")
+Measured with two games joined, both through the loading screen (`tests/review/coop_real.py`): the frame in which the gun changed took up to 440 ms on the swapper's screen and 20 to 50 ms on his friend's; now 12 to 28 and 3 to 12.
+- **His own screen**: the hands on a gun are carved the first time it is held (0.1 to 0.4 s). They are made ahead for every gun you carry, but that was asked once, at the first moment of a level, and in co-op the second gun is not there yet at that moment. Now `handsReady` runs behind the loading screen (`loadLevel`) and again whenever the guns you carry are others than before (`gunSig` in player.js).
+- **His friend's screen**: `Ghost.fitGun` built the gun from nothing at every swap (and never gave the old one back). `Ghost.gunModel` keeps each gun once made, and the other guns a teammate carries (`wl` in what he sends) are made ahead one at a time.
+- `mergeStatic` keeps its welded meshes (`welded`), and the shading of a gun (`gunlook.occlusion`) is kept for 40 guns, not 10.
