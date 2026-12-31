@@ -6,7 +6,7 @@ export const GRENADES = [
   { name: 'Shock', color: [0.75, 0.6, 1], hex: '#c4a0ff', radius: 380, dmg: 0.5, weight: 2, desc: 'Stuns enemies and jumps between them.' },
   { name: 'Cluster', color: [1, 0.85, 0.3], hex: '#ffd84d', radius: 260, dmg: 1.3, weight: 1.5, desc: 'Splits into 5 smaller bombs.' },
   // not dropped: the Bomber's satchel and the two workbench alt-fire payloads
-  { name: 'Satchel', color: [1, 0.55, 0.15], hex: '#ffa23a', radius: 460, dmg: 1.8, weight: 0, desc: '' },
+  { name: 'Satchel', color: [1, 0.55, 0.15], hex: '#ffa23a', radius: 390, dmg: 1.8, weight: 0, desc: '' },
   { name: 'Gravity', color: [0.7, 0.45, 1], hex: '#b58cff', radius: 520, dmg: 1.5, weight: 0, desc: '' },
   { name: 'Underbarrel', color: [1, 0.8, 0.4], hex: '#ffd070', radius: 320, dmg: 1.5, weight: 0, desc: '' },
   { name: 'Bomb', color: [1, 0.72, 0.3], blast: [1, 0.6, 0.2], hex: '#ffc24a', radius: 480, dmg: 3, weight: 0, desc: '' },   // (NOTES 515) out of the satchel, on the dragon's back

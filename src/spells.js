@@ -5,6 +5,7 @@
 // shorter cooldown, after which it no longer shows up. Thirty spells are for everyone; each class has four of its own
 // that only that class can find. What they do is in spellrun.js; this file is their names, cooldowns, words and icons.
 import { RARITY_HEX } from './data.js';
+import { COOL } from './cooldowns.js';
 
 export const SPELL_RARITY = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 export const spellHex = (sp) => RARITY_HEX[SPELL_RARITY[sp.rar]];
@@ -173,6 +174,7 @@ export const CLASS_SPELLS = { gunner: [['unload', 1], ['sentry', 3], ['imbue', 5
   // (NOTES 215) the five older classes, each with the four spells that were written for it
   gunslinger: [['fan', 1], ['ricochet', 3], ['quickhands', 5], ['highnoon', 8]], brawler: [['haymaker', 1], ['whirlwind', 3], ['battlecry', 5], ['bloodrage', 8]],
   engineer: [['tesla', 1], ['mines', 3], ['repair', 5], ['orbital', 8]], sniper: [['grapple', 1], ['rift', 3], ['owl', 5], ['chopper', 8]], bomber: [['napalm', 1], ['cluster', 3], ['mortar', 5], ['carpet', 8]] };
+for (const c in CLASS_SPELLS) CLASS_SPELLS[c].forEach(([k], i) => { SPELL[k].cd = [COOL[c][i + 1], COOL[c][i + 1]]; });   // (NOTES 589) cooldowns.js has them all
 export const spellCd = (sp, n) => sp.cd[Math.max(0, Math.min(1, (n | 0) - 1))];
 export const cdText = (s) => (s % 1 ? s.toFixed(1) : String(s)) + 's';
 

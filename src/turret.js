@@ -1,7 +1,7 @@
 // The Engineer's turret. It fires whatever gun is bound to it: press F on it while holding a gun and that gun is the
 // turret's from then on (you get back whatever it held before). With nothing bound it fires a built-in sentry gun.
 import * as THREE from 'three';
-import { DATA, hexRGB, RARITY_HEX, zombieHealth } from './data.js';
+import { DATA, hexRGB, RARITY_HEX, zombieHealth, spellRef, spellBossK } from './data.js';
 import { toonMaterial } from './render.js';
 import { PRIM } from './world.js';
 import { ViewModel } from './viewmodel.js';
@@ -184,11 +184,12 @@ export class ShoulderTurret {
   }
   fire(E, aim, S, P) {
     const G = this.game, T = S.T, rate = T.rate * S.rate; this.cd = 1 / rate; this.kick = 1; this.spits = !T.flame && !T.chains; this.A.kick = Math.min(1.4, this.A.kick + 0.7); this.spinV = 26; this.heat += 0.16;
-    const round = Math.max(1, G.round), base = 1.5 * Math.max(26 * (1 + 0.15 * (round - 1)), zombieHealth(round) * 0.12) * S.dmg * T.dmg;   // (NOTES 316, 317) 1.5 (was 2, and evolving to 4x): it also takes your damage bonuses
+    const round = Math.max(1, G.round), base = 1.5 * Math.max(26 * (1 + 0.15 * (round - 1)), spellRef(round) * 0.12) * S.dmg * T.dmg, bk = spellBossK(round);   // (NOTES 316, 317) 1.5 (was 2, and evolving to 4x): it also takes your damage bonuses
     // from: where a shot is reckoned from, close by you (whoever stands right in front of you is hit too). seen: where it is drawn from, some way ahead on the same line (what starts right at the eye fills the screen). there: where it is for a teammate
     const from = this.A.world(this.tip, 56), there = onBack(P, 'gun'), col = hexRGB(T.col), seen = this.A.world(this.tip, Math.max(56, Math.min(150, aim.distanceTo(from) * 0.4)));
     if (!T.flame || Math.random() < 0.3) gunSound(G.audio, T.snd, T.flame ? 0.18 : 0.28, false);
     const hit = (O, d, at, dir, coef) => {
+      if (O.isBoss) d *= bk * 0.5;   // (NOTES 589) it aims by itself: on a boss it was worth as much as a gun
       P.turretHitting = true; try { P.dealDamage(O, d, at, dir, O.headAt(at), coef, false, S.crit, S.burn > 0 ? d * 0.3 * S.burn : 0, 0, 0); } finally { P.turretHitting = false; }
       if (S.steal > 0) P.combatHeal(d * S.steal);
       for (const u of S.procs) { const U = DATA.upgrades[u]; if (Math.random() < U.chance * coef * (1 + P.stat('ProcChance'))) P.executeProc(U, 1, O, at, d, 'OnHit'); }

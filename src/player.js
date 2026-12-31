@@ -2,6 +2,7 @@
 // mantle, grapple, ground slam, jump pads), camera feel (bob, roll, FOV kick, recoil springs, shake), gunplay
 // (hitscan/pierce, beams, flames, chain lightning, projectiles, crits, headshots), 120 upgrades with proc
 // triggers, and every casino station.
+import { COOL } from './cooldowns.js';
 import { letAt } from './castmoves.js';
 import { favOf as levelFav } from './levels.js';   // (NOTES 276) the mods a level favours
 import { buildHit, buildKill, buildHurt, buildTick, buildChanged, buildNote } from './builds.js';
@@ -29,7 +30,7 @@ import { Lights } from './lights.js';
 import { Meta } from './meta.js';
 import { bodyStats } from './cosmetics.js';
 import {
-  diff, DATA, STATS, TONICS, zombieHealth, payScale, effRound, levelK, SUITS, SUIT_BONUS, SUIT_HEX, SYMBOLS, VAULT_COST, RARITIES, RARITY_HEX, rarityIndex, luckMult, luckRerollChance, rollRarity, rollUpgradeOfRarity,
+  diff, DATA, STATS, TONICS, zombieHealth, spellRef, spellBossK, payScale, effRound, levelK, SUITS, SUIT_BONUS, SUIT_HEX, SYMBOLS, VAULT_COST, RARITIES, RARITY_HEX, rarityIndex, luckMult, luckRerollChance, rollRarity, rollUpgradeOfRarity,
   rollWeaponOfRarity, rarityPrice, hexRGB, lerp3, lin, randInt, frandRange,
 } from './data.js';
 
@@ -148,7 +149,7 @@ export class Player {
   maxDash() { return 1 + Math.round(this.stat('DashCharges')); }
   maxAirJumps() { return 1 + Math.round(this.stat('ExtraJumps')); }
   dashCooldown() { return 1.8 / (1 + Math.max(0, this.stat('DashCooldown'))); }
-  grappleCooldown() { return 3 * (this.cls && this.cls.id === 'sniper' ? this.up('1', 'cd') : 1) / (1 + Math.max(0, this.stat('GrappleCooldown'))) * (this.alt && this.alt('hookCd') ? 0.6 : 1); }   // Quick Reel (NOTES 302)
+  grappleCooldown() { return COOL.sniper[1] * (this.cls && this.cls.id === 'sniper' ? this.up('1', 'cd') : 1) / (1 + Math.max(0, this.stat('GrappleCooldown'))) * (this.alt && this.alt('hookCd') ? 0.6 : 1); }   // Quick Reel (NOTES 302)
   maxWallRun() { return 1.4 + this.stat('WallRunTime'); }
   // wall-run stamina: drains while on a wall, only comes back with your feet on the ground
   maxWallStam() { return 3 + this.stat('WallRunTime') * 2; }
@@ -182,6 +183,8 @@ export class Player {
   }
   // flat-damage upgrades keep pace with enemy health: x1 on round 1, growing as enemies do
   flatScale() { return zombieHealth(Math.max(1, this.game.round)) / 150; }
+  // (NOTES 589) the Sniper's own rifle gets better with every Sniper level: 3% damage and 3% fire rate each
+  rifleK(W) { return this.cls && this.cls.id === 'sniper' && W && W.name.endsWith('Intervention') ? 1 + 0.03 * Meta.clsLevel('sniper') : 1; }
   power() { return Math.max(25, this.weaponDps(true) * 0.5); }
   // spell power (NOTES 115): what class spells scale with: 30, +3 a class level past the first, and whatever adds SpellPower
   // (NOTES 215) The Mage's spells are its damage, and enemies get tougher every level while spell power only moved with
@@ -1271,16 +1274,16 @@ export class Player {
     catch (e) { console.error(e); this.offCd = 0.2; }
     finally { this.fireCd = cd; this.active = a; this.reloading = rl; this.reloadT = rT; this.spool = sp; this.sustain = sus; this.lastShotAt = lsa; this.hotBarrel = hot; this.dualFiring = false; this.aimOverride = null; if (this.rcN !== rc) this.recompute(); }   // (NOTES 295) a kill or a gun level-up while the off hand fired rebuilt the stats for the OFF gun: the main gun lost its mods and their look until a swap
   }
-  grenadeDamage(mult) { return Math.max(250, zombieHealth(this.game.round) * mult) * (1 + this.stat('GrenadeDamage')); }   // keeps pace with the round
+  grenadeDamage(mult) { return Math.max(250, spellRef(this.game.round) * mult) * (1 + this.stat('GrenadeDamage')); }   // keeps pace with the round
   grenadeBlast(t, at, P) {
     this.grenadeBlast0(t, at, P);
     if (this.spells) this.spells.afterBlast(t, at, P);   // Cluster Payload
   }
   grenadeBlast0(t, at, P) {
-    const N = GRENADES[t], G = this.game, sat = !!(P && P.satchel), R = N.radius * (sat ? this.up('f', 'size') : 1) * (1 + this.stat('ExplosionRadius')), dmg = (P && P.altDmg ? P.altDmg : this.grenadeDamage(N.dmg)) * (sat ? this.up('f', 'dmg') : 1);
+    const N = GRENADES[t], G = this.game, sat = !!(P && P.satchel), R = N.radius * (sat ? this.up('f', 'size') : 1) * (1 + this.stat('ExplosionRadius')), dmg = (P && P.altDmg ? P.altDmg : this.grenadeDamage(N.dmg)) * (sat ? this.up('f', 'dmg') : P && P.child ? 0.6 : 1);   // (NOTES 589) child: the five small bombs of a cluster grenade hit less hard than the grenade
     if (t === 6) { this.wells.push({ at: at.clone(), t: 2.2, r: R, dmg }); G.fx.rune(at, R, N.color, 2.2); this.play('S_Grapple', 0.7, 0.5); return; }   // gravity: pull first, burst later
     const near = () => G.enemies.filter((E) => !E.dead && !E.burrowed && E.spotTo(at).distanceTo(at) < R + E.girth);
-    this.explodeAt(at, R, dmg, 0, true, false, N.blast || N.color, null);
+    this.blastBossK = P && P.altDmg ? 1 : spellBossK(G.round); try { this.explodeAt(at, R, dmg, 0, true, false, N.blast || N.color, null); } finally { this.blastBossK = 1; }
     if (P && P.satchel) {   // (NOTES 302) Sticky Fire, Big Bang
       if (this.alt('satFire')) this.gzones.push({ at: G.fx.floorAt(at), r: R * 0.8, t: 5, tick: 0, dps: dmg * 0.35 });
       if (this.alt('satKnock')) for (const E of near()) { if (!E.isBoss) { E.applyKnock(E.pos.clone().sub(at).setY(0).normalize().multiplyScalar(900).add(V3(0, 380, 0))); this.stun(E, 1); } }
@@ -1924,7 +1927,7 @@ export class Player {
     if (W.burst && !echo) { if (!(S.bstLeft > 0)) { S.bstLeft = Math.min(W.burst, Math.max(1, S.ammo)); S.bstI = 0; } C.bstI = S.bstI++; S.bstLeft--; C.bstEnd = S.bstLeft <= 0; C.bstN = S.bstI; }   // (NOTES 431) where in its burst this round is
     if (!echo && this.spells) this.spells.pre(C);
     if (sig && sig.shot && !echo) sig.shot(this, S, W, sg, C);
-    const rate = (this.spells ? this.spells.rate() : 1) * this.momFire() * W.rate * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (G.descent && G.descent.rule ? G.descent.rule.hasteK() : 0) + (this.adrenT > G.time ? this.stat('Adrenaline') : 0) + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1) * (this.keyId === 'k_bottom' ? 0.7 : this.keyId === 'k_spin' ? 0.7 + 0.9 * Math.min(1, (this.sustain || 0) / 2) : 1);   // a crank gun starts slow and ends faster than its listed rate
+    const rate = (this.spells ? this.spells.rate() : 1) * this.momFire() * W.rate * this.rifleK(W) * (1 + this.stat('RampFire') * Math.min(1, (this.sustain || 0) / 2)) * Math.max(0.2, 1 + this.stat('FireRate') + (G.descent && G.descent.rule ? G.descent.rule.hasteK() : 0) + (this.adrenT > G.time ? this.stat('Adrenaline') : 0) + (this.deadeyeT > 0 && this.cv === 'fan' ? 0.6 : 0) + (this.ktT > 0 ? (this.ktN || 0) * this.S.KillTempo : 0)) * (1 + 0.03 * this.evoTier(S)) * (this.deadeyeT > 0 ? 1.5 : 1) * (gunFeel(W).spool ? 0.4 + 0.75 * (this.spool || 0) : 1) * (sig && sig.rate ? sig.rate(this, S, W, sg) : 1) * (this.keyId === 'k_bottom' ? 0.7 : this.keyId === 'k_spin' ? 0.7 + 0.9 * Math.min(1, (this.sustain || 0) / 2) : 1);   // a crank gun starts slow and ends faster than its listed rate
     const mag = this.magSize(S), full = S.ammo >= mag, last = S.ammo <= Math.max(1, mag / 3);
     if (!echo) { this.fireCd = 1 / rate; if (W.burst) { const gap = Math.min(0.055, 0.4 / rate); this.fireCd = C.bstEnd ? (C.bstN || W.burst) / rate - gap * ((C.bstN || W.burst) - 1) : gap; }   /* the rate is the rounds a second over the whole burst */ if (!free && this.deadeyeT <= 0 && !(this.spells && this.spells.free())) { if (Math.random() >= this.stat('AmmoSave')) { S.ammo--; if (this.keyId === 'k_bottom' && S.reserve > 0) { S.ammo++; S.reserve--; } } else if (this.stat('FreeCrit') > 0) C.freeCrit = true; } }   // Feed Loop, pressed: the free ones crit
     const multi = W.pellets * Math.min(this.game.descent ? 6 : 2, this.stat('Multishot'));   // extra projectiles scale with the gun's own count, and deal half damage
@@ -1942,9 +1945,9 @@ export class Player {
     const finalRound = wasLast && S.ammo === 0 && mag >= 3 && this.stat('FinalRound') > 0 && W.mode !== 'Beam' && W.mode !== 'Flame';   // Outlaw's Nerve
     if (finalRound) damage *= 1 + this.stat('FinalRound');
     if (S.hot > 0) { damage *= 1.35; S.hot--; }                              // a perfect active reload
-    if (this.aiming && this.cls.id === 'sniper') damage *= 1.15;
+    if (this.aiming && this.cls.id === 'sniper') damage *= 1.25; damage *= this.rifleK(W);
     this.aimHold = 0;
-    const pierce = W.pierce + this.statRoll('Pierce') + (this.evoTier(S) >= 3 ? 1 : 0) + (this.aiming && this.cls.id === 'sniper' ? 2 : 0) + C.pierce + (this.spells ? this.spells.pierce() : 0);
+    const pierce = W.pierce + this.statRoll('Pierce') + (this.evoTier(S) >= 3 ? 1 : 0) + (this.aiming && this.cls.id === 'sniper' ? 3 : 0) + C.pierce + (this.spells ? this.spells.pierce() : 0);
     C.base = damage;
     const muzzle = this.dualFiring && G.vm.offMuzzle ? G.vm.offMuzzle() : G.vm.muzzleWorld();
     Lights.flash(muzzle, 0xffc478, 460, 0.7, 0.06);   // the shot lights the room for a moment (NOTES 198)
@@ -2254,6 +2257,7 @@ export class Player {
     if (E.tetherUntil > G.time) this.tetherShare(E, dealt);
     if (!fromProc && this.procDepth < 1) buildHit(this, E, at, dealt, crit, head);
     const killed = E.dead;
+    if (killed && head && C && !fromProc && this.cls.id === 'sniper' && C.S && C.S.def >= 0 && C.S.ammo < this.magSize(C.S)) { C.S.ammo++; this.play('S_Fit', 0.4, 1.7); }   // (NOTES 589) the Sniper: a headshot kill puts a round back in the magazine
     this.dmgAll = (this.dmgAll || 0) + (dealt > 0 ? dealt : 0);   // (NOTES 212) everything you did this run, gun or not: the leaderboard's number
     this.ridersOnHit(E, dealt, killed, at, fromProc, burn > 0 || slow > 0);
     sigAfter(this, E, dealt, killed, dir);
@@ -2365,7 +2369,7 @@ export class Player {
       E.lastHitExplosive = true;
       if (this.S.BlastBurn && !E.dead) E.applyBurn(damage * this.S.BlastBurn, 3);
       if (this.S.BlastStun && !E.dead && !E.isBoss && !E.elite) this.stun(E, this.S.BlastStun);   // Concussive
-      this.dealDamage(E, damage * fall, E.pos, E.pos.clone().sub(at).normalize(), false, procCoef * 0.5, fromProc, 0, 0, 0, 0, fromProc ? [1, 0.6, 0.3] : WHITE);
+      this.dealDamage(E, damage * fall * (E.isBoss ? this.blastBossK || 1 : 1), E.pos, E.pos.clone().sub(at).normalize(), false, procCoef * 0.5, fromProc, 0, 0, 0, 0, fromProc ? [1, 0.6, 0.3] : WHITE);
       if (!E.dead) E.applyKnock(safeN2(E.pos.clone().sub(at)).multiplyScalar(250).add(V3(0, 250, 0)));
     }
     if (selfKnock) {
@@ -3012,13 +3016,13 @@ export class Player {
       this.rushT -= dt;
       this.vel.x = this.rushDir.x * 2500; this.vel.z = this.rushDir.z * 2500; if (this.vel.y < 0) this.vel.y *= 0.5;
       const W = MELEE[this.meleeDef], pw = this.stat('AbilityPower');
-      const dmg = Math.max(W.dmg * (1 + this.stat('MeleeDamage')) * honeDamage(this.meleeTier || 0) * 2.2 * (1 + 0.06 * Math.max(0, effRound(G.round) - 1)), zombieHealth(G.round)) * (1 + pw) * this.up('f', 'dmg');
+      const dmg = Math.max(W.dmg * (1 + this.stat('MeleeDamage')) * honeDamage(this.meleeTier || 0) * 2.2 * (1 + 0.06 * Math.max(0, effRound(G.round) - 1)), spellRef(G.round)) * (1 + pw) * this.up('f', 'dmg');
       this.inRush = true;
       for (const E of G.enemies) {
         if (E.dead || E.burrowed || this.rushHits.has(E)) continue;
         if (Math.hypot(E.pos.x - this.pos.x, E.pos.z - this.pos.z) > 150 + (E.hitR || E.radius) || Math.abs(E.pos.y - this.pos.y) > 260) continue;
         this.rushHits.add(E); this.meleeHitting = true;
-        this.dealDamage(E, dmg, E.pos, this.rushDir, false, 1, false, 0, 0, 0, 0, [1, 0.6, 0.3]);
+        this.dealDamage(E, E.isBoss ? dmg * spellBossK(G.round) : dmg, E.pos, this.rushDir, false, 1, false, 0, 0, 0, 0, [1, 0.6, 0.3]);
         if (!E.dead && !E.isBoss) { E.applyKnock(this.rushDir.clone().multiplyScalar(700).add(V3(0, 320, 0))); if (pw > 0) E.applyStun(1.2); if (this.alt('rushStun')) this.stun(E, 1); }   // Trample (NOTES 302)
         this.addShake(0.25);
       }
@@ -3402,7 +3406,7 @@ export class Player {
     const S = this.slot; if (S.def < 0) return null; const W = DATA.weapons[S.def], st = (n) => this.stat(n);
     const extra = Math.min(this.game.descent ? 6 : 2, st('Multishot'));
     const sg = sigOf(W), sh = sg && sg.sheet ? sg.sheet(this, S, W) : null;
-    const dmg = (W.dmg + this.passiveDmg(W)) * this.evoMult(S) * Math.max(0.1, 1 + st('Damage')) * ((sh && sh.dmg) || 1), rate = W.rate * (1 + st('FireRate')) * (1 + 0.03 * this.evoTier(S));
+    const dmg = (W.dmg + this.passiveDmg(W)) * this.evoMult(S) * Math.max(0.1, 1 + st('Damage')) * ((sh && sh.dmg) || 1) * this.rifleK(W), rate = W.rate * this.rifleK(W) * (1 + st('FireRate')) * (1 + 0.03 * this.evoTier(S));
     const crit = sg && sg.noCrit ? 0 : Math.min((sg && sg.critCap) || 0.75, 0.05 + (W.critBonus || 0) + st('CritChance')), critX = 2 + st('CritDamage');
     const perShot = dmg * W.pellets * (1 + extra * 0.5);
     return { name: W.name, cls: W.cls, damage: dmg, pellets: W.pellets * (1 + extra), rate, dps: perShot * rate * (1 + crit * (critX - 1)), mag: this.magSize(S), reserve: this.reserveSize(S), reload: W.reload / Math.max(0.2, 1 + st('ReloadSpeed') + (W.one ? st('FireRate') : 0)),

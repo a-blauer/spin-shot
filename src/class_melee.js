@@ -3,10 +3,11 @@
 //   { name, cd (seconds), range, arc (degrees, 360 = all round), pct (of spell power), knock, lift, col, extra }
 //   extra: 'stun' (seconds of stagger), 'slow', 'burn', 'pull' (drags them in instead of pushing)
 // (NOTES 544) only the classes that have no ability of their own on hold Q. The others had a second blast on Z
+import { COOL } from './cooldowns.js';
 export const CLASS_MELEE = {
-  gunner: { name: 'Concussive Blast', cd: 6, range: 760, arc: 100, pct: 0.5, knock: 2300, lift: 480, col: [1, 0.8, 0.35], hex: '#ffcd5a', text: 'Damages enemies in front of you and knocks them back.' },
-  mage: { name: 'Warping Blast', cd: 6, range: 780, arc: 90, pct: 0.9, knock: 1900, lift: 320, col: [0.75, 0.5, 1], hex: '#b98cff', warp: true, text: 'Damages enemies in front of you and knocks them back.' },
-  gunslinger: { name: 'Gilded Strike', cd: 5, range: 650, arc: 75, pct: 1.0, knock: 900, lift: 260, col: [1, 0.82, 0.35], hex: '#ffcd5a', extra: { stun: 1, mark: 0.2, markT: 4 }, gild: true, text: 'Stuns enemies in front of you and marks them. Marked enemies take more damage from you.' },   // (NOTES 307) was Pistol Whip; it replaces Deadeye on hold Q
+  gunner: { name: 'Concussive Blast', cd: COOL.gunner.q, range: 760, arc: 100, pct: 0.5, knock: 2300, lift: 480, col: [1, 0.8, 0.35], hex: '#ffcd5a', text: 'Damages enemies in front of you and knocks them back.' },
+  mage: { name: 'Warping Blast', cd: COOL.mage.q, range: 780, arc: 90, pct: 0.9, knock: 1900, lift: 320, col: [0.75, 0.5, 1], hex: '#b98cff', warp: true, text: 'Damages enemies in front of you and knocks them back.' },
+  gunslinger: { name: 'Gilded Strike', cd: COOL.gunslinger.q, range: 650, arc: 75, pct: 1.0, knock: 900, lift: 260, col: [1, 0.82, 0.35], hex: '#ffcd5a', extra: { stun: 1, mark: 0.2, markT: 4 }, gild: true, text: 'Stuns enemies in front of you and marks them. Marked enemies take more damage from you.' },   // (NOTES 307) was Pistol Whip; it replaces Deadeye on hold Q
 };
 // each class's own grenade (an index into GRENADES): the only kind it finds
 export const CLASS_GRENADE = { mage: 2, gunner: 1, gunslinger: 0, brawler: 0, engineer: 3, sniper: 2, bomber: 4 };

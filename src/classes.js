@@ -7,6 +7,7 @@ import './cores.js';
 import { buildOf, countBuilds } from './builds.js';
 import { DATA, RARITIES, rarityIndex } from './data.js';
 import { Meta } from './meta.js';
+import { COOL } from './cooldowns.js';
 
 export const CLASSES = [
   // The Gunner (NOTES 115): the class every player starts as. No F ability: four spells on 1 to 4 instead, opened as the
@@ -29,19 +30,19 @@ export const CLASSES = [
     blurb: 'Carries 3 guns, and shoots and reloads faster.',
     kit: ['Spells on 1 to 4: Fan the Hammer, Ricochet Rounds, Quick Hands, High Noon (class levels 1, 3, 5 and 8)', 'Hold Q - Gilded Strike: dazes and marks enemies. Marked enemies take more damage from you', 'Three guns. +10% fire rate, +15% reload speed', 'Grenades: Frag'],
     stats: [['FireRate', 0.1], ['ReloadSpeed', 0.15]] },
-  { id: 'brawler', name: 'Brawler', passive: '+20% damage to nearby enemies, +40 max health and +10 armor.', ability: 'Bull Rush', short: 'RUSH', cd: 7, hex: '#ff6a4d',
+  { id: 'brawler', name: 'Brawler', passive: '+20% damage to nearby enemies, +40 max health and +10 armor.', ability: 'Bull Rush', short: 'RUSH', cd: COOL.brawler.f, hex: '#ff6a4d',
     blurb: 'Fights up close, with more health and armor.',
     kit: ['Spells on 1 to 4: Haymaker, Whirlwind, Battle Cry, Bloodrage (class levels 1, 3, 5 and 8)', 'Hold Q - Bull Rush: a charge through a crowd; nothing can hurt you while you charge', '+20% damage to enemies close by, +40 max health, +10 armor', 'Bloodrage puts a katana in your hands: fire swings it, hold aim to wind up a heavy blow'],
     stats: [['CloseDamage', 0.2], ['MaxHealth', 40], ['Armor', 10]] },
-  { id: 'engineer', name: 'Engineer', passive: '+15 armor. Your turret gets stronger with every Engineer level.', ability: 'Turret', short: 'TURRET', cd: 30, hex: '#6ec8ff',
+  { id: 'engineer', name: 'Engineer', passive: '+15 armor. Your turret gets stronger with every Engineer level.', ability: 'Turret', short: 'TURRET', cd: COOL.engineer.f, hex: '#6ec8ff',
     blurb: 'Uses turrets, mines and drones.',
     kit: ['Spells on 1 to 4: Tesla Coil, Mine Field, Repair Drone, Orbital Ray (class levels 1, 3, 5 and 8)', 'Hold Q - a turret comes out of your back on a mechanical arm for a while and fires on whatever it sees. It gets stronger with your Engineer class level', '+15 armor', 'Grenades: Shock'],
     stats: [['Armor', 15]] },
-  { id: 'sniper', name: 'Sniper', passive: '+40% headshot damage. Aimed shots deal 15% more damage and go through 2 more enemies.', ability: 'Fall Back', short: 'LEAP', cd: 8, hex: '#8fe08f',
+  { id: 'sniper', name: 'Sniper', passive: '+40% headshot damage. Aimed shots deal 25% more damage and go through 3 more enemies. Headshot kills give back 1 round. Your Intervention gets stronger with every Sniper level.', ability: 'Fall Back', short: 'LEAP', cd: COOL.sniper.f, hex: '#8fe08f',
     blurb: 'Long range and headshots, with a grappling hook.',
-    kit: ['Spells on 1 to 4: Grappling Hook, Vortex Rift, Clockwork Owl, Chopper Gunner (class levels 1, 3, 5 and 8)', 'Hold Q - Fall Back: leap back from where you aim and leave a cloud of smoke that slows enemies', 'Brings one gun and an Intervention. +40% headshot damage; aimed shots deal 15% more damage and go through 2 more enemies', 'Grenades: Frost'],
+    kit: ['Spells on 1 to 4: Grappling Hook, Vortex Rift, Clockwork Owl, Chopper Gunner (class levels 1, 3, 5 and 8)', 'Hold Q - Fall Back: leap back from where you aim and leave a cloud of smoke that slows enemies', 'Brings one gun and an Intervention. The Intervention gets 3% more damage and 3% more fire rate with every Sniper level', '+40% headshot damage. Aimed shots deal 25% more damage and go through 3 more enemies', 'Headshot kills with any gun put 1 round back in the magazine', 'Grenades: Frost'],
     stats: [['HeadshotDamage', 0.4]] },
-  { id: 'bomber', name: 'Bomber', passive: '+25% explosion radius. You carry 6 grenades and find them twice as often.', ability: 'Satchel Charge', short: 'SATCHEL', cd: 12, hex: '#ffa23a',
+  { id: 'bomber', name: 'Bomber', passive: '+25% explosion radius. You carry 6 grenades and find them twice as often.', ability: 'Satchel Charge', short: 'SATCHEL', cd: COOL.bomber.f, hex: '#ffa23a',
     blurb: 'Explosives, fire, and extra grenades.',
     kit: ['Spells on 1 to 4: Napalm, Cluster Payload, Mortar Barrage, Carpet Bomb (class levels 1, 3, 5 and 8)', 'Hold Q - Satchel Charge: a heavy bomb, no grenade needed', 'Carries 6 grenades (Cluster), starts with 4, and finds them twice as often', '+25% explosion radius'],
     stats: [['ExplosionRadius', 0.25]] },

@@ -5358,3 +5358,23 @@ Measured with two games joined, both through the loading screen (`tests/review/c
 - **His own screen**: the hands on a gun are carved the first time it is held (0.1 to 0.4 s). They are made ahead for every gun you carry, but that was asked once, at the first moment of a level, and in co-op the second gun is not there yet at that moment. Now `handsReady` runs behind the loading screen (`loadLevel`) and again whenever the guns you carry are others than before (`gunSig` in player.js).
 - **His friend's screen**: `Ghost.fitGun` built the gun from nothing at every swap (and never gave the old one back). `Ghost.gunModel` keeps each gun once made, and the other guns a teammate carries (`wl` in what he sends) are made ahead one at a time.
 - `mergeStatic` keeps its welded meshes (`welded`), and the shading of a gun (`gunlook.occlusion`) is kept for 40 guns, not 10.
+
+## 589. Classes against each other in the late levels; longer cooldowns (user, 12-30 16:14 and 17:51)
+"We also need to buff the sniper to make it more viable- i feel like its not very good late game"; "it seems like the sniper "4" ability is a bit too strong with bosses since they cant be targeted during the duration and it does really high single target dps"; "it seems like the bomber abilities are extremely strong"; "i think almost all spells and abilities need to be longer cooldowns".
+- **New test, `tests/classes/bench.py DIST OUT.jsonl LEVEL SECS SEEDS cls,cls`** (`show.py` prints it): the bot plays one class at class level 15 with all ranks, guns at level 30 with five mods, against the endless horde of a level (level 28) or, with `VAR='window.__bossRun=1'`, against the King; kills a minute, damage by where it came from. HEADS = how often it goes for the head.
+- **What was wrong**: the older classes' spells, the Engineer's turret and all grenades were reckoned by `zombieHealth`, the curve the bosses follow. The hordes grow far slower (NOTES 267, 272). At level 1 a spell of "1.0" dealt one plain enemy's health, at level 30 it dealt 6.5 of them. Now `spellRef` (data.js): never more than 3; a boss takes what he took before (`spellBossK`, `Spellbook.bossK`).
+- **Cooldowns are in one file now, `cooldowns.js`** (spells, hold Q, the hook, the Training Yard's rows all read it). Before / now, seconds:
+  | class | hold Q | 1 | 2 | 3 | 4 |
+  |---|---|---|---|---|---|
+  | Gunner | 6 / 8 | Unload 20 / 22 | Sentry 60 | Imbue 45 | Dual Wield 150 |
+  | Mage | 6 / 10 | Fireball 5 / 8 | Bubble 15 / 24 | Storm 25 / 36 | Wild Magic 90 / 110 |
+  | Gunslinger | 5 / 9 | Fan 8 / 13 | Ricochet 18 / 28 | Quick Hands 10 / 14 | High Noon 30 / 60 |
+  | Brawler | 7 / 11 | Haymaker 6 / 10 | Whirlwind 10 / 17 | Battle Cry 18 / 28 | Bloodrage 30 / 60 |
+  | Engineer | 30 / 42 | Tesla 22 / 32 | Mines 12 / 20 | Repair 26 / 36 | Orbital Ray 45 / 75 |
+  | Sniper | 8 / 11 | Hook 3 | Rift 20 / 26 | Owl 3 / 5 | Chopper 120 |
+  | Bomber | 12 / 20 | Napalm 10 / 20 | Cluster 4 / 12 | Mortar 14 / 28 | Carpet Bomb 22 / 80 |
+- **Bomber** besides: napalm burns 15% less, the satchel's blast is 15% smaller, the five small bombs of a cluster grenade deal 60%.
+- **Sniper**: aimed shots +25% damage (was 15%) and through 3 more enemies (was 2); a headshot kill puts a round back into the magazine (any gun); the Intervention gets 3% damage and 3% fire rate for every Sniper level (`rifleK`, +45% each at 15); the Rift takes 6 to 9 enemies (was 4 to 7) and hurts 1.7 times as much as it closes; the owl dives less often but hits 1.6 times as hard, 22% wider.
+- **Bosses** (`bossCut`): the Chopper Gunner dealt 48,900 damage a second if every round hit, so one flight was nearly all of the King's 495,000: now 12% of that. The owl 35%, the golden revolver (Fan, High Noon) 45%, Tesla Coil and turret 50%: they aim by themselves.
+- **Kills a minute on level 28, before / now**: Bomber 422 / 312, Gunslinger 358 / 284, Brawler 345 / 299, Engineer 322 / 300, Mage 309 / 272, Gunner 275 / 255, Sniper 286 / 278 with one shot in five at the head and 326 with every second one. Guns alone: about 180.
+- At max level the XP balls' three dead buttons are gone (`xpb_ui.js`): they pushed the class's own text out of its panel.
