@@ -186,7 +186,9 @@ export const diff = () => DF;
 export const effRound = (r) => 1 + (Math.max(1, r) - 1) * DF.slope;
 // Health of a basic enemy. Raised across the board (Normal x1.9, Hard x1.6, Nightmare x1.4 on what it was): a starter
 // pistol now takes three body shots in round one, and a horde is something you work through rather than wipe.
-export const zombieHealth = (r0) => { const r = effRound(r0); return 0.85 * DF.hp * (r < 10 ? 150 + 100 * (r - 1) : 950 * Math.pow(1.1, r - 9)); };
+// (NOTES 602) past power 29 it climbs at 0.4 of that: the maps after 30 are given more power so that there are more enemies on them (35 to 42), and by a tenth a power their bosses had three to five times the King's health.
+export const LATE = 29, lateRound = (r) => (r > LATE ? LATE + (r - LATE) * 0.4 : r);
+export const zombieHealth = (r0) => { const r = effRound(lateRound(r0)); return 0.85 * DF.hp * (r < 10 ? 150 + 100 * (r - 1) : 950 * Math.pow(1.1, r - 9)); };
 const oldCount = (x) => 1.05 * (x <= 5 ? 6 + (x - 1) * 4.5 : 24 + (x - 5) * 5);
 // kill pay shrinks as the horde grows so a round is worth about what it was
 export const payScale = (r) => Math.max(0.3, Math.min(2.2, oldCount(1 + (Math.max(1, r) - 1) * 1.25) / zombieCount(r)));   // what a round is worth climbs slowly, and the same on every difficulty   // a round pays the same on every difficulty: fewer enemies, more each

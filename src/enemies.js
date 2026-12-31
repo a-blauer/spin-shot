@@ -63,7 +63,7 @@ export class Enemy {
     }
     if (this.isBoss) {
       const B = this.boss = DATA.bosses[bossIndex];
-      const cycle = Math.max(0, Math.floor((this.round - 5) / 25));
+      const cycle = game.descent && game.descent.level ? 0 : Math.max(0, Math.floor((this.round - 5) / 25));   /* (NOTES 602) rounds of the old endless mode: every boss of a level past power 29 had half as much health again because of it */
       hp = zombieHealth(this.round) * B.hp * (1 + cycle * 0.5) * healthMul;
       this.bodyScale = Math.min(B.scale, B.own ? 3 : B.final ? 2.5 : 2.0) * scaleMul;   // big enough to loom, never so big it is in the rafters
       this.baseSpeed = B.speed;

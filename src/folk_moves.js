@@ -9,6 +9,7 @@ import { TinyGait } from './tiny.js';
 import { GrannyGait } from './granny.js';
 import { CapGait } from './captain.js';
 import { SirGait, MawGait } from './siren.js';
+import { ClatGait } from './clatter.js';
 import { KingGait } from './king.js';
 import { seaStyles, seaGaits, seaStances } from './sea_moves.js';
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, clamp = (x, a, b) => max(a, min(b, x)), mix = (a, b, t) => a + (b - a) * t;
@@ -251,4 +252,4 @@ const ROLE = ['Body', 'Body', 'Body', 'Head', 'Head', 'Ears', 'Ears', 'ArmFront'
 const turned = (F) => { const X = []; for (const [r, b, sd] of LIMBS) { const a = (F.spread[r] || 0) * sd * D2R, q = F.at[r]; if (!a || !q) continue; const m = new THREE.Matrix4().makeRotationZ(-a); m.premultiply(new THREE.Matrix4().makeTranslation(q.p[0], q.p[1], q.p[2])); m.multiply(new THREE.Matrix4().makeTranslation(-q.p[0], -q.p[1], -q.p[2])); X[b] = X[b + 1] = X[b + 2] = m; } return X; };
 export const folkFrame = (n) => { FR.n = n; };
 let SEA = null;
-export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : B.creature === 'King' ? new KingGait(B) : B.creature === 'Captain' ? new CapGait(B) : B.creature === 'Siren' ? new SirGait(B) : B.creature === 'Maw' ? new MawGait(B) : new ((SEA || (SEA = seaGaits(Gait)))[B.creature] || Gait)(B));
+export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : B.creature === 'King' ? new KingGait(B) : B.creature === 'Captain' ? new CapGait(B) : B.creature === 'Siren' ? new SirGait(B) : B.creature === 'Maw' ? new MawGait(B) : /^Clatter/.test(B.creature) ? new ClatGait(B) : new ((SEA || (SEA = seaGaits(Gait)))[B.creature] || Gait)(B));

@@ -1,0 +1,4 @@
+const side=(d=1500,a=0.7,h=330,at=260)=>()=>{const b=F.pa+a;return [F.px+Math.sin(b)*d,F.py+Math.cos(b)*d,h,F.px,F.py,at];};
+F.px=0;F.py=700; me=[0,-400]; act(3); await sim(2.8,hold); await shot('ride eyes'); await v('ride',...side(1000,0.5,300,400)()); await v('ride3',...side(800,2.4,700,430)()); await v('close',...side(620,0.25,640,560)());
+await go('m_snip',[4,1,-1,1,2],[0.9,1.9],[0,900],[0,-300],null); await go('m_rear',[2],[0.75,1.02],[0,900],[0,-300],null); await go('m_dash',[3],[0.6,1.0],[-900,900],[300,-300],null); F.stop(); await sim(2.2,hold); me=[F.px+Math.sin(F.pa)*1150,F.py+Math.cos(F.pa)*1150]; await sim(0.6,hold); F.cast("m_royal",[6,0]); await sim(0.66,hold); await shot("royal"); await sim(0.3,hold); await shot("royal2"); await v("front",...side(1250,0.0,150,420)());
+return [F.kg];

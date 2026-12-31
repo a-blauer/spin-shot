@@ -2,7 +2,7 @@
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); from kit import *; import json
 OUT = sys.argv[1]; reset(); world('#a08c78', 0.8); R = random.Random(11)
 T = math.radians(50); K = 1 / math.sin(T); W, H = 16.0, 9.0   # picture units across and up; world y = up * K
-L = {26: (2.75, 1.55), 27: (8.1, 1.45), 28: (13.25, 2.0), 29: (10.9, 3.95), 30: (5.2, 4.1), 31: (2.35, 5.58), 32: (6.75, 7.0), 33: (11.05, 6.78), 34: (14.0, 7.25)}
+L = {26: (2.75, 1.55), 27: (8.1, 1.45), 28: (13.25, 2.0), 29: (10.9, 3.95), 30: (5.2, 4.1), 31: (2.35, 5.58), 32: (6.75, 7.0), 33: (11.05, 6.78), 34: (14.0, 7.25), 35: (13.35, 5.46)}
 P = {n: np.array([x, y * K]) for n, (x, y) in L.items()}
 def cr(p0, p1, p2, p3, t): return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3)
 def curve(A, n=20): A = [np.array([a, b * K]) for a, b in A]; A = [2 * A[0] - A[1]] + A + [2 * A[-1] - A[-2]]; return np.array([cr(*A[i:i + 4], t) for i in range(len(A) - 3) for t in np.linspace(0, 1, n, endpoint=False)] + [A[-2]])
@@ -99,9 +99,11 @@ sw = lambda nm, a, b, z, rot, s_: put(nm, (x + a, u * K + b, z), rot, s=s_, mat=
 # the Shell Theatre (NOTES 599): the big shell open, its lower half the stage; and she is singing, on the cord one takes for a rope
 x, u = L[34]; ts = .0292; put('mh_stage', (x, u * K, .06), 180, s=ts, mat=vmat(.6, 0, True, 1.16, 1.04)); tz = .06 + 6.296 * ts + .004; put('f_Siren', (x, u * K - .07, tz), 5, s=.165, mat=vmat(.6, 0, True, 1.24, 1.06))
 for i, (dx, dy, r_) in enumerate([(-.62, -.86, 172), (-.30, -.96, 184), (.34, -.92, 190), (.66, -.84, 166), (-.98, -.62, 140), (1.0, -.60, 216)]): put('f_FinJeer' if i % 2 else 'f_FinRow2', (x + dx, u * K + dy, tz), r_, h=.25, mat=vmat(.6, 0, True, 1.1, 1.02))
+# the Beach of Wrecks (NOTES 602): a tongue of sand under the red hills, with the bones of a ship on it, a lighthouse and a crown; and the one who lives in the other ship, a good deal bigger than he is
+x, u = L[35]; bs = .0445; put('mh_wrecks', (x, u * K, .05), 180, s=bs, mat=vmat(.6, 0, True, 1.14, 1.04)); put('f_Clatter', (x - .02, u * K - .22, .05 + .70 * bs), 6, s=.114, mat=vmat(.6, 0, True, 1.22, 1.06))
 # ---- the goblins' hills
-for nm, x, u, s in [('mr_mesa1', 7.1, 3.05, .085), ('mr_mesa0', 10.72, 2.36, .07), ('mr_mesa2', 9.3, 2.95, .075), ('mr_mesa3', 15.1, 3.2, .08), ('mr_mesa2', 12.85, 4.62, .08), ('mr_butte0', .55, 2.35, .08), ('mr_butte1', 15.4, 3.9, .08), ('mr_butte3', .5, 4.35, .07), ('mr_butte2', 14.4, 4.55, .07), ('mr_butte1', 2.6, 2.75, .06), ('mr_butte0', 11.3, 1.5, .05), ('mr_arch', 3.05, 4.40, .08), ('mr_table', 8.75, 3.85, .08), ('mr_needle', 6.6, 4.05, .07), ('mr_needle', 15.2, 1.2, .07), ('mr_table', 7.0, .5, .05)]: at(nm, x, u, 0, s)
-KEEP = [(x26, y26, 2.75, .95) for x26, y26 in [L[26]]] + [(5.6, .66, .75, .5)] + [(L[27][0], L[27][1], 2.4, .8)] + [(L[28][0], L[28][1] - .7, 1.5, 1.9)] + [(L[29][0], L[29][1] + .1, 1.75, 1.0), (L[29][0], 3.35, 1.7, .4)] + [(L[30][0], L[30][1] + .1, 1.35, 1.2)]   # nothing of the land's own on top of what is told there
+for nm, x, u, s in [('mr_mesa1', 7.1, 3.05, .085), ('mr_mesa0', 10.72, 2.36, .07), ('mr_mesa2', 9.3, 2.95, .075), ('mr_mesa3', 15.1, 3.2, .08), ('mr_butte0', .55, 2.35, .08), ('mr_butte1', 15.4, 3.9, .08), ('mr_butte3', .5, 4.35, .07), ('mr_butte1', 2.6, 2.75, .06), ('mr_butte0', 11.3, 1.5, .05), ('mr_arch', 3.05, 4.40, .08), ('mr_table', 8.75, 3.85, .08), ('mr_needle', 6.6, 4.05, .07), ('mr_needle', 15.2, 1.2, .07), ('mr_table', 7.0, .5, .05)]: at(nm, x, u, 0, s)
+KEEP = [(x26, y26, 2.75, .95) for x26, y26 in [L[26]]] + [(L[35][0], L[35][1] - .35, 1.7, .95)] + [(5.6, .66, .75, .5)] + [(L[27][0], L[27][1], 2.4, .8)] + [(L[28][0], L[28][1] - .7, 1.5, 1.9)] + [(L[29][0], L[29][1] + .1, 1.75, 1.0), (L[29][0], 3.35, 1.7, .4)] + [(L[30][0], L[30][1] + .1, 1.35, 1.2)]   # nothing of the land's own on top of what is told there
 placed = []
 for names, h0, n in [(('mr_boul', 'mr_boul2'), (.12, .3), 46), (('mr_juni', 'mr_juni2'), (.24, .42), 34), (('mr_pear', 'mr_barrel', 'mr_agave', 'mr_sage', 'mr_sage'), (.10, .2), 120)]:
     c = 0

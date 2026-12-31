@@ -1,0 +1,10 @@
+F.px=1500;F.py=1200; E0.health=E0.maxHealth*0.62; F.act=2; F.dress(2); F.hour=F.hourW=1; me=[600,-300]; await sim(0.4,hold); E0.health=E0.maxHealth*0.3; let t=0; const seq=async(ts,cs)=>{ for(let i=0;i<ts.length;i++){ await sim(ts[i]-t,hold); t=ts[i]; await v(ts[i]+' '+F.mv.map(m=>m.k).join()+' '+F.kg,...cs(i)()); } };
+const cam=(dx,dy,h,at=220)=>()=>[F.px+dx,F.py+dy,h,F.px,F.py,at];
+await seq([4.6,5.2,5.6,6.0,6.4,6.9,7.4,8.0,8.8,9.6],(i)=>i<1?cam(-1000,-500,260):cam(-420,-900,430,300));
+const side=(d=1500,a=0.7,h=330,at=260)=>()=>{const b=F.pa+a;return [F.px+Math.sin(b)*d,F.py+Math.cos(b)*d,h,F.px,F.py,at];};
+act(3); await sim(0.6,hold); await v('ride',...side(900,0.5,300,300)()); await v('ride2',...side(760,0.0,420,380)()); await v('ride3',...side(800,2.4,520,330)());
+await go('m_dash',[3],[0.5,0.85,1.3,1.9],[-600,900],[0,-60],side(1700,0.4,420));
+await go('m_rear',[2],[0.6,0.85,1.0,1.8],[0,900],[0,-60],side(1300,0.7,300,300));
+F.cast('m_royal',[6,0]); await sim(0.7,hold); await v('royal',...side(900,0.4,330,330)()); await sim(0.35,hold); await v('royal2',...side(1300,0.4,430,230)()); await sim(3.5,hold);
+await go('m_ball',[],[0.45,0.7,0.9,1.4,1.75,2.4,3.2,4.0,5.3,5.8],[0,900],[0,-160],side(1700,0.6,420,200));
+return [F.act,F.kg,F.busy(),F.kOut];
