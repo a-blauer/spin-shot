@@ -22,7 +22,7 @@ import { IMBUE } from './spells.js';
 const REACT = 0.45, TRIO = 1.35;   // TRIO: three elements take three of the gun's places, so what they make together is worth more
 import { modStats, modOf, sporesFor, modChance, MODS, elemScale, gunXpFor, payOf, ELEM_STAT, bindChance, shardChance, WEAK_MAX, WEAK_LAST, dropPool, xpBallFrom, XPB, fullBall, keyChance, KEY_MODS, gunDamage, pickMod } from './mods.js';
 import { chestSpells, SPELL } from './spells.js';
-import { cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
+import { elitePay, cash, cost10, difficulty, mutMoney, mutHealth, HORDE, killCredit, infNeed, INFECTION, FEAT, hordeHealth } from './data.js';
 import { strainRGB } from './blight.js';
 const INF_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 import * as THREE from 'three';
@@ -1874,7 +1874,7 @@ export class Player {
     this.lookDelta = { x: 0, y: 0 };
     { // badly hurt: the heartbeat comes up, quickens as it gets worse, and the rest of the world goes dull behind it
       const low = !this.dead && this.health < this.maxHealth * 0.3, k = low ? 1 - this.health / (this.maxHealth * 0.3) : 0;
-      G.audio.setMuffle(low ? 0.35 + 0.5 * k : 0);
+      G.audio.setMuffle(low ? 0.15 + 0.4 * k : 0);
       if (low) { this.heartbeat -= dt; if (this.heartbeat <= 0) { this.heartbeat = 0.9 - 0.3 * k; this.play('S_Heartbeat', 0.6 + 0.25 * k, 1 + 0.12 * k); } }
     }
     // (NOTES 214) spectating: the camera sits behind and above the teammate being watched, pulled in if a wall is in the
@@ -2448,7 +2448,7 @@ export class Player {
     if (this.spells) this.spells.onKill(E);   // Feeding Frenzy
     this.jewelKill(E);
     this.kills++; if (headshot) this.headshots++;
-    Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if ((E.elite || E.champion) && !E.isBoss && this.cls) Meta.addClsXp(this.cls.id, (E.champion ? 0.6 : 0.15) * this.killCredit() * payOf(E));   /* (NOTES 331, 361) bigger late hordes don't multiply it */ if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
+    Meta.bump('kills'); if (headshot) Meta.bump('headshots'); if (E.elite) Meta.bump('eliteKills'); if ((E.elite || E.champion) && !E.isBoss && this.cls) Meta.addClsXp(this.cls.id, (E.champion ? 0.6 : 0.15 * elitePay(E)) * this.killCredit() * payOf(E));   /* (NOTES 331, 361) bigger late hordes don't multiply it */ if (!this.grounded) Meta.bump('airKills'); if (this.wallRunning) Meta.bump('wallKills');
     if (!G.range && !E.noPay && G.descent) { const D = G.descent; this.jewelXp(gunXpFor(E, D.level ? D.level.power : 1)); }   // (NOTES 548)
     if (!G.range && this.W && this.slot.def >= 0 && !this.wield) {   // the gun in hand levels up (mods.js gun levels, NOTES 116)
       const D = G.descent, pw = D && D.level ? D.level.power : 1;

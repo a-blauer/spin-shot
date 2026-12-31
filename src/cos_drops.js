@@ -1,5 +1,6 @@
 // Cosmetic drops (NOTES 134): clothes are no longer sold or earned by stats. Every piece outside the starter kit drops, rarely, from enemies, and any
 // of them on any level (NOTES 476: the finer half used to belong to one level each). A few are given for a rank or a challenge instead, and never drop.
+import { elitePay } from './data.js';
 import { COSMETICS } from './cosmetics.js';
 import { REWARD_COS } from './meta.js';   // used inside build() only, after both modules have loaded
 
@@ -12,4 +13,4 @@ function build() {
 }
 export const cosSource = (slot, id) => { if (!SRC) build(); return SRC[slot + ':' + id] || { kind: 'start' }; };
 export function cosDropPool() { if (!SRC) build(); return Object.entries(SRC).filter(([, s]) => s.kind === 'any').map(([k]) => k); }
-export const cosChance = (E) => (E.isBoss ? 0.15 : E.elite ? 0.0038 : 0.00063);   // (NOTES 299) elites 0.01 to 0.003, others 0.0008 to 0.0005; (NOTES 476) all of it up by a quarter
+export const cosChance = (E) => (E.isBoss ? 0.15 : E.elite ? 0.0038 * elitePay(E) : 0.00063);   // (NOTES 299) elites 0.01 to 0.003, others 0.0008 to 0.0005; (NOTES 476) all of it up by a quarter

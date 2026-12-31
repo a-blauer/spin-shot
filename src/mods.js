@@ -1,3 +1,4 @@
+import { elitePay } from './data.js';
 // Weapon mods (NOTES 112, 114): Warframe-style. Each mod does one thing, and each rank does it more. A mod is owned once,
 // at one rank, and is on one gun at a time (NOTES 442); every gun has its own loadout, in as many slots as
 // clearing levels has opened. Enemies drop spores (the currency) and now and then a mod; a mod you already have comes as
@@ -118,7 +119,7 @@ export const FAV_W = 2;   // a favoured mod's weight in the pick, while you have
 export const pickMod = (L, fav, got) => { const w = L.map((m) => (fav && fav.includes(m.id) && !(got && got.has(m.id)) ? FAV_W : 1)); let r = Math.random() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < L.length; i++) { r -= w[i]; if (r < 0) return L[i]; } return L[L.length - 1]; };
 // (NOTES 260) a keystone's chance from a kill, on its own roll
-export const keyChance = (E) => (E.isBoss ? 0.15 : E.champion ? 0.1 : E.elite ? 0.004 : 0);
+export const keyChance = (E) => (E.isBoss ? 0.15 : E.champion ? 0.1 : E.elite ? 0.004 * elitePay(E) : 0);
 // how much a gun's element chance is scaled by: 2.5 shots a second is x1; slower guns more (up to x3), faster less (to x0.1).
 // Beams and flames hit many times a second and already count each hit a quarter (player.fire procCoef).
 export const ELEM_STAT = { fire: 'ElemFire', ice: 'ElemIce', blood: 'ElemBlood', shock: 'ElemShock' };
@@ -139,7 +140,7 @@ export const gunDamage = (lv) => GUN_DMG * (Math.max(1, Math.min(GUN_MAX, lv | 0
 // what a kill gives the gun in hand: elites 5, bosses 50, and 10% more for each power level past the first
 // E.payK (NOTES 515): something on your side killed it that did more than its share: so much of the XP and the spores is left (level 23: the little dragon, a quarter)
 export const payOf = (E) => (E.payK === undefined ? 1 : E.payK);
-export const gunXpFor = (E, power) => payOf(E) * (E.swarm ? 0.35 : 1) * (E.isBoss ? 50 : E.elite ? 5 : 1) * (1 + 0.1 * (Math.max(1, power) - 1));
+export const gunXpFor = (E, power) => payOf(E) * (E.swarm ? 0.35 : 1) * (E.isBoss ? 50 : E.elite ? 5 * elitePay(E) : 1) * (1 + 0.1 * (Math.max(1, power) - 1));
 // (NOTES 388, 393, 428) XP balls: found on levels, spent at the bench or in training on any gun or class. xp: what one gives,
 // the same number for a gun or a class whatever its level, so it moves a new one a lot and an old one a little (the user's
 // call; from 393 to 428 it was a share of the level it was at). CLS_XP: class XP shown for each round's worth a class counts in
@@ -149,7 +150,7 @@ export const XPB = [null, { name: 'XP Ball', xp: 100, hue: '#a4ec5a', size: 58 }
 // which one a kill drops, 0 for none. k: the ordinary drops' scale (player.sporeDrop); the best only from power 8 on, and
 // from power 12 a third of the plain ones are large
 export const xpBallFrom = (E, power, k, r = Math.random) => {
-  const [a, b, c] = E.isBoss ? [0, 0.28, 0.08] : E.champion ? [0.08, 0.03, 0.01] : E.elite ? [0.0035, 0.0008, 0.0002] : E.swarm ? [0.00006, 0, 0] : [0.00025, 0.00003, 0], q = r() / Math.max(1e-6, k * payOf(E));
+  const [a, b, c] = E.isBoss ? [0, 0.28, 0.08] : E.champion ? [0.08, 0.03, 0.01] : E.elite ? [0.0035, 0.0008, 0.0002].map((v) => v * elitePay(E)) : E.swarm ? [0.00006, 0, 0] : [0.00025, 0.00003, 0], q = r() / Math.max(1e-6, k * payOf(E));
   if (power >= 8 && q < c) return 3; if (q < c + b) return 2; return q < a + b + c ? (power >= 12 && r() < 0.34 ? 2 : 1) : 0; };
 // (NOTES 390) a level's certain new mod, once you own every mod it can drop, is an XP ball in its place: this one
 export const fullBall = (power) => (power >= 14 ? 2 : 1);   // (NOTES 408) and rarer from enemies: about a third of what it was
@@ -189,10 +190,10 @@ export const modLine = (id, lv, W) => {
 // from level 2's power on, 18% more again for everything but a boss: since NOTES 272 a deep level holds no more enemies
 // than its length needs (a quarter of what it did at power 19), so a kill there pays what four did. A whole level's
 // horde comes to about what it did before NOTES 272: 390 at power 2, 4,300 at 10, 19,300 at 19 (4,800 just before this).
-export const sporesFor = (E, power) => { const p = Math.max(1, power); return payOf(E) * (E.swarm ? 0.35 : 1) * 0.5 * (E.isBoss ? 60 : E.elite ? 6 : 1) * (1 + 0.03 * (p - 1)); };   /* (NOTES 361) was (1+0.15(p-1))(1+0.18(p-2)), 16x a kill by power 20 on top of the bigger hordes; now 1.6x */   // halved (NOTES 143): reserves are half again as big (player.reserveSize)
+export const sporesFor = (E, power) => { const p = Math.max(1, power); return payOf(E) * (E.swarm ? 0.35 : 1) * 0.5 * (E.isBoss ? 60 : E.elite ? 6 * elitePay(E) : 1) * (1 + 0.03 * (p - 1)); };   /* (NOTES 361) was (1+0.15(p-1))(1+0.18(p-2)), 16x a kill by power 20 on top of the bigger hordes; now 1.6x */   // halved (NOTES 143): reserves are half again as big (player.reserveSize)
 // (NOTES 215) the five plain gun mods Mother Inkcap sells at the Lectern, a copy at a time
 export const SHOP_MODS = ['rate', 'reload', 'mag', 'crit'], SHOP_MOD_COST = 750;
-export const modChance = (E) => (E.isBoss ? 0.25 : E.champion ? 0.12 : E.elite ? 0.008 : E.swarm ? 0.00015 : 0.0004);   // (NOTES 299) elites 0.012 to 0.008: in a deep level they were most of the drops   // NOTES 175: about a tenth of what it was (a level gave ten or more); each level also drops one new mod for certain (Player.sporeDrop)
+export const modChance = (E) => (E.isBoss ? 0.25 : E.champion ? 0.12 : E.elite ? 0.008 * elitePay(E) : E.swarm ? 0.00015 : 0.0004);   // (NOTES 299) elites 0.012 to 0.008: in a deep level they were most of the drops   // NOTES 175: about a tenth of what it was (a level gave ten or more); each level also drops one new mod for certain (Player.sporeDrop)
 
 // ---- the Lectern (NOTES 126). A hybrid: two gun mods at top rank combined into one, fixed for good to one gun in its
 // own socket. At level L it gives both mods as they are at rank L; it starts at 1 and climbs on Myconid Bindings.

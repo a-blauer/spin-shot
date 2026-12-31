@@ -8,7 +8,7 @@ import { GRENADE_ROLL } from './grenades.js';
 import * as THREE from 'three';
 import { asksOf } from './levels.js';
 import { Meta, CP_PER_LV } from './meta.js';
-import { diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT, levelK, SWARM_SIZE, gunMl, RARITY_HEX, COOP } from './data.js';
+import { eliteK, diff, difficulty, mutators, DATA, zombieCount, maxAlive, effRound, lin, frandRange, randInt, rollRarity, rollUpgradeOfRarity, HORDE, hordeAlive, INFECTION, INF_ALIVE, INF_ELITE, FEAT, levelK, SWARM_SIZE, gunMl, RARITY_HEX, COOP } from './data.js';
 import { CLASSES } from './classes.js';
 import { Physics } from './physics.js';
 import { Guard } from './guard.js';
@@ -747,7 +747,7 @@ export class Game {
     const loc = at || (Ru && Ru.spawnAt(fly, type)) || this.pickSpawn(fly);
     if (!loc) return null;
     let elite = false;
-    if (this.round >= (this.descent && HORDE ? 2 : 4) && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.04 + 0.006 * (this.round - 2), 0.14) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
+    if (this.round >= (this.descent && HORDE ? 2 : 4) && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? (Math.min(0.04 + 0.006 * (this.round - 2), 0.14) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0)) * eliteK(DATA.enemies[type].ai) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
     // (NOTES 263) a swarm: six small, quick, weak ones in a line, where this stretch of the valley sends them
     { const Q = !plain && this.descent && this.descent.level ? asksOf(this.descent.level) : null, ai = DATA.enemies[type].ai;
       if (Q && (Q.swarm || this.forceSwarm > 0) && !elite && !fly && ai !== 'Brute' && ai !== 'Gilded' && this.toSpawn - this.spawned >= 6 && (this.forceSwarm > 0 || Math.random() < Q.swarm)) {

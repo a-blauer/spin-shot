@@ -17,7 +17,7 @@ import { Meta } from './meta.js';
 import { slotSym, varSvg } from './variants.js';
 import { ROMAN, attuneOf, temperOf } from './deeds.js';
 import { fmtTime } from './lastboard.js';
-import { LS_STEP } from './descent.js';
+import { LS_STEP, lsUp } from './descent.js';
 
 export const C = { ink: '#1e150c', plate: 'rgba(24,17,9,0.74)', deep: 'rgba(24,17,9,0.9)', cream: '#fbeecf', dim: 'rgba(255,242,214,0.72)', faint: 'rgba(255,242,214,0.16)', red: '#cf3f2b', green: '#93bf3f', gold: '#f2bb3c', sky: '#62c4ff', spore: '#cdf58a' };
 const HEAD = '"Fraunces", Georgia, serif', BODY = '"Nunito", Arial, sans-serif';
@@ -168,7 +168,7 @@ export const PLAY = {
     const tx = cx + r + 20 * S; this.tx(name, tx, y + 34 * S, 27, C.cream, 'left', { head: true }); let tx2 = tx + this.tx(tag, tx, y + 58 * S, 17, C.dim, 'left') + 16 * S;
     if (LV) { const nm = (P.modsRun || []).length; g.beginPath(); g.arc(tx2 + 7 * S, y + 52 * S, 8 * S, 0, T); g.fillStyle = C.ink; g.fill(); g.beginPath(); g.arc(tx2 + 7 * S, y + 52 * S, 5.6 * S, 0, T); g.fillStyle = C.spore; g.fill(); this.tx(`${(P.sporesRun || 0).toLocaleString()}${nm ? `   +${nm} mod${nm > 1 ? 's' : ''}` : ''}`, tx2 + 20 * S, y + 58 * S, 17, C.spore, 'left'); }
     else if (!D) this.tx(`$${Math.floor(P.money / 10).toLocaleString()}`, tx, y + 84 * S, 24, C.gold, 'left');
-    if (D && D.ls && game.phase === 'Round') { const b = Meta.stat('lastStand') || 0; this.tx(fmtTime(D.ls.t), tx, y + 92 * S, 30, C.gold, 'left', { head: true }); this.tx(`Power ${D.depth}, up in ${LS_STEP - Math.floor(D.ls.t % LS_STEP)}s${b ? `.  Best ${fmtTime(b)}` : ''}`, tx, y + 114 * S, 16, C.dim, 'left'); }
+    if (D && D.ls && game.phase === 'Round') { const b = Meta.stat('lastStand') || 0; this.tx(fmtTime(D.ls.t), tx, y + 92 * S, 30, C.gold, 'left', { head: true }); this.tx(`Power ${D.depth}, +${lsUp(Math.floor(D.ls.t / LS_STEP) + 1)} in ${LS_STEP - Math.floor(D.ls.t % LS_STEP)}s${b ? `.  Best ${fmtTime(b)}` : ''}`, tx, y + 114 * S, 16, C.dim, 'left'); }
     else if (D && D.endless && game.phase === 'Round') this.tx(`Endless: stage ${(D.estage || 0) + 1}, power ${D.depth}`, tx, y + 86 * S, 17, '#d8b8ff', 'left');
     else if (LV && !LV.behemoth && (game.phase === 'Round' || game.phase === 'Intermission')) this.drawProgress(game, D, tx, y + 72 * S, 270 * S, 11 * S);
     // top right: the job in hand

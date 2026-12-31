@@ -31,7 +31,7 @@ export const LEVEL_LINE = {
   garden: 'Inside the dead dragon, between its giant ribs. One of its eggs is still warm.',
   pit: 'The dragon’s heart is as big as a hall, and it’s still warm. Mold got in and never stopped growing. All of the Blight comes from here.',
   web: 'The old train shed at the end of the line, at sunrise. Six engines are parked here, and the one from the Cinderworks arrived during the night.',
-  root: 'Inside the dragon’s skull, with its jaws wide open. Enemies never stop coming, and they get stronger the longer you last. See how long you can survive.',
+  root: 'Inside the dragon’s skull, with its jaws wide open. Enemies never stop coming, and they get stronger the longer you last. After 5 minutes that gets faster and faster. See how long you can survive.',
   crown: 'The top of the great oak under the moon. Half of it is blooming, half is dead, and a strange new tree stands in the middle.',
   redroad: 'The dwarves’ road through the red hills. Goblins have taken it, and they ride boars.',
   fling: 'The goblins’ town, built on three hills. They get around by catapult. The chief rides a giant wolf.',

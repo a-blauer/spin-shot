@@ -206,6 +206,9 @@ export const hordeK = (d) => 1 + 0.18 * (Math.max(1, d) - 1);                   
 // mods, talents and gun levels show as the smaller ones going down in fewer shots again.
 export const BUILD = { Runner: 0.45, Crawler: 0.45, Flyer: 0.4, Walker: 1.5, Spitter: 1.4, Leaper: 1.3, Screamer: 1.8, Priest: 1.8, Gilded: 2.5, Bloater: 3.5, Burrower: 3, Shield: 5, Brute: 7 };
 export const HEAVY = ['Bloater', 'Burrower', 'Shield', 'Brute'];
+// (NOTES 603) which of them are elites: the big ones nearly twice as often as before, ordinary ones about half as often, the small and the flying never. A third fewer elites in all; a big one gives more for it (ELITE_PAY), so that no less drops than before
+export const eliteK = (ai) => (HEAVY.includes(ai) ? 1.9 : ['Runner', 'Crawler', 'Flyer'].includes(ai) ? 0 : 0.55);
+export const ELITE_PAY = 1.8, elitePay = (E) => (E.elite && HEAVY.includes(E.ai) ? ELITE_PAY : 1);
 export const hordeHealth = (r) => { const x = effRound(r) - 1; return 0.85 * DF.hp * 150 * (1 + 0.03 * x + 0.006 * x * x); };   // a plain enemy's health: x1.8 by level 19 was x3.5 (NOTES 267), growing faster late, where builds come together
 // (NOTES 589) What an ability's damage is reckoned by (the older classes' spells, turrets, grenades). They used to go by zombieHealth, the curve the bosses follow; the hordes grow far slower than that, so an ability that
 // dealt one plain enemy's health at level 1 dealt 6.5 of them at level 30. Now it is never more than SPELL_TOP of them; a boss takes what he took before (spellBossK).

@@ -20,7 +20,7 @@ const JIT = { S_HitMarker: 0.05, S_HitFlesh: 0.09, S_HitFlesh2: 0.09, S_HitWall:
   S_Coin: 0.06, S_Cash: 0.05, S_Dash: 0.05, S_Jump: 0.05, S_Land: 0.07, S_Explosion: 0.1, S_Gib: 0.1, S_Splat: 0.12, S_EnemyDie: 0.1, S_Attack: 0.1, S_Ricochet: 0.15, S_Chain: 0.08, S_Rack: 0.03,
   S_Swing: 0.08, S_SwingBig: 0.06, S_Blade: 0.08, S_Blunt: 0.08, S_Zap: 0.1, S_Frost: 0.08, S_Groan0: 0.07, S_Groan1: 0.07, S_Groan2: 0.07, S_Groan3: 0.07, S_Snarl: 0.07, S_Hurt: 0.05 };
 // The loud ones push the music down for a moment so they land in clear air.
-const DUCK = { S_Slam: 0.5, S_Stomp: 0.6, S_BossRoar: 0.45, S_Screech: 0.6, S_Phase: 0.4, S_RoundStart: 0.6 };
+const DUCK = { S_Slam: 0.75, S_BossRoar: 0.6, S_Screech: 0.8, S_Phase: 0.5, S_RoundStart: 0.75 };
 
 export class Audio {
   constructor(base = 'audio/') {
@@ -90,14 +90,14 @@ export class Audio {
   // Three levels the player sets. Master is the output trim (0.8 is the level the mix was balanced at); sound effects
   // is everything that is not music: the world, the guns, their reverb and the interface.
   setMasterVol(v) { this.masterVol = v; if (this._out) this._out.gain.value = 0.95 * v / 0.8; }
-  setSfxVol(v) { this.sfxVol = v; if (this.sfxBus) { this.sfxBus.gain.value = v; this.sfxDry.gain.value = v; } }
+  setSfxVol(v) { this.sfxVol = v; if (this.sfxBus) { this.sfxBus.gain.value = v; this.sfxGun.gain.value = v; this.sfxDry.gain.value = v; } }
   setMusicVol(v) { this.musicVol = v; if (this.musicGain) this.musicGain.gain.value = v * 0.8; if (this.radio) this.radio.setVol(v); }
   // Push the music down to `to` (0..1) and let it come back over about half a second.
   duck(to = 0.6, hold = 0.12) {
     if (!this.musicBus) return; const t = this.ctx.currentTime, g = this.musicBus.gain;
     g.cancelScheduledValues(t); g.setTargetAtTime(to, t, 0.015); g.setTargetAtTime(1, t + hold, 0.3);
   }
-  // k = 0 clear .. 1 nearly deaf: the low-pass over the world, the gun and the music.
+  // k = 0 clear .. 1 nearly deaf: the low-pass over the world.
   setMuffle(k) {
     k = Math.max(0, Math.min(1, k)); if (!this.muffle || Math.abs(k - this.muffleK) < 0.04) return;
     this.muffleK = k; this.muffle.frequency.setTargetAtTime(k <= 0 ? 20000 : 16000 * Math.pow(0.075, k), this.ctx.currentTime, 0.2);
@@ -122,18 +122,24 @@ export class Audio {
       // front of a gunshot gets through before it clamps; the limiter after it is what stops a horde, three explosions
       // and the music from ever clipping the output.
       const glue = ctx.createDynamicsCompressor(); glue.threshold.value = -14; glue.knee.value = 8; glue.ratio.value = 2; glue.attack.value = 0.012; glue.release.value = 0.22;
-      const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -3; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.09;
+      const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -4; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.09;
       // (Web Audio compressors add their own make-up gain, about 4 dB for the glue: `pre` takes it back off so the
       // limiter only works on real peaks, and the spread between loud and quiet sounds survives.)
       const pre = ctx.createGain(); pre.gain.value = 0.7;
+      // (NOTES 603, the user: "audio and music muffles too frequently when firing certain guns") Three ways out, each with its own compressor, so that
+      // none of them pushes another down: the world; the gun; the music, which needs none. All in one, a shot pulled the music 4 to 11 dB down
+      // and the world 2 to 7. What the three add up to is rounded off at the very top (`top`), sample by sample: that never pumps.
+      const gGlue = ctx.createDynamicsCompressor(); gGlue.threshold.value = -14; gGlue.knee.value = 8; gGlue.ratio.value = 2; gGlue.attack.value = 0.012; gGlue.release.value = 0.22;
+      const gPre = ctx.createGain(); gPre.gain.value = 0.7; const gLim = ctx.createDynamicsCompressor(); gLim.threshold.value = -4; gLim.knee.value = 0; gLim.ratio.value = 20; gLim.attack.value = 0.001; gLim.release.value = 0.09; gGlue.connect(gPre); gPre.connect(gLim);
+      const sum = ctx.createGain(); sum.gain.value = 0.5; const top = ctx.createWaveShaper(), TC = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = (i / 2048 - 1) * 2, a = Math.abs(x); TC[i] = Math.sign(x) * (a < 0.8 ? a : 0.8 + 0.2 * Math.tanh((a - 0.8) / 0.2)); } top.curve = TC; sum.connect(top);
       const out = ctx.createGain(); out.gain.value = 0.95 * (this.masterVol ?? 0.8) / 0.8;
-      glue.connect(pre); pre.connect(limit); limit.connect(out); out.connect(ctx.destination);
+      glue.connect(pre); pre.connect(limit); limit.connect(sum); gLim.connect(sum); top.connect(out); out.connect(ctx.destination);
       this._out = out; this._limit = limit; this._glue = glue;
-      // When you are badly hurt the world goes dull: everything but the dry bus runs through this low-pass.
+      // When you are badly hurt the world goes a little dull (not your gun, not the music): this low-pass.
       this.muffle = ctx.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 20000; this.muffle.Q.value = 0.5; this.muffle.connect(glue); this.muffleK = 0;
       const hp = (f) => { const b = ctx.createBiquadFilter(); b.type = 'highpass'; b.frequency.value = f; b.Q.value = 0.7; return b; };
       // Sound effects level: one fader for the world, the guns and their reverb, and a twin for the dry interface bus.
-      this.sfxBus = ctx.createGain(); this.sfxBus.gain.value = this.sfxVol ?? 1; this.sfxBus.connect(this.muffle);
+      this.sfxBus = ctx.createGain(); this.sfxBus.gain.value = this.sfxVol ?? 1; this.sfxBus.connect(this.muffle); this.sfxGun = ctx.createGain(); this.sfxGun.gain.value = this.sfxVol ?? 1; this.sfxGun.connect(gGlue);
       this.sfxDry = ctx.createGain(); this.sfxDry.gain.value = this.sfxVol ?? 1; this.sfxDry.connect(glue);
       // World bus (kept under the name `master`): creatures, footsteps, impacts, explosions. Rumble under 40 Hz is cut:
       // nothing can reproduce it and it only makes the compressor pump.
@@ -143,11 +149,11 @@ export class Audio {
       this.gunBus = ctx.createGain(); this.gunBus.gain.value = 1;
       const gHP = hp(55), gLo = ctx.createBiquadFilter(), gHi = ctx.createBiquadFilter();
       gLo.type = 'lowshelf'; gLo.frequency.value = 140; gLo.gain.value = 2.5; gHi.type = 'peaking'; gHi.frequency.value = 3200; gHi.Q.value = 0.8; gHi.gain.value = 2;
-      this.gunBus.connect(gHP); gHP.connect(gLo); gLo.connect(gHi); gHi.connect(this.sfxBus);
+      this.gunBus.connect(gHP); gHP.connect(gLo); gLo.connect(gHi); gHi.connect(this.sfxGun);
       // Dry bus: straight to the glue.
       this.uiBus = ctx.createGain(); this.uiBus.gain.value = 1; this.uiBus.connect(this.sfxDry);
-      // Music: its own level, ducked under gunfire and explosions.
-      this.musicBus = ctx.createGain(); this.musicBus.gain.value = 1; this.musicBus.connect(this.muffle);
+      // Music: its own level, straight to the end (1.21: what the two compressors used to add to it). Only a few big moments duck it (DUCK).
+      this.musicBus = ctx.createGain(); this.musicBus.gain.value = 1; const mus = ctx.createGain(); mus.gain.value = 1.21; this.musicBus.connect(mus); mus.connect(sum);
       // Room reverb, fed only by the world and the gun, and only their mids: reverb on bass is mud, on highs is hiss.
       const len = Math.floor(ctx.sampleRate * 0.9), ir = ctx.createBuffer(2, len, ctx.sampleRate);
       for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }

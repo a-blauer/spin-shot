@@ -9,6 +9,7 @@
 //   JW_MAX levels, each 32% longer than the last: 152,000 XP in all, ten guns' worth. One worn from level 1 of the campaign is about level 16 at the
 //   end of it (57,000 XP); a new one worn in the last levels (5,000 XP each) is level 10 after two of them, 15 after eight and 20 after thirty. A Rosehip Band gives 15 health at level 1 and 38 at level 20.
 //   What a piece does by itself (its rule) gets better at levels 8 and 15. at: [a stat, its value at level 1, 8 and 15], for a piece whose rule stays as it is (NOTES 595).
+import { elitePay } from './data.js';
 import PICS from './jewel_pics.json';
 export const RING_MAX = 8, NECK_MAX = 2, P_TOP = 19, JW_MAX = 20, JW_RANK = [1, 8, 15], JW_TOP = 1.25;   // JW_TOP: a level 20 piece gives so many times the second number of its line (what the best that ever dropped gave)
 export const jwNeed = (L) => Math.round(250 * Math.pow(1.32, L - 1) / 10) * 10;   // from level L to L + 1
@@ -117,7 +118,7 @@ export const oldSale = (it) => { const B = JEWEL[it.b]; return Math.round([320, 
 // dropped there is none for the next JEWEL_REST kills, whatever they are (a boss aside).
 export const JEWEL_CAP = 2, JEWEL_REST = 300;
 // (NOTES 436, the user: still about two a level) all of it 35% less; a boss counts toward the two
-export const jewelChance = (E) => (E.isBoss ? 0.325 : E.champion ? 0.039 : E.elite ? 0.0026 : E.swarm ? 0.000065 : 0.000195);
+export const jewelChance = (E) => (E.isBoss ? 0.325 : E.champion ? 0.039 : E.elite ? 0.0026 * elitePay(E) : E.swarm ? 0.000065 : 0.000195);
 const W_T = { low: [54, 27, 16, 3, 0], elite: [34, 32, 27, 6, 1], boss: [6, 22, 44, 20, 8], shop: [24, 30, 33, 11, 2] };
 // two pieces that turn up more often on this level (its number, 1 up): shown on the Play page
 export const levelJewels = (n) => { const L = JEWELS.filter((j) => j.t === 1 || j.t === 2), a = L[((n - 1) * 2) % L.length], b = L[((n - 1) * 2 + 1) % L.length], ok = (j) => ((j.min || 1) <= n ? j : JEWEL.r_hearth); return [...new Set([ok(a), ok(b)])]; };

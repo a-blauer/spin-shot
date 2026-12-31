@@ -149,7 +149,7 @@ export function gunSound(audio, name, vol = 1, quiet = false) {
     live.push(g); src.onended = () => { const i = live.indexOf(g); if (i >= 0) live.splice(i, 1); g.disconnect(); };
   };
   one(t); if (dbl) one(t + dbl);
-  audio.gunBody(body || 0, vol); audio.duck(0.55 + 0.3 * (1 - (body || 0)), 0.08);   // weight under the crack, and the music steps back
+  audio.gunBody(body || 0, vol);   // weight under the crack. (NOTES 603) the music no longer steps back for every shot
 }
 function synthShot(audio, name, vol = 1, quiet = false) {
   const ctx = audio.ctx; if (!ctx || ctx.state !== 'running') return;

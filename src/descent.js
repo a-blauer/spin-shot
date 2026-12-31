@@ -32,6 +32,9 @@ import { STRAINS } from './blight.js';
 import { levelOf, levels, LEVEL_STRETCHES } from './levels.js';
 import { dropPool, KEY_MODS, modOf } from './mods.js';
 export const LS_STEP = 46;   // (NOTES 359) seconds between the Last Stand's steps (was 60)
+// (NOTES 603) how much power the m-th step adds: 1 for the first five minutes, then twice as much every two minutes (user 2026-12-31: "should ramp up exponentially after 5 minutes")
+export const lsUp = (m) => (m <= 6 ? 1 : Math.max(1, Math.round(2 ** ((m - 6) * LS_STEP / 120))));
+export const lsPower = (m) => { let p = 0; for (let k = 1; k <= m; k++) p += lsUp(k); return p; };
 // Levels (NOTES 111): a trip through the portal is one level (levels.js), not a run of rooms. The old run is kept
 // behind this switch.
 export const LEVELS = true;
@@ -308,9 +311,9 @@ export class Descent {
     const g = this.g, LS = this.ls; if (g.phase !== 'Round' || g.phase === 'GameOver') return;
     LS.t += dt;
     const m = Math.floor(LS.t / LS_STEP);   // (NOTES 359) a step every 46 s, 30% quicker than a minute: health, damage and how many come at once all rise with it
-    while (LS.min < m) { LS.min++; const d = this.level.power + LS.min; this.depth = d; g.round = d;
+    while (LS.min < m) { LS.min++; const d = this.level.power + lsPower(LS.min); this.depth = d; g.round = d;
       g.hud.toast(`Enemies got stronger: power ${d}`, '#ffcf6a'); g.audio.play('S_Phase', 0.6, 0.9); }
-    if (!LS.cleared && LS.t >= 300) { LS.cleared = true; Meta.clearLevel(this.level.n); g.hud.toast('Five minutes! You cleared the Last Stand. Keep going!', '#9affc0'); }
+    if (!LS.cleared && LS.t >= 300) { LS.cleared = true; Meta.clearLevel(this.level.n); g.hud.toast('Five minutes! Level cleared. From now on enemies get stronger faster and faster.', '#9affc0'); }
   }
   champion() {
     const g = this.g, R = this.roster, E = DATA.enemies; if (!R) return;
@@ -459,7 +462,9 @@ export class Descent {
     const gilded = E.map((D, i) => (D.ai === 'Gilded' ? i : -1)).filter((i) => i >= 0);
     return { h: heavy, f: R0, o: R1, gold: gilded.length ? gilded[randInt(0, gilded.length - 1)] : -1 };
   }
-  pick() { const Ru = this.rule; let i = this.pick0(); if (Ru && Ru.bars) for (let k = 0; k < 12 && Ru.bars(DATA.enemies[i]); k++) i = this.pick0(); return i; }   // (NOTES 458) kinds that have no business here: nothing digs through a deck
+  // (NOTES 603) how many may be in the air at once: 3 where few are out, 10 where there are hundreds, and 30% more for every friend
+  flyMost() { return Math.round(Math.max(3, Math.min(10, this.g.capNow() * 0.05)) * (1 + 0.3 * (this.more || 0))); }
+  pick() { const Ru = this.rule, E = DATA.enemies; let i = this.pick0(), full = null; const no = (j) => { const D = E[j]; if (!D) return false; if (Ru && Ru.bars && Ru.bars(D)) return true; if (D.ai !== 'Flyer') return false; if (full === null) { let n = 0; for (const Q of this.g.enemies) if (!Q.dead && Q.ai === 'Flyer') n++; full = n >= this.flyMost(); } return full; }; for (let k = 0; k < 16 && no(i); k++) i = this.pick0(); return i; }   // (NOTES 458) kinds that have no business here: nothing digs through a deck
   pick0() {
     const Rr = this.roster, E = DATA.enemies; if (!Rr) return 0;
     if (Rr.gold >= 0 && Math.random() < 0.012) return Rr.gold;
