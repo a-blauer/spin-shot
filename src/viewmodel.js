@@ -349,7 +349,7 @@ function vmMat(color, glow) {
 const dispMats = new Map(), DOCC = { uOcc: { value: null }, uOccLo: { value: new THREE.Vector3() }, uOccInv: { value: new THREE.Vector3() }, uOccCell: { value: 1 }, uOccOn: { value: 0 }, uInf: { value: 0 }, uLxEye: { value: new THREE.Vector3() }, uGunInv: { value: new THREE.Matrix4() }, sunDir: { value: new THREE.Vector3(0.45, 0.75, 0.6).normalize() }, litTint: { value: new THREE.Vector4(1.02, 1, 0.96, 1.05) }, shadowTint: { value: new THREE.Vector4(0.6, 0.62, 0.72, 0.86) } };
 // (NOTES 432) the same on a gun out in the world (a teammate's, your gnome's in the menus): lit by the place it is in. For guns with a painted skin, whose pattern the world's own material cannot draw
 const WOCC = { uOcc: { value: null }, uOccOn: { value: 0 }, uInf: { value: 0 }, uLxEye: { value: new THREE.Vector3() }, uGunInv: { value: new THREE.Matrix4() } };
-const welded = new Map();   // (NOTES 590) mergeStatic's meshes, by what they were made of
+const MEAS = new Map(), welded = new Map();   // (NOTES 590) mergeStatic's meshes, by what they were made of
 function fineDisplay(g, key, world = false) {
   g.position.set(0, 0, 0); g.quaternion.identity(); g.scale.set(1, 1, 1); g.updateMatrixWorld(true);
   const by = new Map(), list = [], go = (o) => { if (!o.visible) return; if (o.isMesh && o.geometry.attributes.normal && o.material.uniforms && o.material.uniforms.uColor) { list.push(o); if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } for (const c of o.children) go(c); }; go(g);
@@ -1270,8 +1270,8 @@ export class ViewModel {
     else if (spec.twoHandPistol) LH = overHandParts(gs, { x: SR.X, y: SR.Y, z: SR.Z });                   // a pistol held in both hands: the left over the right
     else if (fl.twin && this.A.twin) { const tp = this.A.twin.position; LH = leftGripParts(gs, { x: SR.X + tp.z, y: SR.Y - tp.x, z: SR.Z - tp.y }, this.handFit && this.handFit.trigger === false ? null : ts); }   // the second of a pair, held like the first
     else {
-      const post = this.measurePost(SR);   // an upright fore grip is held like a pistol grip; anything else is cupped from below
-      LH = post ? leftGripParts({ x: post.cx, z: 0.8, len: 10.5, rake: 3, th: Math.max(2.2, post.th), w: Math.max(2, post.w) }, { x: 0, y: 0, z: 0 }) : cupHandParts(this.measureHeld(SR));
+      const mk = [this.weaponDef, this.weaponTier, this.goldGun || '', SR.X.toFixed(1), SR.Y.toFixed(1), SR.Z.toFixed(1)].join('|'), had = MEAS.get(mk), post = had ? had[0] : this.measurePost(SR), held = had ? had[1] : post ? null : this.measureHeld(SR); if (!had) MEAS.set(mk, [post, held]);   /* (NOTES 590) measured once: measured anew at a swap it was the same but for the last digits, and one time in six that was another hand, to be carved from the start (0.15 s) */   // an upright fore grip is held like a pistol grip; anything else is cupped from below
+      LH = post ? leftGripParts({ x: post.cx, z: 0.8, len: 10.5, rake: 3, th: Math.max(2.2, post.th), w: Math.max(2, post.w) }, { x: 0, y: 0, z: 0 }) : cupHandParts(held);
     }
     // Where the off arm's elbow is. Under a handguard or on a fore grip the forearm comes up from below. A hand on a
     // pistol's grip (both hands on one pistol, or the second pistol of a pair) is held as the shooting hand is, so its
@@ -1499,6 +1499,21 @@ export class ViewModel {
         const M = new THREE.Mesh(g, mat); M.userData.merged = true; P.add(M); this.parts.push(M);
       }
     }
+  }
+
+  // (NOTES 590) a display model with one mesh for each sort of surface, not one for each of its parts (50 to 110): for the gun in a teammate's hands, which is drawn in every picture and in every shadow
+  static weld(g) {
+    g.updateMatrixWorld(true); const by = new Map(), go = (o) => { if (!o.visible) return; if (o.isMesh && o.geometry.attributes.normal && !Array.isArray(o.material)) { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } for (const c of o.children) go(c); }; go(g);
+    const out = new THREE.Group(), inv = g.matrixWorld.clone().invert(), M = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(); out.userData.hold = g.userData.hold;
+    for (const [mat, L] of by) {
+      let n = 0, ni = 0; for (const m of L) { const c = m.geometry.attributes.position.count; n += c; ni += m.geometry.index ? m.geometry.index.count : c; }
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), idx = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let k = 0, q = 0;
+      for (const m of L) { M.multiplyMatrices(inv, m.matrixWorld); nm.getNormalMatrix(M); const P = m.geometry.attributes.position, N = m.geometry.attributes.normal, I = m.geometry.index, c = P.count, flip = M.determinant() < 0;
+        for (let i = 0; i < c; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M).toArray(pos, (k + i) * 3); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize().toArray(nor, (k + i) * 3); }
+        const T = I ? I.count : c; for (let i = 0; i < T; i += 3) { const a = I ? I.getX(i) : i, b = I ? I.getX(i + 1) : i + 1, d = I ? I.getX(i + 2) : i + 2; idx[q++] = k + a; idx[q++] = k + (flip ? d : b); idx[q++] = k + (flip ? b : d); } k += c; }
+      const G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G2.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); G2.setIndex(new THREE.BufferAttribute(idx, 1)); out.add(new THREE.Mesh(G2, mat));
+    }
+    return out;
   }
 
   // Static copy of a weapon model (no hands, no flash) lit like the world: for wall-buy plaques.

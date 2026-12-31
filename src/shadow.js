@@ -66,7 +66,7 @@ export const SunShadow = {
     const f = this.frame++, todo = this.still > 0.2 ? this.casc.filter((c) => !c.drawn || f % (c.every * qk) === c.phase % (c.every * qk)) : []; if (!todo.length) { G.lx.value.y = this.ready && this.casc.every((c) => c.drawn) ? this.str * (this.max === undefined ? 1 : this.max) : 0; return; }
     const sun = G.sunDir.value; this.mat.uniforms.uTop.value = this.base + this.top;   // nothing above this height casts, measured in the world, not along the sun's slant
     const hid = this.hid; hid.length = 0;
-    scene.traverseVisible((m) => { if (!(m.isMesh || m.isPoints || m.isLine)) return; const u = m.material && m.material.uniforms; if (!u || !u.sunDir || u.map || (u.uGlow && u.uGlow.value > 0) || m.userData.noShadow || flat(m.geometry)) { hid.push(m); } });
+    scene.traverseVisible((m) => { if (m.isSprite) { hid.push(m); return; }   /* (NOTES 590) a teammate's name threw a shadow */ if (!(m.isMesh || m.isPoints || m.isLine)) return; const u = m.material && m.material.uniforms; if (!u || !u.sunDir || u.map || (u.uGlow && u.uGlow.value > 0) || m.userData.noShadow || flat(m.geometry)) { hid.push(m); } });
     for (const m of hid) m.visible = false;
     // (NOTES 444) a creature's shadow is cast by its coarsest mesh: the crowd used to be drawn again, as fine as on the screen, for each map
     const sw = this.sw || (this.sw = []); sw.length = 0; scene.traverseVisible((m) => { const s = m.userData.shade; if (s && s !== m.geometry) sw.push(m, m.geometry); }); for (let i = 0; i < sw.length; i += 2) sw[i].geometry = sw[i].userData.shade;

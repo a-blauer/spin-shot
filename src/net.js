@@ -1,6 +1,7 @@
 // Co-op over the artifact `room` capability. One player hosts and runs the whole simulation (rounds, spawns, enemy AI);
 // everyone else mirrors the host's enemies and sends their hits back. The lobby room carries the server list as presence.
 // Everything heard here is untrusted: numbers are coerced and clamped before use.
+import { SORTS } from './sorts.js';
 import { kinBits, kinSync } from './kin.js';
 import { LOOKS } from './floorlooks.js';
 import { difficulty, setDifficulty, mutators, setMutators, SWARM_SIZE } from './data.js';
@@ -50,7 +51,7 @@ class Ghost {
   // (NOTES 590) a gun he has is made once and kept: it was built from nothing at every swap, and the game stood still for it. key: 'def:skin'
   gunModel(game, key) {
     const K = this.guns || (this.guns = new Map()); if (K.has(key)) return K.get(key); const [d, sk] = key.split(':'), def = +d;
-    let m = null; if (def >= 0 && game.data.weapons[def]) { try { m = game.vm.constructor.displayModel(game, def, 0, null, false, false, sk || ''); } catch (e) { m = null; } }
+    let m = null; if (def >= 0 && game.data.weapons[def]) { try { m = game.vm.constructor.displayModel(game, def, 0, null, false, false, sk || ''); if (m && game.data.weapons[def].name !== 'Come-Back Kid') m = game.vm.constructor.weld(m);   /* (the boomerangs leave the hand one by one: pairShow) */ } catch (e) { m = null; } }
     K.set(key, m); return m;
   }
   // (NOTES 562) a boomerang that is in the air is not in his hand as well. h: 0 the right one, 1 the left
@@ -61,7 +62,10 @@ class Ghost {
   }
 }
 
-if (typeof window !== "undefined") window.__Ghost = Ghost;   // for the teammate-model stills
+// (NOTES 590) what a teammate brings that nothing else in a level has: his name, a gun as others see it, and one with a skin. One of each is made ahead, or the picture stands still when he first comes into it
+SORTS.push(() => { const g = Net.game, L = []; if (!g || !g.vm) return L; const c = document.createElement('canvas'); c.width = c.height = 4; L.push(new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false })));
+  for (const [n, sk] of [['Copperhead', ''], ['Gusher', ''], ['Copperhead', 'rune']]) { const d = g.data.weapons.findIndex((w) => w.name === n); if (d >= 0) L.push(g.vm.constructor.weld(g.vm.constructor.displayModel(g, d, 0, null, false, false, sk))); } return L; });
+if (typeof window !== "undefined") { window.__Ghost = Ghost; window.__poseHeld = poseHeld; }   // for the teammate-model stills
 export const Net = {
   lobby: null, room: null, role: 'solo', game: null, ghosts: new Map(), stale: new Map(), hbN: 0, hbT: null, me: '', name: 'Player', code: '', hostPeer: '', offs: [], tp: 0, te: 0, ts: 0, tl: 0, seq: 0,
   hits: new Map(), netRem: 0, lastHost: 0, onChange: null, snap: null,
