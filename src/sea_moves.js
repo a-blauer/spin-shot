@@ -15,7 +15,9 @@ export const seaStyles = (BASE) => ({
     wind(o, G, p) { set(o, AF, mix(-34, 20, p), -12, 18, mix(-66, -108, p), mix(44, 68, p)); set(o, AB, -40, 24, -20, -70, 0); add(o, TR, -9 * p, 24 * p, 0); o[UP] -= 0.20 * p; o[JAW] += 26 * p; o[FWD] -= 5 * p; o[EAR] += 26 * p; },
     hit(o, G, h) { const k = eout(h / 0.08), b = ease((h - 0.14) / 0.4); set(o, AF, mix(20, -74, k), mix(-12, -14, k), 6, mix(-108, -8, k), mix(68, 78, k)); set(o, AB, 26 * k, 0, -26, -40, 0); add(o, TR, mix(-9, 25, k) * (1 - b * 0.5), mix(24, -22, k) * (1 - b), 0); o[UP] += 0.30 * sin(Math.PI * min(1, h / 0.24)); o[FWD] += 17 * k * (1 - b); o[JAW] += 36 * (1 - b); } },
   // a ball on two feet: it rolls from one to the other, his fins going like a humming bird's
-  Puffer: { ...BASE, step: [0.95, 1.45], duty: [0.60, 0.44], lift: [0.22, 0.46], bob: [3, 8], sway: 15, twist: 14, wide: 1, stoop: [-3, 6], ears: 0.4,
+  Puffer: { ...BASE,
+    swim(o, G, t, d) { const f = G.t * (d ? 17 : 8) + G.k, lg = G.leg || 30; G.spin = ((d ? 34 : 12) - G.swA * 0.45) * ease(G.swK); G.tl = [0, 22 * sin(f * 1.4)]; G.toe = 26; o[HD] = 0; o[HD + 1] = 0; o[TR] = 3 * sin(f * 0.5); o[TR + 2] = 5 * sin(f * 0.37); o[EAR + 1] = 34 * sin(G.t * 34) + 8; set(o, LF, (0.05 + 0.34 * sin(f)) * lg, 0.10 * lg); set(o, LB, (0.05 - 0.34 * sin(f)) * lg, 0.10 * lg); if (!d) o[JAW] = 3; },
+    step: [0.95, 1.45], duty: [0.60, 0.44], lift: [0.22, 0.46], bob: [3, 8], sway: 15, twist: 14, wide: 1, stoop: [-3, 6], ears: 0.4,
     run(o, G, r) { o[JAW] += 5 * abs(sin(G.ph)); }, stand(o, G) { add(o, HD, 0, 12 * jerk(G, 1.6), 0); }, extra(o, G, S, r, w) { o[EAR + 1] += 24 * sin(G.t * 27) + 8; o[HD] *= 0.3; },
     wind(o, G, p) { add(o, TR, -16 * p, 0, 5 * sin(G.t * 46) * p); o[UP] -= 0.16 * p; }, hit(o, G, h) { const k = eout(h / 0.1), b = ease((h - 0.2) / 0.4); add(o, TR, mix(-16, 26, k) * (1 - b), 0, 0); o[FWD] += 20 * k * (1 - b); } },
   // upright and heavy; the gun arm stays where it points, the claw opens and shuts by itself, the feelers wave
@@ -33,7 +35,10 @@ export const seaStyles = (BASE) => ({
     wind(o, G, p) { set(o, AF, mix(-14, -70, p), -34 * p, 34 * p, mix(-22, -40, p), 0); set(o, AB, mix(-14, -70, p), 34 * p, -34 * p, mix(-22, -40, p), 0); add(o, TR, -22 * p, 0, 0); add(o, HD, -16 * p, 0, 0); o[JAW] += 30 * p; o[UP] += 0.04 * p; },
     hit(o, G, h) { const k = eout(h / 0.10), b = ease((h - 0.30) / 0.45); set(o, AF, mix(-70, -50, k), mix(-34, 30, k), mix(34, 4, k), mix(-40, -50, k), 0); set(o, AB, mix(-70, -50, k), mix(34, -30, k), mix(-34, -4, k), mix(-40, -50, k), 0); add(o, TR, mix(-22, 34, k) * (1 - b * 0.7), 0, 0); add(o, HD, mix(-16, 6, k) * (1 - b), 0, 0); o[JAW] += mix(30, -26, eout((h - 0.05) / 0.07)) * (1 - b); o[FWD] += 26 * k * (1 - b); o[UP] -= 0.14 * k * (1 - b); } },
   // low and long: his back level when he runs, the saw behind him, his tail steering
-  Sharkman: { ...BASE, step: [1.05, 1.72], duty: [0.56, 0.36], lift: [0.18, 0.46], bob: [2.4, 6.5], sway: 5, twist: 12, stoop: [6, 32], ears: 0, wide: 2,
+  Sharkman: { ...BASE,
+    // in the water he is a shark: arms out like fins, the saw trailing, legs and tail together from side to side
+    swim(o, G, t, d) { const f = G.t * (d ? 15 : 6.2) + G.k, s = sin(f), lg = G.leg || 88; G.tl = [-80, -26 * sin(f - 1.1)]; G.lr = 13 * sin(f - 0.8); G.toe = 66; o[TR] = 0; o[TR + 2] = 9 * s; o[HD] = -58; o[HD + 2] = -11 * s; o[HD + 1] = 0; set(o, LF, -0.10 * lg, -0.08 * lg); set(o, LB, -0.10 * lg, -0.08 * lg); if (!d) { set(o, AF, 8, 8, 26 + 4 * s, 30, 86); set(o, AB, -14, -8, -44 + 4 * s, 22, 0); o[JAW] = 7 + 5 * sin(f * 0.7); } else { set(o, AF, -165, -8, 6, 31, 86); set(o, AB, 14, 0, -26, -12, 0); } },
+    step: [1.05, 1.72], duty: [0.56, 0.36], lift: [0.18, 0.46], bob: [2.4, 6.5], sway: 5, twist: 12, stoop: [6, 32], ears: 0, wide: 2,
     run(o, G, r) { const s = sin(G.ph), c = cos(G.ph); set(o, AF, -12 + s * 7, 6, 27, -106 + 3 * sin(G.ph * 2), -20); set(o, AB, -26 - s * 42, 0, -10, -54 - max(0, -c) * 24, 0); },
     stand(o, G) { const t = G.t, b = sin(t * 1.7 + G.k); set(o, AF, -4 + b * 2, 8, 27, -98, -6); set(o, AB, -14 + b * 3, 8, -10, -34, 0); add(o, HD, 0, 26 * sin(t * 0.9 + G.k), 6 * sin(t * 0.7)); o[JAW] += 4 + 4 * b; },
     wind(o, G, p) { set(o, AF, mix(-34, -128, p), mix(-10, 46, p), 30 * p, mix(-60, -74, p), -30 * p); set(o, AB, -30, 30 * p, -20, -70 * p, 0); add(o, TR, -8 * p, 40 * p, 0); add(o, HD, 0, -30 * p, 0); o[UP] -= 0.14 * p; o[JAW] += 20 * p; o[LF] -= 8 * p; o[LB] += 10 * p; },
@@ -46,7 +51,10 @@ export const seaStyles = (BASE) => ({
     wind(o, G, p) { set(o, AF, -44 * p, -6, 14 * p, -24 * p, 24 * p); set(o, AB, -40 * p, 24 * p, -30 * p, -20 * p, 0); add(o, TR, -14 * p, 0, 0); add(o, HD, -16 * p, 0, 8 * p * sin(G.t * 15)); o[JAW] += 26 * p; },
     hit(o, G, h) { const k = eout(h / 0.10), b = ease((h - 0.2) / 0.4); set(o, AF, mix(-44, -60, k), -10, 4, mix(-24, 10, k), mix(24, 58, k)); set(o, AB, mix(-40, -54, k), mix(24, -10, k), -14, 0, 0); add(o, TR, mix(-14, 17, k) * (1 - b), 0, 0); o[JAW] += 26 * (1 - b); } },
   // the three with a gait of their own: arms, head and jaw as with the others, the rest below
-  Eel: { ...BASE, step: [1.0, 1.6], bob: [0, 0], sway: 0, twist: 0, stoop: [0, 12], ears: 0,
+  Eel: { ...BASE,
+    // all of him one wave (the tail: EelGait), the arms laid back
+    swim(o, G, t, d) { const f = G.t * (d ? 14 : 6.6) + G.k; G.wv = f; G.spin = (82 - G.swA) * ease(G.swK); G.spinH = 84; o[TR] = 0; o[TR + 2] = (d ? 7 : 13) * sin(f + 0.9); o[HD] = -56; o[HD + 2] = -(d ? 8 : 15) * sin(f + 0.5); o[HD + 1] = 0; if (!d) { set(o, AF, 10 + 5 * sin(f), 0, 18, 26, 0); set(o, AB, 10 - 5 * sin(f), 0, -18, 26, 0); o[JAW] = 9 + 5 * sin(f * 0.6); } else { set(o, AF, -146, 10, 18, -18, 0); set(o, AB, -146, -10, -18, -18, 0); } },
+    step: [1.0, 1.6], bob: [0, 0], sway: 0, twist: 0, stoop: [0, 12], ears: 0,
     run(o, G, r) { const s = sin(G.ph); set(o, AF, -34 + s * 6, -10, 16, -30, 0); set(o, AB, -34 - s * 6, 10, -16, -30, 0); o[JAW] += 10; }, stand(o, G) { const t = G.t, b = sin(t * 1.5 + G.k); set(o, AF, -14 + b * 6, -8, 10, -24 + 8 * sin(t * 2.3), 0); set(o, AB, -14 - b * 6, 8, -10, -24 - 8 * sin(t * 2.3), 0); add(o, HD, 6 * sin(t * 1.1), 12 * sin(t * 0.7 + G.k), 0); o[JAW] += 9 + 6 * b; },
     extra(o, G, S, r, w) { o[TR + 2] += 9 * sin(G.ph + 1.2) * w + 4 * sin(G.t * 1.4 + G.k); o[HD + 2] += -7 * sin(G.ph + 0.6) * w; o[HD + 1] += -8 * sin(G.ph) * w; o[SIDE] = 0; },
     wind(o, G, p) { const f = G.t * 40; set(o, AF, -126 * p, 20 * p, 34 * p, -30 * p + 6 * sin(f) * p, 0); set(o, AB, -126 * p, -20 * p, -34 * p, -30 * p - 6 * sin(f) * p, 0); add(o, TR, -15 * p, 0, 0); add(o, HD, -10 * p, 5 * sin(f * 0.8) * p, 0); o[JAW] += 24 * p; },
@@ -58,6 +66,12 @@ export const seaStyles = (BASE) => ({
   Jelly: { ...BASE, bob: [0, 0], sway: 0, twist: 0, stoop: [0, 0], ears: 0, run() {}, stand() {}, wind(o, G, p) { o[RAG] = 30 * p; }, hit() {} },
 });
 // ---------------------------------------------------------------- what they are in the middle of, by name (kin_sea.js)
+// how steeply he goes up or down is worked out from where he has been, so that it is the same on every machine. G.spin lays him flat (folk_moves.js bones), swK is how far he has got with that, tl where the tail goes, lr both legs to one side, toe the feet
+const swimPose = (o, G, t, d) => {
+  const B = G.B, y = B.feet ? B.feet.y : 0, v = G.sp * (B.baseScale || 1), dt = min(0.1, max(0.004, G.t - (G.swT ?? G.t - 0.016))), lg = G.leg || 40; if (!(G.swK > 0)) { G.swK = 0.01; G.swY = y; G.swA = 0; G.swT = G.t; } else if (dt > 0.0041) { const vy = (y - G.swY) / dt; G.swY = y; G.swT = G.t; G.swA += (clamp(Math.atan2(vy, max(v, 160)) / D2R, -58, 58) - G.swA) * min(1, dt * 6); G.swK = min(1, G.swK + dt * 3.4); }
+  const f = G.t * (d ? 21 : 9.5) + G.k, s = sin(f), c = cos(f); G.seat = 0; G.spin = (78 - G.swA) * ease(G.swK); G.spinH = 72; G.toe = 58; G.tl = [-76, 16 * sin(f * 0.5)]; o[STEP] = 0; o[UP] = 0; o[SIDE] = 0; o[TR] = 4 * s; o[TR + 1] = 0; o[TR + 2] = 0; o[HD] = -52 + 5 * s; o[HD + 1] = 4 * c; o[HD + 2] = 0; o[EAR] = 24; o[RAG] = 14;
+  set(o, LF, (-0.24 + 0.40 * s) * lg, (-0.10 + 0.16 * max(0, c)) * lg); set(o, LB, (-0.24 - 0.40 * s) * lg, (-0.10 + 0.16 * max(0, -c)) * lg);
+  const a = f * 0.42, st = (q) => { const u = (q / TAU) % 1; return u < 0.42 ? mix(-164, 26, ease(u / 0.42)) : mix(26, -164, ease((u - 0.42) / 0.58)); }; if (d) { set(o, AF, -170, 0, 8, 44, 86); set(o, AB, 24 + 6 * s, 0, -12, -10, 0); o[JAW] = 26 + 6 * abs(s); } else { set(o, AF, -58 + 6 * s, 0, 14, -58, 84); set(o, AB, st(a + 23), 0, -16, -22, 0); o[JAW] = 8 + 6 * c; } };
 export const seaStances = {
   throw(o, G, t) { const Y = G.S; if (t < 0.42) { const p = ease(t / 0.32); Y.wind(o, G, p); add(o, TR, -7 * p, 16 * p, 0); o[FWD] -= 6 * p; o[LF] += 14 * p; o[LB] -= 10 * p; } else { Y.hit(o, G, t - 0.42); o[FWD] += 8 * (1 - ease((t - 0.6) / 0.2)); } },
   aim(o, G, t) { const p = ease(t / 0.3); G.S.wind(o, G, p); const k = ease((t - 0.45) / 0.4), w = sin(G.t * 47) * k; o[TR + 2] += 0.9 * w; o[AF] += 1.1 * w; },
@@ -77,6 +91,12 @@ export const seaStances = {
   // (NOTES 594) down a rope off a mast: both hands on it, the legs swinging behind; the feet go forward as the deck comes up
   slide(o, G, t) { const w = sin(G.t * 7.4 + (G.k || 0)), d = ease((t - 0.86) / 0.26); G.seat = 0; o[STEP] = 0; set(o, AF, -168 + 50 * d, 0, 7, -10 - 6 * w, 0); set(o, AB, -168 + 50 * d, 0, -7, -10 + 6 * w, 0); o[TR] = -16 + 9 * w + 30 * d; o[HD] = 14 - 5 * w; set(o, LF, -44 + 12 * w - 20 * d, 58 - 40 * d); set(o, LB, -14 - 14 * w - 20 * d, 66 - 44 * d); o[JAW] = 16; },
   leap(o, G, t) { const k = ease((t - 0.5) / 0.2), d = ease((t - 0.92) / 0.24), s = sin(G.t * 24); G.seat = 0; o[STEP] = 0; set(o, AF, mix(-60, -152, k) + 80 * d, 0, 14 + 5 * s, -14, 0); set(o, AB, mix(-60, -152, k) + 80 * d, 0, -14 - 5 * s, -14, 0); o[TR] = mix(10, 34, k) - 30 * d; o[HD] = -mix(10, 34, k) + 14 * d; set(o, LF, mix(0, -34, k) + 44 * d, 20 * k); set(o, LB, mix(0, -26, k) + 30 * d, 26 * k); o[JAW] = 12 + 18 * k; },
+  // (NOTES 596) swimming: laid out flat, the way he is going; the legs beat, the back goes with them, and his arms come through one after the other. Those who have a way of their own (STYLE.swim) do it that way
+  swim(o, G, t) { swimPose(o, G, t, 0); if (G.S.swim) G.S.swim(o, G, t, 0); },
+  // before he comes at you he stops, draws himself together like a spring and opens his mouth
+  coil(o, G, t) { const k = ease(t / 0.2), w = sin(G.t * 44) * k; swimPose(o, G, t, 0); if (G.S.swim) G.S.swim(o, G, t, 0); const lg = G.leg || 40; G.spin *= 1 - 0.45 * k; G.spin += 1.4 * w; if (G.B.creature !== 'Puffer') { set(o, AF, mix(o[AF], -36, k), -10 * k, 22, mix(o[AF + 3], -78, k), mix(o[AF + 4], 118, k)); set(o, AB, mix(o[AB], -96, k), 26 * k, -20, mix(o[AB + 3], -40, k), 0); } set(o, LF, 0.10 * lg * k, 0.52 * lg * k); set(o, LB, -0.05 * lg * k, 0.40 * lg * k); o[JAW] = 8 + 30 * k; o[HD] += 20 * k; o[EAR] += 20 * k; },
+  // straight at you, all of him one line, mouth open
+  dart(o, G, t) { swimPose(o, G, t, 1); if (G.S.swim) G.S.swim(o, G, t, 1); },
   jeer(o, G, t) { const a = G.t * 7 + G.k, h = max(0, sin(a)); set(o, AF, -146 + 20 * sin(a * 2), 0, 20, -26 - 22 * h, 0); set(o, AB, -36 + 10 * sin(a), 10, -24, -40, 0); o[UP] += 0.05 * h; o[TR] = -4 + 7 * h; o[HD] = -8; o[HD + 1] = 12 * sin(a * 0.4); o[JAW] = 14 + 20 * h; o[STEP] = 0; },
   // blown up, arms and legs drawn in, and over and over like a ball
   bowl(o, G, t) { const p = ease(t / 0.40); G.spin = t < 0.48 ? -16 * p : (t - 0.48) * 760; G.spinH = 62 + 19.8 * (G.puff || 0); G.drop = 15 * p; o[STEP] *= 1 - p; o[TR] = 6 * p; set(o, AF, mix(o[AF], -30, p), 0, 44 * p, -60 * p, 0); set(o, AB, mix(o[AB], -30, p), 0, -44 * p, -60 * p, 0); set(o, LF, 30 * p, 8); set(o, LB, 30 * p, 8); o[JAW] = 4; },
@@ -85,12 +105,14 @@ export const seaStances = {
 // ---------------------------------------------------------------- their own bones
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _a = new THREE.Matrix4(), _b = new THREE.Matrix4();
 const about = (out, on, p, rx, ry, rz) => { _e.set(rx * D2R, ry * D2R, rz * D2R, 'YXZ'); out.makeRotationFromQuaternion(_q.setFromEuler(_e)); out.setPosition(p[0], p[1], p[2]).multiply(_a.makeTranslation(-p[0], -p[1], -p[2])); if (on) out.premultiply(on); return out; };      // turned about a point (degrees), on what carries it
+const lay = (out, on, p, rx, ry) => { _e.set(rx * D2R, ry * D2R, 0, 'XYZ'); out.makeRotationFromQuaternion(_q.setFromEuler(_e)); out.setPosition(p[0], p[1], p[2]).multiply(_a.makeTranslation(-p[0], -p[1], -p[2])); if (on) out.premultiply(on); return out; };      // to the side first, then down
 const axis = (out, on, p, n, a) => { out.makeRotationFromQuaternion(_q.setFromAxisAngle(n, a * D2R)); out.setPosition(p.x, p.y, p.z).multiply(_a.makeTranslation(-p.x, -p.y, -p.z)); if (on) out.premultiply(on); return out; };
 export const seaGaits = (Gait) => {
 class EelGait extends Gait {
   feet() {}
   bones(frame) {
     if (this.key === frame && !this.B.go && this.M) return this.M; const M = super.bones(frame), o = this.P, w = min(1, this.st), A = 8 + 26 * w, ph = this.ph + this.t * 0.9, q = FOLK.get('Eel').at.LegFront, p = q.p, J = q.j; if (this.B.go) return M;
+    if (this.swK > 0) { const K = ease(this.swK), f = this.wv || 0, S = this.stn === 'dart' ? 0.7 : 1, SP = this.spin ? this.sp_ : null; lay(M[13], SP, p, -55 * K, K * S * 22 * sin(f - 0.4)); lay(M[14], M[13], J[0], -32 * K, K * S * 34 * sin(f - 1.3)); lay(M[15], M[14], J[1], -4 * K, K * S * 40 * sin(f - 2.3)); return M; }      // (in the water the tail goes on from his back in one line)
     about(M[13], null, p, 0, A * 0.55 * sin(ph), 0); about(M[14], M[13], J[0], 0, A * sin(ph - 1.2), 0); about(M[15], M[14], J[1], 2 * (1 - w), A * 1.25 * sin(ph - 2.4), 0); const up = o[UP] * 0; void up; return M;
   }
 }

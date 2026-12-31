@@ -274,7 +274,7 @@ export class Enemy {
       }
       if (this.grounded && !this.launched && !this.isBoss && this.rootT > this.game.time) { this.vel.x = 0; this.vel.z = 0; }   // tied: held where the rope left it
       if (this.launched > 0) this.launched = Math.max(0, this.launched - dt);   // must come back to exactly 0: everything else tests it for truth
-      this.vel.y -= GRAV * dt;
+      this.vel.y -= GRAV * (G.gravK ?? 1) * dt; if (G.gravK && this.vel.y < -620) this.vel.y = -620;   /* (NOTES 596) under water things come down slowly */
       if (this.grounded && this.vel.y < -50 && !this.launched) this.vel.y = -50;
       this.vel.y = Math.max(this.vel.y, -4000);
       const wasG = this.grounded;
@@ -406,6 +406,7 @@ export class Enemy {
       this.deathAge += dt;
       if (!this.gibbed) {
         // a body shot out of the air drops to the floor instead of hanging there
+        if (G.water) this.dropTo = null;   // (NOTES 596) in the sea it drifts up instead (body3d.js)
         if (this.dropTo === undefined) { const f = this.feet(), g = G.fx && G.fx.groundY ? G.fx.groundY(f, 3000) : -1e9; this.dropTo = g > -1e8 && f.y - g > 12 ? g + this.feetOffset : null; this.dropV = 0; }
         if (this.dropTo !== null && this.pos.y > this.dropTo) { this.dropV += 2400 * dt; this.pos.y = Math.max(this.dropTo, this.pos.y - this.dropV * dt); }
         this.puppet.tick(dt, this.feet(), { vel: new THREE.Vector3(), grounded: true });
@@ -423,7 +424,7 @@ export class Enemy {
       const px = this.pos.x, py = this.pos.y, pz = this.pos.z;
       if (!this.isBoss && this.pos.distanceToSquared(this.netPos) > 6250000) this.pos.copy(this.netPos); else this.pos.lerp(this.netPos, Math.min(1, dt * 9));   // (NOTES 475) 25 m in one go is not a walk: it is somewhere else now
       this.vel.set((this.pos.x - px) / Math.max(dt, 1e-3), 0, (this.pos.z - pz) / Math.max(dt, 1e-3));
-      this.grounded = this.ai !== 'Flyer' && !this.bub; this.groundY = this.pos.y - this.feetOffset;
+      this.grounded = this.ai !== 'Flyer' && !this.bub; this.groundY = this.pos.y - this.feetOffset; if (G.water && G.water.swims(this)) { this.grounded = false; this.groundY = G.water.floor(this.pos); }
       if (this.emerge > 0) this.emerge -= dt;
       if (this.burrowed && this.diveK < 1) this.diveK = Math.min(1, this.diveK + dt / 0.6);
       if (this.burrowed && this.anchored && Math.hypot(this.vel.x, this.vel.z) > 60) this.tunnelFx(dt, this.isBoss ? 2.5 : 1);   // the guest sees the ground churn too

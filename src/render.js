@@ -38,6 +38,8 @@ export const G = {
   // w how far shade goes to its own colour; artShade: that colour, each region's own (game.js).
   art: { value: new THREE.Vector4(1, 0.06, 1.24, 0.3) }, artShade: { value: new THREE.Color(0.36, 0.26, 0.46) },
   rim: { value: 1 },   // rim light on figures (NOTES 199)
+  // (NOTES 596) a level under water (under.js): x how strong the net of light is that the waves throw down on everything (0: dry land), y how high the water stands, z how far down that light still reaches, w time; seaC: what the water looks like toward the light
+  sea: { value: new THREE.Vector4(0, 0, 1, 0) }, seaC: { value: new THREE.Color(0.5, 0.85, 0.85) },
   lxEye: { value: new THREE.Vector3() }, lxEyeDir: { value: new THREE.Vector3(0, 1, 0) },   // what the lamps give at the eye, and from where (view space): for the gun and hands
   terr: { value: null }, terrB: { value: new THREE.Vector4(0, 0, 100, 0) }, terrL: { value: -1e9 },   // (NOTES 446) the heights of the ground here, for what is laid on it: x, z of its corner, its step, on or off
   shMap: { value: null }, shMat: { value: new THREE.Matrix4() }, shMap2: { value: null }, shMat2: { value: new THREE.Matrix4() }, shRev: { value: 0 },   // shRev: the renderer keeps depth reversed (near 1, far 0)
@@ -56,8 +58,16 @@ export const GRADE_GLSL = /* glsl */`
   }`;
 
 // ---- local light, sky and ground bounce (NOTES 198): shared by every lit material
-export const LXU = { uLx: G.lx, uLxPos: G.lxPos, uLxCol: G.lxCol, uRim: G.rim, uArt: G.art, uShade: G.artShade };
+export const LXU = { uLx: G.lx, uLxPos: G.lxPos, uLxCol: G.lxCol, uRim: G.rim, uArt: G.art, uShade: G.artShade, uSea: G.sea, uSeaC: G.seaC };
 export const LX_GLSL = /* glsl */`
+  uniform vec4 uSea; uniform vec3 uSeaC;
+  // under water: a net of bright lines that wanders, on whatever looks up at the light
+  float seaNet(vec3 wp, vec3 n, vec3 sd) {
+    vec2 p = (wp.xz + (uSea.y - wp.y) * sd.xz / max(sd.y, 0.3)) * 0.0118; float t = uSea.w * 0.5, d = distance(wp, cameraPosition);
+    p += 0.62 * vec2(sin(p.y * 1.13 + t * 1.31), sin(p.x * 1.27 - t * 1.07)); p += 0.27 * vec2(sin(p.y * 2.9 - t * 1.9), cos(p.x * 2.6 + t * 1.6));
+    vec2 a = abs(sin(p)), b = abs(sin(p.yx * 0.71 + vec2(t * 0.35, 1.7 - t * 0.28) + a.yx * 0.5)); float v = 1.0 - min(min(a.x, a.y), min(b.x, b.y) + 0.09), w = 0.16 * smoothstep(400.0, 3200.0, d);
+    return (smoothstep(0.76 - w, 0.92, v) * 0.5 + smoothstep(0.92 - w, 0.985, v) * 0.5) * (1.0 - smoothstep(3200.0, 6400.0, d)) * clamp(n.y * 0.75 + 0.45, 0.0, 1.0) * uSea.x * clamp(1.0 - (uSea.y - wp.y) / uSea.z, 0.15, 1.0);
+  }
   uniform vec4 uLx; uniform vec4 uLxPos[8]; uniform vec3 uLxCol[8];
   // what the lamps near this point add to a surface facing n: two steps, as the sun gives, and it cannot pile up to white
   vec3 lxLocal(vec3 n, vec3 wp) {
@@ -121,6 +131,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
       uSurf: G.surf, uRnd: G.rnd, uBlCap: G.blCap, uBlFlesh: G.blFlesh, uBlGlow: G.blGlow, ...(hide ? { uHurt: { value: new THREE.Vector4(0, 0, 0, 0) }, uLamp: { value: new THREE.Vector4(0, 0, 0, 0) }, uLampC: { value: new THREE.Vector4(1, 0.7, 0.3, 40) } } : {}),
     },
     vertexShader: /* glsl */`
+      uniform vec4 uSea;
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vJ; varying float vGr;
       #ifdef LX_LAY
         uniform float uGlow;
@@ -219,6 +230,7 @@ export function toonMaterial({ color = 0xffffff, glow = 0, instanced = false, do
         #ifdef LX_BEND
           { float bd = max(0.0, abs(w.z - cameraPosition.z) - uBend.y); w.y -= uBend.x * bd * bd; }
         #endif
+        if (uSea.x > 0.0) w.y = min(w.y, uSea.y);   // (NOTES 596) seen from under water nothing sticks out of the top of the sea
         vW = w.xyz;
         #ifdef USE_INSTANCING
           vN = normalize(mat3(modelMatrix) * n);
@@ -584,6 +596,9 @@ ${CAMP}
       #endif
       #ifdef LX_STONES
       uniform sampler2D uJoint;
+      #ifdef LX_SANDY
+        uniform vec3 uSandy;
+      #endif
       // the field of distances between its dots, without the steps a plain look has: four looks weighted as a spline
       float jointAt(vec2 uv, vec2 sz) { vec2 p = uv * sz - 0.5, f = fract(p), i = p - f, f2 = f * f, f3 = f2 * f, o = 1.0 - f, w0 = o * o * o / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0, w3 = f3 / 6.0, w2 = 1.0 - w0 - w1 - w3, g0 = w0 + w1, g1 = w2 + w3, h0 = (i - 0.5 + w1 / g0) / sz, h1 = (i + 1.5 + w3 / g1) / sz;
         return (textureLod(uJoint, vec2(h0.x, h0.y), 0.0).r * g0.x + textureLod(uJoint, vec2(h1.x, h0.y), 0.0).r * g1.x) * g0.y + (textureLod(uJoint, vec2(h0.x, h1.y), 0.0).r * g0.x + textureLod(uJoint, vec2(h1.x, h1.y), 0.0).r * g1.x) * g1.y; }
@@ -614,7 +629,12 @@ ${CAMP}
                 float id = (floor(texelFetch(uJoint, clamp(ivec2(uu * sz), ivec2(0), ivec2(sz) - 1), 0).g * 31.875) + 0.5) / 32.0, k1 = fract(id * 47.3), k2 = fract(id * 91.7), k3 = fract(id * 23.9), aa = clamp(px * 0.042, 0.012, 0.55), jt = 1.0 - smoothstep(0.178 - aa, 0.178 + aa, d), rim = (1.0 - jt) * (1.0 - smoothstep(0.22, 0.42, d)) * near; vec2 sf = normalize(sunDir.xz + 1e-4);
                 sc *= 1.0 + ((k1 - 0.5) * 0.10 + dot(vec2(k2, k3) - 0.5, sf) * 0.16) * near; sc *= 1.0 - dot(g, sf) * rim * 0.24 + rim * 0.06;   // each lies a little its own way
                 float fn = (1.0 - smoothstep(500.0, 1500.0, distance(vW, cameraPosition))) * near * 0.7; if (fn > 0.0) { vec3 w = vec3(vW.x, id * 40.0, vW.z); float c1 = svn(w * 0.055), c2 = svn(w * 0.16 + 5.0), ca = cos(id * 97.0), si = sin(id * 97.0), cr = abs(fract((vW.x * ca + vW.z * si) * 0.0058 + id * 7.7 + (svn(vec3((vW.z * ca - vW.x * si) * 0.045, id * 31.0, 2.0)) - 0.5) * 0.24) - 0.5) / 0.0058; sc *= 1.0 + ((smoothstep(0.60, 0.70, c1) * -0.08 + smoothstep(0.70, 0.75, c2) * 0.06) - 0.30 * step(0.80, k3) * (1.0 - smoothstep(1.2, 2.2 + px, cr))) * fn; }   // pits, pale chips, a crack through one in five
-                sc = mix(sc, sc * vec3(0.50, 0.465, 0.455), jt * 0.94); col = sc; } }
+                #ifdef LX_SANDY   // (NOTES 596) sand has settled in the joints
+                  sc = mix(sc, uSandy * (0.93 + 0.14 * svn(vW * 0.05)), jt * 0.9);
+                #else
+                  sc = mix(sc, sc * vec3(0.50, 0.465, 0.455), jt * 0.94);
+                #endif
+                col = sc; } }
           #endif
           float wallish = 0.0;
           { float ny = normalize(vN).y;
@@ -988,6 +1008,7 @@ ${CARVE2}
             c = mix(c, (col * 0.75 + tint * 0.11) * env * mix(shadowTint.rgb, litTint.rgb, 0.35 + 0.65 * band) * 1.35, uKnob.z * 0.75 * mix(0.35, 1.0, uArt.y)); }
         #endif
         c += col * lxBounce(n, band, fogColor);
+        if (uSea.x > 0.0 && uGlow <= 0.0) c += col * litTint.rgb * seaNet(vW, n, sunDir) * band;   // (NOTES 596)
         #ifdef LX_HEWN
           if (vMat > 25.5 && uGlow <= 0.0) c += col * litTint.rgb * vec3(1.08, 1.0, 0.50) * (0.44 * smoothstep(0.05, -0.75, ndl) + 0.06);   // (NOTES 579) 26, a leaf or a petal: thin enough for the sun to come through from behind
         #endif
@@ -1010,6 +1031,7 @@ ${CARVE2}
           float low = clamp((uMist.x - vW.y) / uMist.y, 0.0, 1.0) * clamp(dist / uMist.z, 0.0, 1.0);
           f = clamp(f + low * uMist.w * uLx.w * clamp(1.0 - uGlow * 0.3, 0.0, 1.0), 0.0, 1.0);
           fc = mix(fogColor, fogColor * 0.6 + litTint.rgb * 0.55, pow(max(dot(vd, sunDir), 0.0), 3.0) * 0.7 * uLx.w);
+          if (uSea.x > 0.0) fc = mix(fogColor, uSeaC, smoothstep(-0.05, 0.95, vd.y));
         }
         gl_FragColor = vec4(mix(c, fc, f), 1.0);
         #ifdef LX_FLOOD

@@ -14,14 +14,19 @@ import { lin } from './data.js';
 import { LOOKS } from './floorlooks.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = Math.random, UP = V3(0, 1, 0), WATER = [0.55, 0.85, 0.95], FOAM = [0.86, 0.97, 1], ZAP = [0.55, 0.95, 1];
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, k), ahead = (y) => V3(Math.sin(y), 0, Math.cos(y));
+// (NOTES 596) the same under water: bubbles, and what lies on the ground stirred up
+export function bubbles(G, at, k = 1, up = 1) { const n = Math.round(11 * Math.min(2.4, k)); for (let i = 0; i < n; i++) { const a = R() * 6.283, s = (60 + 230 * R()) * Math.sqrt(k), z = 7 + 15 * R() * Math.sqrt(k); G.fx.add({ pos: V3(at.x + Math.cos(a) * 24 * k, at.y + 8, at.z + Math.sin(a) * 24 * k), vel: V3(Math.cos(a) * s, (90 + 210 * R()) * up, Math.sin(a) * s), drag: 1.6, gravity: -190, life: 0.8 + 0.9 * R(), size0: z, size1: z * 1.3, c0: [0.88, 1, 1, 0.75], c1: [0.9, 1, 1, 0], tex: 'FX_Ring', kind: 'sprite' }); } }
+const SANDY = [0.72, 0.63, 0.45];
 // water thrown up: drops and a little foam, the same everywhere in this chapter
 export function splash(G, at, k = 1, col = FOAM) {
+  if (G.water) { bubbles(G, at, k); return; }
   const n = Math.round(9 * Math.min(2, k)); for (let i = 0; i < n; i++) { const a = R() * 6.283, s = (90 + 240 * R()) * Math.sqrt(k); G.fx.add({ pos: V3(at.x + Math.cos(a) * 24 * k, at.y + 8, at.z + Math.sin(a) * 24 * k), vel: V3(Math.cos(a) * s, (260 + 380 * R()) * Math.sqrt(k), Math.sin(a) * s), gravity: 1300, life: 0.5 + 0.35 * R(), size0: (9 + 13 * R()) * Math.sqrt(k), size1: 3, c0: [col[0], col[1], col[2], 0.95], c1: [WATER[0], WATER[1], WATER[2], 0.2], tex: 'FX_Disc', kind: 'sprite' }); }
   for (let i = 0; i < 3 + 2 * k; i++) { const a = R() * 6.283; G.fx.add({ pos: V3(at.x + Math.cos(a) * 30 * k, at.y + 12, at.z + Math.sin(a) * 30 * k), vel: V3(Math.cos(a) * 90 * k, 60 + 60 * R(), Math.sin(a) * 90 * k), gravity: 0, drag: 2, life: 0.45, size0: 40 * k, size1: 90 * k, c0: [0.86, 0.96, 1, 0.42], c1: [0.8, 0.94, 1, 0], tex: 'FX_Puff', kind: 'sprite' }); }
 }
 // where there is no open water near, one of them comes up through the ground all the same: a puddle spreads, boils, and out it climbs (enemies.js, instead of the earth the others throw up)
 export function seep(E) {
-  const G = E.game, f = E.feet(), s = E.bodyScale || 1, r = 78 * s * Math.min(1.6, Math.max(1, E.radius / 46)); if (!E.pud) { E.pud = true; const T = E.emerge + 0.9; G.fx.ground(f.clone().setY(f.y + 3), 'FX_Disc', r * 0.4, r * 1.45, [0.13, 0.17, 0.19, 0.5], T + 1.2, { c1: [0.13, 0.17, 0.19, 0.42], fadeOut: 0.4 });      /* wet stones round it; the pool itself: body3d.js poolMesh() */ G.audio.playAt('S_SeaSplash', f, 0.45, 1.25, 0.1); }
+  const G = E.game, f = E.feet(), s = E.bodyScale || 1, r = 78 * s * Math.min(1.6, Math.max(1, E.radius / 46)); if (G.water) { if (!E.pud) { E.pud = true; G.fx.dust(f, SANDY, r * 1.1); G.audio.playAt('S_SandDig', f, 0.5, 1, 0.1); } G.fx.dust(f, SANDY, r * 0.7); if (R() < 0.6) bubbles(G, f, 0.3); return; }
+  if (!E.pud) { E.pud = true; const T = E.emerge + 0.9; G.fx.ground(f.clone().setY(f.y + 3), 'FX_Disc', r * 0.4, r * 1.45, [0.13, 0.17, 0.19, 0.5], T + 1.2, { c1: [0.13, 0.17, 0.19, 0.42], fadeOut: 0.4 });      /* wet stones round it; the pool itself: body3d.js poolMesh() */ G.audio.playAt('S_SeaSplash', f, 0.45, 1.25, 0.1); }
   for (let i = 0; i < 3; i++) { const a = R() * 6.283, q = r * 0.7 * Math.sqrt(R()); G.fx.add({ pos: V3(f.x + Math.cos(a) * q, f.y + 8, f.z + Math.sin(a) * q), vel: V3(Math.cos(a) * 70 * R(), 160 + 300 * R(), Math.sin(a) * 70 * R()), gravity: 1300, life: 0.4 + 0.3 * R(), size0: 9 + 14 * R(), size1: 4, c0: [FOAM[0], FOAM[1], FOAM[2], 0.95], c1: [WATER[0], WATER[1], WATER[2], 0.3], tex: 'FX_Disc', kind: 'sprite' }); }
 }
 // ---------------------------------------------------------------- what their marks look like when the time is up

@@ -1,0 +1,22 @@
+// (NOTES 596) Bubbles you can walk round: as big as a cart (they come out of the chimneys of the Sunken City) or as a house (they hold one). All of one kind are one draw. A bubble is a thin bright rim, a wink of light at the top
+// left, colours that slide over it, and next to nothing in between; it wobbles, more when something has just happened to it.
+//   new Bubbles(scene, how many at most, how fine, how much of it you see: 0 a house's, 1 one to be shot at)   add({ p, r, w: wobble, a: how solid, k: 1 round, less: flat }) -> the bubble, to be moved about   drop(b)   tick(t)   off()
+import * as THREE from 'three';
+import { G as UNI } from './render.js';
+export class Bubbles {
+  constructor(scene, max = 48, fine = 5, fill = 0) {
+    this.L = []; this.max = max; this.scene = scene; const S = new THREE.IcosahedronGeometry(1, fine), G = new THREE.InstancedBufferGeometry(); G.setAttribute('position', S.attributes.position); this.at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.k = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage); this.k.setUsage(THREE.DynamicDrawUsage); G.setAttribute('at', this.at); G.setAttribute('k', this.k); G.instanceCount = 0;
+    const m = (this.mesh = new THREE.Mesh(G, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, fill: { value: fill }, hi: { value: new THREE.Color(0.62, 0.92, 0.90) }, sunDir: UNI.sunDir, fogColor: UNI.fogColor, fogParams: UNI.fogParams, sea: UNI.sea },
+      vertexShader: `attribute vec4 at; attribute vec4 k; uniform float t; varying vec3 vN; varying vec3 vP; varying float vA;
+        void main() { vec3 p = position; float a = k.x + t * 1.7; vec3 g = vec3(sin(p.x * 3.1 + a) + sin(p.y * 5.3 - a * 1.3), sin(p.y * 2.7 + a * 1.31) + sin(p.z * 4.9 + a), sin(p.z * 3.3 - a * 0.9) + sin(p.x * 5.7 + a * 1.7)); float d = k.y * dot(g, vec3(0.28)); vec3 q = p * (1.0 + d); q.y *= k.w; q.xz /= sqrt(max(k.w, 0.2)); vec4 w = vec4(at.xyz + q * at.w, 1.0); vP = w.xyz; vN = normalize(p - g * k.y * 0.9); vA = k.z; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform float t; uniform float fill; uniform vec3 hi; uniform vec3 sunDir; uniform vec3 fogColor; uniform vec4 fogParams; uniform vec4 sea; varying vec3 vN; varying vec3 vP; varying float vA;
+        void main() { if (sea.x > 0.0 && vP.y > sea.y) discard; vec3 e = cameraPosition - vP; float d = length(e); vec3 v = e / d, n = normalize(vN); float f = 1.0 - max(dot(n, v), 0.0), rim = f * f * f, edge = smoothstep(0.70 - 0.16 * fill, 0.96 - 0.10 * fill, f);
+          vec3 ir = 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + n.y * 0.6 + f * 0.8 + 0.12 * sin(n.x * 5.0 + t * 0.7) + t * 0.04)), c = mix(mix(hi, vec3(1.0), 0.5), ir, 0.30);
+          vec3 q = (viewMatrix * vec4(n, 0.0)).xyz; float s = smoothstep(0.19, 0.14, length((q.xy - vec2(-0.44, 0.50)) * mat2(0.8, -0.6, 0.6, 0.8) * vec2(1.0, 0.52))) + 0.8 * smoothstep(0.075, 0.05, length(q.xy - vec2(-0.62, 0.20))), u = smoothstep(0.55, 0.95, dot(n, normalize(v - sunDir * 1.1))) * 0.35;
+          float a = (0.045 + 0.11 * fill + (0.20 + 0.25 * fill) * rim + (0.60 + 0.16 * fill) * edge + 0.5 * u * edge) * vA, ff = clamp(1.0 - exp(-max(d - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0); c = mix(c, vec3(1.0), clamp(s, 0.0, 1.0)); a = clamp(a + s * 0.80 * vA, 0.0, 0.95); gl_FragColor = vec4(mix(c, fogColor, ff * 0.7), a * (1.0 - 0.6 * ff)); }` }))); m.frustumCulled = false; m.renderOrder = 8; m.userData.noShadow = true; scene.add(m); S.dispose();
+  }
+  add(o) { const b = Object.assign({ p: new THREE.Vector3(), r: 60, w: 0.02, a: 1, k: 1, ph: Math.random() * 40 }, o); this.L.push(b); return b; }
+  drop(b) { const i = this.L.indexOf(b); if (i >= 0) this.L.splice(i, 1); }
+  tick(t) { const n = Math.min(this.max, this.L.length), A = this.at.array, K = this.k.array; let j = 0; for (let i = 0; i < n; i++) { const b = this.L[i]; if (b.a <= 0 || b.r <= 0) continue; A[j * 4] = b.p.x; A[j * 4 + 1] = b.p.y; A[j * 4 + 2] = b.p.z; A[j * 4 + 3] = b.r; K[j * 4] = b.ph; K[j * 4 + 1] = b.w; K[j * 4 + 2] = b.a; K[j * 4 + 3] = b.k; j++; } this.at.needsUpdate = this.k.needsUpdate = true; this.mesh.geometry.instanceCount = j; this.mesh.visible = j > 0; this.mesh.material.uniforms.t.value = t; }
+  off() { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+}

@@ -116,7 +116,7 @@ Object.assign(STYLE, seaStyles(BASE));   // (NOTES 584) the seafolk
 
 // what one of them is in the middle of, told by name (kin.js: S.stance = { n, t }) and laid over all the rest. seat: he sits, his legs do not walk; spin: how far his whole body has
 // turned over (degrees); order: what goes over the wire is the place in ST
-export const ST = ['', 'ride', 'couch', 'lift', 'hurl', 'held', 'flee', 'cast', 'roll', 'cheer', 'toss', 'push', 'sit', 'light', 'wave', 'cower', 'doze', 'puff', 'gulp', 'saw', 'charge', 'aim', 'throw', 'whizz', 'sting', 'shot', 'bite', 'sawb', 'row', 'jeer', 'leap', 'rush', 'bowl', 'slide'];
+export const ST = ['', 'ride', 'couch', 'lift', 'hurl', 'held', 'flee', 'cast', 'roll', 'cheer', 'toss', 'push', 'sit', 'light', 'wave', 'cower', 'doze', 'puff', 'gulp', 'saw', 'charge', 'aim', 'throw', 'whizz', 'sting', 'shot', 'bite', 'sawb', 'row', 'jeer', 'leap', 'rush', 'bowl', 'slide', 'swim', 'dart', 'coil'];
 export const STANCES = {
   // on a boar: the lance held high as he goes, his free hand on the horn of the saddle
   ride(o, G, t) { G.seat = 1; const b = sin(G.t * 9 + G.k); set(o, AF, -26 + 4 * b, 0, 16, -44, -34); set(o, AB, -34, 22, -6, -34 + 4 * b, 0); o[TR] = 6 + 3 * b; o[TR + 1] = 0; o[TR + 2] = 3 * sin(G.t * 4.5); o[HD] = -4 - 3 * b; o[UP] = 0; o[JAW] = 6 + 5 * abs(b); },
@@ -182,7 +182,8 @@ export class Gait {
     if (this.wt >= 0) { const p = ease(this.wt / 0.24); copy(q, o); Y.wind(q, this, p); blend(o, q, ease(this.wt / 0.10)); } else if (this.ht < 0.62) { copy(q, o); Y.hit(q, this, this.ht); blend(o, q, 1 - ease((this.ht - 0.24) / 0.38)); }
     if (this.air > 0.02) { copy(q, o); const f = t * 13; q[STEP] = 0; set(q, LF, 10 + 8 * sin(f), 12 + 7 * cos(f)); set(q, LB, 10 - 8 * sin(f), 12 - 7 * cos(f)); set(q, AF, -110 + 30 * sin(f * 0.9), 0, 46, -30, 0); set(q, AB, -110 - 30 * sin(f * 0.9), 0, -46, -30, 0); q[TR] = 4; q[HD] = -8; q[JAW] = 24; blend(o, q, this.air); }
     if (this.hurt > 0.01) { const h = this.hurt * (this.B.hurtSide || 1); o[TR] -= 15 * this.hurt; o[TR + 1] += 12 * h; o[HD] -= 10 * this.hurt; o[HD + 2] += 12 * h; o[JAW] += 22 * this.hurt; o[AF] -= 16 * this.hurt; o[AB] -= 16 * this.hurt; }
-    this.seat = 0; this.spin = 0; this.hop = 0; this.spinH = 0; this.drop = 0; { const X = S.stance, f = X && STANCES[X.n]; if (f) { copy(q, o); f(q, this, X.t, r); blend(o, q, ease(X.t / 0.14)); this.stn = X.n; } else this.stn = ''; }
+    this.seat = 0; this.spin = 0; this.hop = 0; this.spinH = 0; this.drop = 0; this.toe = 0; this.lr = 0; this.tl = null; { const X = S.stance, f = X && STANCES[X.n]; if (f) { copy(q, o); f(q, this, X.t, r); blend(o, q, ease(X.t / 0.14)); this.stn = X.n; } else this.stn = ''; }
+    if (this.swK > 0 && this.stn !== 'swim' && this.stn !== 'dart' && this.stn !== 'coil') { this.swK = max(0, this.swK - 0.06); if (!this.spin) { this.spin = 78 * ease(this.swK); this.spinH = 72; } }      // (NOTES 596) up on his feet again after a swim
     if (this.yell > 0) { this.yell -= 0.016; o[JAW] = max(o[JAW], 30 * min(1, this.yell * 5)); }
     if (o[JAW] > 8 && !Y.four) o[HD] -= (o[JAW] - 8) * 0.55;   // (NOTES 588) who opens his mouth wide lifts his head: the jaw does not go down into his collar
     o[EAR] += this.ear[0]; o[EAR + 1] += this.ear[1] * Y.ears; o[RAG] += this.rag[0]; this.feet(o); this.key = -1;
@@ -195,13 +196,13 @@ export class Gait {
       if (u < d) { const v = u / d; z = mix(0.5, -0.5, v) * sp; y = 0; f = v < 0.12 ? -16 * (1 - v / 0.12) * this.r : v > 0.72 ? 38 * ((v - 0.72) / 0.28) ** 1.4 : 0; if (v > 0.72) y = 0.10 * this.leg * ((v - 0.72) / 0.28) ** 2 * (0.4 + 0.6 * this.r); }      // it stands; the heel comes up at the end
       else { const v = (u - d) / (1 - d), e = ease(v); z = mix(-0.5, 0.5, e) * sp; y = sin(Math.PI * min(1, v * 0.92 + 0.06)) * lift + 0.10 * this.leg * (1 - v) ** 2 * (0.4 + 0.6 * this.r); f = mix(38, -18 * (0.3 + 0.7 * this.r), ease(v * 1.15)); }
       z = z * st + o[at]; y = y * st + o[at + 1]; f *= st; const hy = q.H[0] + q.oy + o[UP] * this.leg, ty = q.A[0] + y - hy, tz = q.A[1] + z - q.H[1] - q.oz; let D = Math.hypot(ty, tz); const lim = (q.l1 + q.l2) * 0.995, D1 = clamp(D, abs(q.l1 - q.l2) * 1.05, lim), g = Math.atan2(tz, -ty), a = g + Math.acos(clamp((q.l1 * q.l1 + D1 * D1 - q.l2 * q.l2) / (2 * q.l1 * D1), -1, 1)), b = g - Math.acos(clamp((q.l2 * q.l2 + D1 * D1 - q.l1 * q.l1) / (2 * q.l2 * D1), -1, 1));
-      q.p = (q.a0 - a) * R2D; q.k = (q.b0 - b) * R2D - q.p; q.f = f - q.p - q.k; }
+      q.p = (q.a0 - a) * R2D; q.k = (q.b0 - b) * R2D - q.p; q.f = f + (this.toe || 0) - q.p - q.k; }
   }
   // ---- what body3d.js asks
   pose(P) {
     const o = this.P, up = o[UP] * this.leg;
     switch (P.role) {
-      case 'LegFront': case 'LegBack': if (this.S.fly) return [o[P.role === 'LegFront' ? LF : LB], 0, up, 1, 0, 0];   /* falls through */ case (this.S.four ? 'ArmFront' : '-'): case (this.S.four ? 'ArmBack' : '-'): { const q = this.legs_ && this.legs_[P.role]; if (this.S.four) return [q ? q.p : 0, 0, up + (q ? q.oy : 0), 1, q ? q.oz : 0, 0]; return [q ? q.p : 0, (P.role === 'LegFront' ? 1 : -1) * o[SPLAY], up, 1, 0, (P.role === 'LegFront' ? 1 : -1) * (this.S.wide || 0) * 2 + (P.role === 'LegFront' ? 1 : -1) * o[SPLAY] * 0.5]; }
+      case 'LegFront': case 'LegBack': if (this.S.fly) return [o[P.role === 'LegFront' ? LF : LB], 0, up, 1, 0, 0];   /* falls through */ case (this.S.four ? 'ArmFront' : '-'): case (this.S.four ? 'ArmBack' : '-'): { const q = this.legs_ && this.legs_[P.role]; if (this.S.four) return [q ? q.p : 0, 0, up + (q ? q.oy : 0), 1, q ? q.oz : 0, 0]; return [q ? q.p : 0, (P.role === 'LegFront' ? 1 : -1) * o[SPLAY] + (this.lr || 0), up, 1, 0, (P.role === 'LegFront' ? 1 : -1) * (this.S.wide || 0) * 2 + (P.role === 'LegFront' ? 1 : -1) * o[SPLAY] * 0.5]; }
       case 'ArmFront': return [o[AF], o[AF + 2], up, 1, 0, o[AF + 1]];
       case 'ArmBack': return [o[AB], o[AB + 2], up, 1, 0, o[AB + 1]];
       case 'Head': return [o[HD], o[HD + 2], up, 1, 0, o[HD + 1]];
@@ -229,7 +230,7 @@ export class Gait {
     for (const [r, b, sd] of LIMBS) { const P = R[r]; if (!P) continue; const q = at(r), a = B.pose(P), leg = r.startsWith('Leg') || four, fl = P.flapped === undefined ? (P.flapped = !!(B.kind[B.parts.indexOf(P)] || {}).flap) : P.flapped; round(M[b], leg ? SP : M[2], q.p, a, leg ? a[4] || 0 : 0, leg ? a[2] : 0);      // (the legs carry their own height)
       
       if (!q.j) { M[b + 1].copy(M[b]); M[b + 2].copy(M[b]); continue; } const f = B.flex(P); if (fl) { flapAt(M[b + 1], M[b], q.j[0][0], q.j[0][1], go ? 0 : f * sd); M[b + 2].copy(M[b + 1]); } else { hinge(M[b + 1], M[b], q.j[0][1], q.j[0][2], f); const f2 = this.flex2(P); if (f2) hinge(M[b + 2], M[b + 1], q.j[1][1], q.j[1][2], f2); else M[b + 2].copy(M[b + 1]); } }
-    if (R.Tail) round(M[19], M[1], at('Tail').p, B.pose(R.Tail)); if (R.Prop) { const on = F.kids.Prop, a = B.pose(R.Prop); round(M[20], on === 'Head' ? M[3] : on === 'ArmFront' ? M[9] : M[2], at('Prop').p, a, a[4] || 0, 0); }
+    if (R.Tail) { if (this.tl && !go) { const p = at('Tail').p; _e.set(this.tl[0] * D2R, this.tl[1] * D2R, 0, 'XYZ'); M[19].makeRotationFromQuaternion(_q.setFromEuler(_e)); M[19].setPosition(p[0], p[1] + up, p[2]).multiply(_a.makeTranslation(-p[0], -p[1], -p[2])); M[19].premultiply(M[1]); } else round(M[19], M[1], at('Tail').p, B.pose(R.Tail)); } if (R.Prop) { const on = F.kids.Prop, a = B.pose(R.Prop); round(M[20], on === 'Head' ? M[3] : on === 'ArmFront' ? M[9] : M[2], at('Prop').p, a, a[4] || 0, 0); }
     const g = go ? 0 : o[RAG] * D2R; hinge(M[21], M[1], J.rag[1], J.rag[2], g); hinge(M[22], M[2], J.cape[1], J.cape[2], g); if (g && R.Tail) { hinge(_m1, M[19], at('Tail').p[1], at('Tail').p[2], g * 0.5); M[19].copy(_m1); }
     return M;
   }

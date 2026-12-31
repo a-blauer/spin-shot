@@ -386,6 +386,8 @@ const interpTo = (cur, tgt, dt, speed) => cur + (tgt - cur) * Math.min(1, dt * s
 const BEASTS = new Set('TimberWolf Lion CinderHound Rat Bullfrog Skitterling Webspinner Scarab Scorpion TwinHound BroodMother Ironhide Carapace Toad Hydra Snapvine Devourer'.split(' '));
 // creatures with a broad cap or a round body over the shoulders: their wind-up raises the arms out to the side
 const CAPPED = new Set(['Rotcap', 'Inkcap', 'B_BroodMother', 'Sporeling', 'Puffball', 'Shelfshield']);
+// (NOTES 596) k 1: we are under water (swim.js), and who dies does not fall
+export const WATER = { k: 0 };
 export class Body3D extends Puppet {
   constructor(creature, scale, tint, aura, auraSize) {
     super(creature, scale, tint, aura, auraSize); this.creature = creature; this.yaw3 = Math.random() * 6.283; this.form();
@@ -473,7 +475,7 @@ export class Body3D extends Puppet {
   drawMods(fx, add) { if (!this.is3D) super.drawMods(fx, add); }   // a solid body wears them as shapes (affix3d.js), once it is posed
   drawHole(w, fxBatch) {
     if (!this.is3D || !SCENE) { super.drawHole(w, fxBatch); return; }
-    if (isSea(this.creature)) { if (!PUDS) PUDS = { m: poolMesh(), n: 0 }; if (PUDS.n < 48) { _q.setFromAxisAngle(_v.set(0, 1, 0), (this.seed || 0) * 6.3); PUDS.m.setMatrixAt(PUDS.n++, _m.compose(_p.set(this.feet.x, this.groundY + 1.5, this.feet.z), _q, _s.set(w, w * 1.4, w))); _s.set(1, 1, 1); } return; }
+    if (isSea(this.creature) && !WATER.k) { if (!PUDS) PUDS = { m: poolMesh(), n: 0 }; if (PUDS.n < 48) { _q.setFromAxisAngle(_v.set(0, 1, 0), (this.seed || 0) * 6.3); PUDS.m.setMatrixAt(PUDS.n++, _m.compose(_p.set(this.feet.x, this.groundY + 1.5, this.feet.z), _q, _s.set(w, w * 1.4, w))); _s.set(1, 1, 1); } return; }
     if (!HOLES) HOLES = { m: holeMesh(), n: 0 }; if (HOLES.n >= 48) return;
     _q.setFromAxisAngle(_v.set(0, 1, 0), (this.seed || 0) * 6.3); HOLES.m.setMatrixAt(HOLES.n++, _m.compose(_p.set(this.feet.x, this.groundY + 1, this.feet.z), _q, _s.set(w, w, w))); _s.set(1, 1, 1);
   }
@@ -559,7 +561,7 @@ export class Body3D extends Puppet {
   }
   goStep(G, dt) {
     // thrown along, and stopped by the ground
-    const O = G.off, V = G.v; V.y -= 1500 * dt; O.addScaledVector(V, dt);
+    const O = G.off, V = G.v; if (WATER.k) { V.y += (105 + 40 * Math.sin(this.seed || 0) - V.y) * Math.min(1, dt * 1.7); const q = Math.exp(-1.5 * dt); V.x *= q; V.z *= q; O.addScaledVector(V, dt); G.lim = 176; G.way = 'over'; } else { V.y -= 1500 * dt; O.addScaledVector(V, dt); }      // (NOTES 596) in the sea: slowly over on its back, and up
     if (O.y <= 0) { O.y = 0; if (V.y < 0) V.y = V.y < -130 ? -V.y * 0.24 : 0; const sp = Math.hypot(V.x, V.z), d = (G.n ? 1500 : 760) * dt; if (sp > 0) { const q = Math.max(0, sp - d) / sp; V.x *= q; V.z *= q; } G.yv *= Math.exp(-(G.n ? 9 : 3) * dt); }
     { const d = Math.hypot(O.x, O.z); if (d > G.room) { O.x *= G.room / d; O.z *= G.room / d; V.x = V.z = 0; } }
     this.yaw3 += G.yv * dt;
@@ -568,7 +570,7 @@ export class Body3D extends Puppet {
     if (G.way === 'heap') { G.ev += ((1 - G.e) * 85 - G.ev * 8.5) * dt; G.e += G.ev * dt; if (!G.n && G.e > 0.94) { G.n = 1; kick = 1; } }
     else if (G.way === 'air') { const o = G.e; G.e = Math.min(1, G.e + dt / 0.45); if (o < 1 && G.e >= 1) { G.n = 1; kick = 0.8; } }
     else if (!(G.n && G.w === 0)) {
-      G.w += (G.way === 'over' ? 26 : (1900 / Math.max(90, G.h)) * Math.sin(Math.max(0.14, Math.min(1.45, G.th))) * (G.w < 0 ? 1.6 : 1)) * dt; G.th += G.w * dt;
+      if (WATER.k) G.w = Math.min(G.w, 1.9); G.w += (WATER.k ? 2.2 : G.way === 'over' ? 26 : (1900 / Math.max(90, G.h)) * Math.sin(Math.max(0.14, Math.min(1.45, G.th))) * (G.w < 0 ? 1.6 : 1)) * dt; G.th += G.w * dt;
       if (G.th >= lim) { G.th = lim; kick = Math.min(1.3, Math.abs(G.w) / 5); if (G.w > 1.6 && G.n < 2) { G.w *= G.n ? -0.12 : -0.2; } else G.w = 0; G.n++; }
       G.e = G.th / lim;
     }

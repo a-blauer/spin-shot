@@ -43,7 +43,8 @@ import { buildBowl, bowlAir } from './ch6_bowl.js';
 import { buildGranny, grannyAir } from './ch6_granny.js';
 import { buildThrone, throneAir } from './ch6_throne.js';
 import { buildHarbor, harborAir } from './ch7_harbor.js';
- import { buildFleet, fleetAir } from './ch7_fleet.js'; 
+ import { buildFleet, fleetAir } from './ch7_fleet.js';
+import { buildReef, reefAir } from './ch7_reef.js';
 
 const APART = 2800;   // (NOTES 462) how much room is kept between one destination and the next
 const C = (h) => new THREE.Color(h);
@@ -141,7 +142,10 @@ export const DEST_DEFS = [
     air: { own: true, storm: 1, creep: 0, sky: 0x5f8496, fog: 0xd2cfb8, fogStart: 5200, fogDensity: 0.000034, fogMax: 0.62, sun: [-0.86, 0.30, 0.33], lit: [1.22, 1.04, 0.82, 1.04], shadow: [0.42, 0.50, 0.64, 0.88], sprite: [1.02, 1.0, 0.94], shade: [0.20, 0.28, 0.38, 0.3, 1.2] } },
    // (NOTES 594) The Big Folk's old warships, tied together, toward sunset (rules_fleet.js); their captain (boss_captain.js)
   { key: 'fleet', horde: 0.8, pw: 36, region: 6, name: 'The Drowned Fleet', hx: 5200, hy: 11700, H: 4200, flip: 1, bed: 'S_AmbSea', build: buildFleet, ambient: fleetAir, boss: 'Captain Eightfinger', cast: { s: ['Finling', 'Finling', 'Finling', 'Puffer'], m: ['Finling', 'Harpooner', 'Pincher', 'Sharkman'], h: ['Angler'], f: ['Jelly'], gold: ['Hoarder'], hv: 0.07, cap: { Angler: 4, Harpooner: 5, Pincher: 7, Sharkman: 6, Puffer: 10, Jelly: 6 } }, folk: ['sea1', 'sea2', 'seacap'],
-    air: { own: true, dusk: 0.8, creep: 0, sky: 0x4a6a92, fog: 0xf4a86e, fogStart: 6500, fogDensity: 0.000026, fogMax: 0.62, sun: [-0.80, -0.24, 0.44], lit: [1.28, 0.98, 0.72, 1.04], shadow: [0.50, 0.44, 0.56, 0.87], sprite: [1.04, 0.94, 0.86], shade: [0.34, 0.25, 0.32, 0.3, 1.2] } }, 
+    air: { own: true, dusk: 0.8, creep: 0, sky: 0x4a6a92, fog: 0xf4a86e, fogStart: 6500, fogDensity: 0.000026, fogMax: 0.62, sun: [-0.80, -0.24, 0.44], lit: [1.28, 0.98, 0.72, 1.04], shadow: [0.50, 0.44, 0.56, 0.87], sprite: [1.04, 0.94, 0.86], shade: [0.34, 0.25, 0.32, 0.3, 1.2] } },
+ // (NOTES 596) The seafolk's own city, on the bottom of the sea (rules_reef.js)
+  { key: 'reef', horde: 0.8, pw: 38, region: 6, name: 'The Sunken City', hx: 5200, hy: 11700, H: 6000, flip: 1, bed: 'S_AmbReef', build: buildReef, ambient: reefAir, cast: { s: ['Finling', 'Finling', 'Finling', 'Puffer'], m: ['Finling', 'Eel', 'Pincher', 'Sharkman', 'Harpooner'], h: ['Angler'], f: ['Jelly'], gold: ['Hoarder'], hv: 0.07, cap: { Angler: 4, Eel: 8, Pincher: 6, Sharkman: 10, Harpooner: 5, Puffer: 10, Jelly: 9 } }, folk: ['sea1', 'sea2'],
+    air: { own: true, dusk: 1, creep: 0, sky: 0x2a93a6, fog: 0x1b6d8a, fogStart: 900, fogDensity: 0.00017, fogMax: 0.95, sun: [0.30, -0.36, 0.88], lit: [1.12, 1.04, 0.90, 1.0], shadow: [0.40, 0.50, 0.66, 0.88], sprite: [0.94, 1.0, 1.0], shade: [0.12, 0.27, 0.44, 0.34, 1.32] } },
 ];
 // (NOTES 462) five to a row, each row as deep as its deepest map and each column as wide as its widest (they were squares of 20,000 before)
 const COLX = [], ROWY = []; { const wide = (c) => Math.max(...DEST_DEFS.filter((_, i) => i % 5 === c).map((D) => D.hx)), deep = (r) => Math.max(...DEST_DEFS.filter((_, i) => Math.floor(i / 5) === r).map((D) => D.hy)); let x = 0, y = -10800; for (let c = 0; c < 5; c++) { if (c) x += wide(c - 1) + APART + wide(c); COLX.push(x); } for (let r = 0; r * 5 < DEST_DEFS.length; r++) { y -= deep(r); ROWY.push(y); y -= deep(r) + APART; } }

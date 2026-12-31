@@ -86,11 +86,11 @@ ${CARVE1S} } }
         float ndl = dot(n, sunDir), band = smoothstep(-0.1, 0.16, ndl), top = clamp((n.y - 0.55) / 0.35, 0.0, 1.0); vec3 vd = normalize(cameraPosition - vW), c = mix(base * shadowTint.rgb, base * litTint.rgb, band);
         c *= mix(1.0, litTint.a, top * band); c *= mix(shadowTint.a, 1.0, clamp(n.y * 0.5 + 0.5, 0.0, 1.0));
         if (uArt.x > 0.5) c = artLight(base, n, ndl, band, litTint.rgb * mix(1.0, litTint.a, top), shadowTint.rgb * shadowTint.a, vd, 1.0);
-        float rim = 1.0 - clamp(abs(dot(n, vd)), 0.0, 1.0); c += base * (lxLocal(n, vW) + lxBounce(n, band, fogColor)); c += lxRim(n, vW, base, litTint.rgb); c += vec3(1.0, 0.96, 0.88) * chn * (0.35 + 0.65 * band);
+        float rim = 1.0 - clamp(abs(dot(n, vd)), 0.0, 1.0); c += base * (lxLocal(n, vW) + lxBounce(n, band, fogColor)); c += lxRim(n, vW, base, litTint.rgb); c += vec3(1.0, 0.96, 0.88) * chn * (0.35 + 0.65 * band); if (uSea.x > 0.0) c += base * litTint.rgb * seaNet(vW, n, sunDir) * band * (1.0 - glow);   // (NOTES 596)
         c *= vTint.rgb * spriteTint; c = mix(c, vRaw * 1.1, glow * 0.72);
         c = mix(c, vStat.rgb, clamp(vStat.a * (0.2 + 0.8 * smoothstep(0.3, 0.92, rim)), 0.0, 1.0)); vec3 fc = vStat.a > 0.01 ? min(vStat.rgb * 1.1 + 0.08, vec3(1.0)) : vec3(1.0, 0.98, 0.92);
         c = mix(c, mix(c * 1.35 + fc * 0.34, fc, smoothstep(0.12, 0.7, rim)), clamp(vTint.a, 0.0, 1.0) * (vStat.a > 0.01 ? 0.8 : 1.0));
-        float f = clamp(1.0 - exp(-max(dist - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w * (1.0 - glow * 0.5); gl_FragColor = vec4(mix(c, fogColor, f), 1.0);
+        float f = clamp(1.0 - exp(-max(dist - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w * (1.0 - glow * 0.5); gl_FragColor = vec4(mix(c, uSea.x > 0.0 ? mix(fogColor, uSeaC, smoothstep(-0.05, 0.95, -vd.y)) : fogColor, f), 1.0);
       }`,
   });
   SHM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, colorWrite: false, uniforms: { uBones: B_.u, uTop: { value: 1e9 } }, vertexShader: `attribute float iSlot; varying float vY; ${BONE_GLSL} void main() { mat3x4 M = bones(iSlot); vec4 p = vec4(position, 1.0); vec3 w = vec3(dot(M[0], p), dot(M[1], p), dot(M[2], p)); vY = w.y; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`, fragmentShader: 'uniform float uTop; varying float vY; void main() { if (vY > uTop) discard; gl_FragColor = vec4(1.0); }' });

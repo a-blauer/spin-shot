@@ -2,7 +2,7 @@
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); from kit import *; import json
 OUT = sys.argv[1]; reset(); world('#a08c78', 0.8); R = random.Random(11)
 T = math.radians(50); K = 1 / math.sin(T); W, H = 16.0, 9.0   # picture units across and up; world y = up * K
-L = {26: (2.75, 1.55), 27: (8.1, 1.45), 28: (13.25, 2.0), 29: (10.9, 3.95), 30: (5.2, 4.1), 31: (2.35, 5.58), 32: (6.75, 7.0)}
+L = {26: (2.75, 1.55), 27: (8.1, 1.45), 28: (13.25, 2.0), 29: (10.9, 3.95), 30: (5.2, 4.1), 31: (2.35, 5.58), 32: (6.75, 7.0), 33: (11.05, 6.78)}
 P = {n: np.array([x, y * K]) for n, (x, y) in L.items()}
 def cr(p0, p1, p2, p3, t): return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3)
 def curve(A, n=20): A = [np.array([a, b * K]) for a, b in A]; A = [2 * A[0] - A[1]] + A + [2 * A[-1] - A[-2]]; return np.array([cr(*A[i:i + 4], t) for i in range(len(A) - 3) for t in np.linspace(0, 1, n, endpoint=False)] + [A[-2]])
@@ -76,6 +76,26 @@ rowboat(x + 1.02, u + 1.22, 204); rowboat(x - .02, u + 1.42, 174); rowboat(x + 2
 x, u = L[32]; fs, fr = .0205, 99; fz = 1000 * fs / 100 - .035; put('mh_fleet', (x, u * K, fz), fr, s=fs, mat=vmat(.6, 0, True, 1.12, 1.04))
 def aboard(nm, lx, ly, rot, h, lz=0, mt=None, **k): a = math.radians(fr); q = fs / 100; put(nm, (x + (lx * math.cos(a) + ly * math.sin(a)) * q, u * K + (lx * math.sin(a) - ly * math.cos(a)) * q, fz + lz * q), rot, h=h, mat=mt or vmat(.6, 0, True, 1.1, 1.02), **k)
 aboard('f_Captain', -100, 7450, -10, .93, 12, mt=vmat(.6, 0, True, 1.24, .84)); [aboard(n_, x_, y_, r_, h_) for n_, x_, y_, r_, h_ in (('f_FinJeer', -1300, -8200, 20, .24), ('f_FinRow2', -700, -7200, -30, .2), ('f_FinJeer', -1700, -6300, -60, .24), ('f_FinJeer', -2600, 700, 30, .24), ('f_FinRow2', -3300, -800, -20, .2), ('f_FinJeer', -2900, -1900, -40, .24))]
+# the Sunken City (NOTES 596): under a dome of water, that stands out of the sea like the glass over a clock; the tavern of Gull Harbor goes up out of it in its bubble, on the chain that still holds it
+x, u = L[33]; rs = .0515; vm33 = vmat(.6, 0, True, 1.24, 1.04); put('mh_reef', (x, u * K, .10), 180, s=rs, mat=vm33); DR = 1.30
+def dome(cx, cy, z0, r, mat, n=64, m=24, sq=.92):
+    me = bpy.data.meshes.new('dome'); V, F = [], []
+    for j in range(m + 1):
+        e = j / m * math.pi / 2; rr = r * math.cos(e) * (1 + .010 * math.sin(e * 9)); z = z0 + r * sq * math.sin(e)
+        for i in range(n): a = i / n * math.tau; V.append((cx + rr * math.cos(a) * (1 + .006 * math.sin(a * 5 + e * 7)), cy + rr * math.sin(a), z + .008 * math.sin(a * 7 + e * 5)))
+    for j in range(m):
+        for i in range(n): F.append((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i))
+    me.from_pydata(V, [], F); me.update(); me.materials.append(mat); [setattr(q, 'use_smooth', True) for q in me.polygons]; return link(bpy.data.objects.new('dome', me))
+def film(col, edge, a0, a1, rough=.04, bl=.16, em=.10):      # clear in the middle, bright where it is seen from the side
+    m = bpy.data.materials.new('film'); m.use_nodes = True; t = m.node_tree; N = t.nodes; N.clear(); o = N.new('ShaderNodeOutputMaterial'); mx = N.new('ShaderNodeMixShader'); tr = N.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value = (*srgb(col), 1); lw = N.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = bl; rp = N.new('ShaderNodeMapRange'); rp.inputs[3].default_value = a0; rp.inputs[4].default_value = a1; pb = N.new('ShaderNodeBsdfPrincipled'); pb.inputs['Base Color'].default_value = (*srgb(edge), 1); pb.inputs['Roughness'].default_value = rough
+    if 'Emission Color' in pb.inputs: pb.inputs['Emission Color'].default_value = (*srgb(edge), 1); pb.inputs['Emission Strength'].default_value = em
+    t.links.new(lw.outputs['Facing'], rp.inputs[0]); t.links.new(rp.outputs[0], mx.inputs[0]); t.links.new(tr.outputs[0], mx.inputs[1]); t.links.new(pb.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], o.inputs[0]); return m
+wd = dome(x, u * K, -.06, DR, film('#d6f6f6', '#9fe9f2', .015, .62)); wd.visible_shadow = False
+fm = cmat('#eefcf6', .6)
+for i in range(150): a = i / 150 * math.tau; q = .5 + .5 * math.sin(i * 1.7) * math.sin(i * .61); ball(x + math.cos(a) * (DR + .015 + .035 * q), u * K + math.sin(a) * (DR + .015 + .035 * q), -.045, .018 + .026 * q, fm, (1.5, 1.5, .5), 8)
+ss = .062; sz = 1.86; put('mh_sunk', (x + .05, u * K - .10, sz), 172, s=ss, mat=vmat(.6, 0, True, 1.2, 1.04)); bb = ball(x + .05, u * K - .10, sz, .46, film('#f4ffff', '#c4f4fa', .01, .85, .03, .22), (1, 1, 1), 48); bb.visible_shadow = False; put('mh_chain', (x + .05, u * K - .10, sz - .44), 0, s=ss * 1.9, mat=vmat(.5, 0, True, 1.0, 1.0))
+for q, (a, r_, z_) in enumerate([(.4, .9, .55), (1.9, .95, .75), (3.6, .85, .5), (5.0, .9, .85), (2.7, .5, 1.05), (.9, .4, .95)]): ball(x + math.cos(a) * r_, u * K + math.sin(a) * r_, z_, .035 + .012 * (q % 3), film('#ffffff', '#ffffff', .1, 1), (1, 1, 1), 16)
+sw = lambda nm, a, b, z, rot, s_: put(nm, (x + a, u * K + b, z), rot, s=s_, mat=vmat(.6, 0, True, 1.2, 1.06)); sw('f_FinSwim', -.66, -.52, .62, 74, .20); sw('f_FinSwim', .70, -.40, .74, -66, .19); sw('f_ShaSwim', .12, -.78, .46, 84, .19)
 # ---- the goblins' hills
 for nm, x, u, s in [('mr_mesa1', 7.1, 3.05, .085), ('mr_mesa0', 10.72, 2.36, .07), ('mr_mesa2', 9.3, 2.95, .075), ('mr_mesa3', 15.1, 3.2, .08), ('mr_mesa2', 12.85, 4.62, .08), ('mr_butte0', .55, 2.35, .08), ('mr_butte1', 15.4, 3.9, .08), ('mr_butte3', .5, 4.35, .07), ('mr_butte2', 14.4, 4.55, .07), ('mr_butte1', 2.6, 2.75, .06), ('mr_butte0', 11.3, 1.5, .05), ('mr_arch', 3.05, 4.40, .08), ('mr_table', 8.75, 3.85, .08), ('mr_needle', 6.6, 4.05, .07), ('mr_needle', 15.2, 1.2, .07), ('mr_table', 7.0, .5, .05)]: at(nm, x, u, 0, s)
 KEEP = [(x26, y26, 2.75, .95) for x26, y26 in [L[26]]] + [(5.6, .66, .75, .5)] + [(L[27][0], L[27][1], 2.4, .8)] + [(L[28][0], L[28][1] - .7, 1.5, 1.9)] + [(L[29][0], L[29][1] + .1, 1.75, 1.0), (L[29][0], 3.35, 1.7, .4)] + [(L[30][0], L[30][1] + .1, 1.35, 1.2)]   # nothing of the land's own on top of what is told there
