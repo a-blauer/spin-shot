@@ -394,7 +394,7 @@ export const Net = {
       const id = num(r[0]); this.snap.ids.add(id);
       let E = g.enemies.find((e) => e.id === id);
       if (!E) {
-        const def = num(r[1], 0, 99) | 0, fl = num(r[2], 0, 127) | 0,   /* was capped at 3, which dropped the champion flag */ boss = Math.max(-1, Math.min(g.data.bosses.length - 1, num(r[3], -1, 99) | 0));
+        const def = num(r[1], 0, g.data.enemies.length - 1) | 0, /* (NOTES 596) it said 99 here, and there are more kinds than that by now: on a friend's screen all the seafolk were goblins */ fl = num(r[2], 0, 127) | 0,   /* was capped at 3, which dropped the champion flag */ boss = Math.max(-1, Math.min(g.data.bosses.length - 1, num(r[3], -1, 99) | 0));
         this.remoteSpawn = true;
         E = new Enemy(g, def, new THREE.Vector3(num(r[5]), num(r[6]), num(r[7])), Math.max(1, g.round), !!(fl & 1), boss, fl & 2 ? 0.7 : fl & 4 ? 1.3 : fl & 8 ? SWARM_SIZE : 1, 1, num(r[4], 0, 1 << 20) | 0, !!(fl & 2)); if (fl & 4) E.champion = true; if (fl & 8) E.swarm = true; if (fl & 16) E.risen = true; if (fl & 32) E.stone = true; if (fl & 64) E.noPay = true;
         this.remoteSpawn = false;

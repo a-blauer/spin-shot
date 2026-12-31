@@ -1,0 +1,6 @@
+g.toSpawn = 0; g.spawned = 999; g.hud.helpT = 99; for (const E of g.enemies) E.dead = E.remove = true; await sim(0.3); g.godMode = true;
+const lg = (...a) => console.log('LOG', ...a), at = (x, y, z) => V(A.c[0] + x, z, A.c[1] + y), df = (m) => g.data.enemies.findIndex((E) => E.folk && E.model === m);
+const mk = (m, x, y, z) => { const E = g.spawnEnemy(df(m), at(x, y, 120), false, -1, 1, 1, 0, false); if (!E) return null; E.emerge = 0; E.noLoot = true; E.affixes = 0; E.innate = 0; E.shieldHp = 0; E.shield = 0; E.puppet.mods = []; R.sw.start(E, at(x, y, z), V(0, 0, -200)); return E; };
+const L = []; for (let i = 0; i < 9; i++) L.push(mk(i % 4 === 3 ? 'Sharkman' : i % 4 === 2 ? 'Eel' : 'Finling', -900 + 230 * i, -6900 + 120 * (i % 3), 900 + 120 * (i % 4)));
+P.pos.copy(at(0, -9600, 1100)); P.yaw = Math.PI; P.pitch = 0; const hold = () => { P.pos.copy(at(0, -9600, 1100)); P.vel.set(0, 0, 0); P.health = P.maxHealth; };
+for (let k = 0; k < 6; k++) { await sim(0.7, hold); const E = L.find((q) => q && !q.dead) ; const c = E.pos; lg(k, L.map((q) => q.sw ? q.sw.m + Math.round(q.pos.distanceTo(P.pos)) : 'x').join(' ')); await shot('own ' + k, null); await shot('near', [c.x + 260, c.y + 90, c.z - 300, c.x, c.y, c.z]); }

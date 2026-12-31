@@ -1,0 +1,5 @@
+const lg = (...a) => console.log('LOG', ...a), at = (x, y, z) => V(A.c[0] + x, z, A.c[1] + y); g.godMode = true; g.toSpawn = 0; g.spawned = 999; g.hud.helpT = 99; for (const E of g.enemies) E.dead = E.remove = true;
+let px = 0, py = 2900, pz = 95; const hold = () => { P.pos.copy(at(px, py, R.gh(px, py) + pz)); P.vel.set(0, 0, 0); P.health = P.maxHealth; };
+R.sw.dive = false; R.free(0, false); R.free(1, false); await window.__loadFolk('gobking'); await sim(2, hold); lg('king', !!R.kg.B, R.kg.p.y | 0); const own = async (l, x, y, yw, pt) => { px = x; py = y; await sim(0.4, hold); P.yaw = yw; P.pitch = pt; await shot(l, null); };
+await own('near', -640, 3500, Math.PI - 1.25, 0.1); 
+const K = R.kg.c; for (const i of [2, 3, 4]) R.free(i, false); R.cue('free', 5); px = -500; py = 3900; let t = 0; while (t < 3.2) { await sim(0.1, hold); t += 0.1; } P.yaw = 0.95 + 0.6; P.pitch = 0.2; lg('up', R.kg.up | 0, R.fin.t); await shot('up 1', [K.x + 1100, K.y + 100, K.z - 700, K.x, K.y, K.z]); await sim(1.5, hold); await shot('up 2', [K.x + 1100, K.y - 300, K.z - 700, K.x, K.y, K.z]); await sim(6, hold); lg('gone', R.kg.up | 0, R.kg.m.visible);

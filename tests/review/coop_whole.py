@@ -48,7 +48,7 @@ async def main():
         ks = await A.evaluate('__levels().map(q=>[q.key,q.n])'); ks = [k for k in ks if KEYS == 'all' or k[0] in KEYS.split(',')]
         for pg in (A, B): await pg.evaluate("()=>{window.__dmhHold=true;__metaOff();const M=__Meta;for(let k=1;k<=40;k++)M.clearLevel(k);}"); await pg.evaluate("(()=>{const r=__dmh.renderer;if(r)r.render=()=>{};})()")
         ST = """()=>{const g=__dmh,D=g.descent,R=D&&D.rule,T=(f)=>{try{return f();}catch(e){return 'ERR '+e.message;}},p=R&&R.panel?T(()=>R.panel()):null;return {lv:D&&D.level?D.level.n:0,ph:g.phase,k:g.killed,n:g.toSpawn,al:g.enemies.filter(e=>!e.dead).length,p:p?[p.title,p.text,p.prog].join(' / '):null,done:!!(D&&D.cleared),vic:!!g.victory,boss:g.boss&&!g.boss.dead?[g.boss.boss?g.boss.boss.name:g.boss.name,Math.round(g.boss.health/g.boss.maxHealth*100)]:null};}"""
-        HELP = """(n)=>{const g=__dmh,D=g.descent,P=g.player,A=D.A(),V=__THREE.Vector3,TT=A.terrain;g.godMode=true;P.god=true;for(let i=0;i<n&&!D.cleared&&!g.victory;i++){if(i%6===0){const R=D.rule;let b=null;try{b=R&&R.bot?R.bot():null;}catch(e){}if(b){const dx=b.x-P.pos.x,dz=b.z-P.pos.z,d=Math.hypot(dx,dz);if(d>250){const s=Math.min(d,110);P.pos.x+=dx/d*s;P.pos.z+=dz/d*s;P.pos.y=(TT?TT.H(P.pos.x,P.pos.z):0)+95;P.vel.set(0,0,0);}}
+        HELP = """(n)=>{const g=__dmh,D=g.descent,P=g.player,A=D.A(),V=__THREE.Vector3,TT=A.terrain;g.godMode=true;P.god=true;for(let i=0;i<n&&!D.cleared&&!g.victory;i++){if(i%6===0){const R=D.rule;let b=null;try{b=R&&R.bot?R.bot():null;if(b&&b.at)b=b.at;}catch(e){}if(b){const dx=b.x-P.pos.x,dz=b.z-P.pos.z,d=Math.hypot(dx,dz);if(d>250){const s=Math.min(d,110);P.pos.x+=dx/d*s;P.pos.z+=dz/d*s;P.pos.y=(TT?TT.H(P.pos.x,P.pos.z):0)+95;P.vel.set(0,0,0);}}
           if(b&&R.behind&&i===0&&(window.__beh=(window.__beh||0)+1)%30===0)try{if(R.behind()){P.pos.set(b.x,(TT?TT.H(b.x,b.z):0)+95,b.z);P.vel.set(0,0,0);}}catch(e){}
           let m=0;for(const E of g.enemies){if(E.dead||E.burrowed||E.emerge>0.4)continue;if(E.isBoss){E.health-=E.maxHealth*0.004;if(E.health<=0)E.takeHit(1e9,E.pos,new V(0,0,1),false);continue;}const d=Math.hypot(E.pos.x-P.pos.x,E.pos.z-P.pos.z);if(d<5200&&m<7&&Math.random()<0.8){m++;E.takeHit(1e9,P.pos,new V(0,0,1),false);}}
           if(g.boss&&g.boss.parts)for(const q of g.boss.parts)if(!q.dead&&q.hp>0)q.hp-=q.maxHp*0.002;if(R&&R.hurtAll)R.hurtAll(0.002);if(R&&R.T)for(const T of R.T)if(T.knot&&T.st===0)try{R.hurt(T,(T.max||T.hp0||400)*0.05,new V(0,0,1));}catch(e){}}__sim(1,window.__bot.input);P.health=P.maxHealth;}return [P.pos.x,P.pos.y,P.pos.z];}"""
@@ -56,7 +56,7 @@ async def main():
         for key, n in ks:
             del logs[:]
             for pg in (A, B): await pg.evaluate("(n)=>{__Meta.setLevelPick(n);}", n)
-            for pg in (A, B): await pg.evaluate("async(k)=>{const D=(__levels().find(q=>q.key===k)||{}),A=__dmh&&window.__ARENAS?__ARENAS[D.arena]:null,F={redroad:['gob1'],fling:['gob1','gob2','gobwolf'],bowl:['gob1','gob2','gob3','gobtiny'],granny:['gob1','gob2','gob3','gobgran'],bigthrone:['gob1','gobking'],harbor:['sea1','sea2'],fleet:['sea1','sea2','seacap']}[k]||[];for(const q of F)try{await __loadFolk(q);}catch(e){}if(k==='fling')await __loadBoss('B_Skarn');void A;}", key)
+            for pg in (A, B): await pg.evaluate("async(k)=>{const D=(__levels().find(q=>q.key===k)||{}),A=__dmh&&window.__ARENAS?__ARENAS[D.arena]:null,F={redroad:['gob1'],fling:['gob1','gob2','gobwolf'],bowl:['gob1','gob2','gob3','gobtiny'],granny:['gob1','gob2','gob3','gobgran'],bigthrone:['gob1','gobking'],harbor:['sea1','sea2'],fleet:['sea1','sea2','seacap'],reef:['sea1','sea2']}[k]||[];for(const q of F)try{await __loadFolk(q);}catch(e){}if(k==='fling')await __loadBoss('B_Skarn');void A;}", key)
             if first:
                 await A.evaluate("async()=>{await __dmh.net.host('Hosty');}"); await A.wait_for_timeout(600); code = await A.evaluate('__dmh.net.code'); await B.evaluate("async(c)=>{await __dmh.net.join(c,'Joiner');}", code); await B.wait_for_timeout(600); first = False
             await A.evaluate("__beginRun()"); await A.evaluate("__sim(20)"); await B.wait_for_timeout(500); await B.evaluate("__beginRun()"); await B.wait_for_timeout(500)
@@ -74,6 +74,8 @@ async def main():
                         if q == 'p' and va and vb and re.sub(r'\d+', '#', va) == re.sub(r'\d+', '#', vb): va = vb = None
                         if va != vb: bad.setdefault(q, []).append((round(T), str(va)[:90], str(vb)[:90]))
                     if a['p'] != last: last = a['p']; seen.append(last)
+                    ka, kb = [await pg.evaluate("()=>{const o={};for(const E of __dmh.enemies)if(!E.dead)o[E.id]=E.def.model;return o;}") for pg in (A, B)]; dk = [(ka[i], kb[i]) for i in ka if i in kb and ka[i] != kb[i]]
+                    if dk: bad.setdefault('kind of enemy', []).append((round(T), str(dk[0]), '%d of %d' % (len(dk), len(ka))))
                     if a['done'] or a['vic']: break
             for _ in range(20): await A.evaluate('__sim(6)'); await B.evaluate('__sim(6)'); await B.wait_for_timeout(5)
             a, b = await A.evaluate(ST), await B.evaluate(ST)

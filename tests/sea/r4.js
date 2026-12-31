@@ -1,0 +1,6 @@
+const lg = (...a) => console.log('LOG', ...a), at = (x, y, z) => V(A.c[0] + x, z, A.c[1] + y); g.godMode = true; g.toSpawn = 0; g.spawned = 999; g.hud.helpT = 99; for (const E of g.enemies) E.dead = E.remove = true;
+let px = 700, py = -7300, pz = 200; const hold = () => { P.pos.copy(at(px, py, pz)); P.vel.set(0, 0, 0); P.health = P.maxHealth; }; R.sw.dive = false; g.phase = 'Round';
+const cam = (x, y, z, X, Y, Z) => [A.c[0] + x, z, A.c[1] + y, A.c[0] + X, Z, A.c[1] + Y], v = R.V[1], TT = v.T, c = cam(900, -7350, 260, 1300, -6950, 330);
+for (const q of R.V) q.w = 0.1; await sim(2.6, hold); await shot('bubble', c); R.broke(TT, V(0, 0, 1)); for (const t of [0.1, 0.15, 0.1]) { await sim(t, hold); await shot('pop ' + t, c); }
+px = 300; py = -6300; const c1 = cam(300, -6100, 250, 0, -4400, 900); R.cue('free', 0); await sim(1.4, hold); await shot('gush', c1); await sim(4.4, hold); lg(R.B[0].G.position.y | 0, R.top | 0); await shot('out', cam(300, -6100, 250, 0, -4300, 4000)); await sim(1.2, hold); await shot('out 2', cam(300, -6100, 250, 0, -4300, 4000));
+R.free(1, false); for (const i of [2, 3, 4]) R.free(i, false); px = 0; py = 5400; await sim(0.5, hold); const c2 = cam(-700, 4600, 300, 0, 7300, 1500); R.cue('free', 5); await sim(2.4, hold); await shot('rush', c2); await sim(2, hold); await shot('rush 2', c2);

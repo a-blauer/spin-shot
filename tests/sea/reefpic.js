@@ -1,0 +1,6 @@
+g.toSpawn=0;g.spawned=999;g.godMode=true;P.god=true;const R=D.rule,at=(x,y,z=91)=>new V(A.c[0]+x,z,A.c[1]+y),df=(m)=>g.data.enemies.findIndex(E=>E.folk&&E.model===m);for(const E of g.enemies)E.dead=E.remove=true;
+const r=g.render;g.render=()=>{};R.sw.dive=false;R.free(0,false);R.free(1,false);const p0=at(300,4250,420),L=[],sim=(n)=>{for(let i=0;i<n;i++){P.pos.copy(p0);P.vel.set(0,0,0);P.health=P.maxHealth;__sim(1,{});for(const q of L){const S=q.E.sw;if(q.E.dead)continue;if(S){S.v.copy(q.v);q.E.pos.copy(q.p);if(q.d){S.m='dart';S.t=0.2;S.hit=true;S.to=q.v.clone().normalize();q.E.stance=q.E.stance&&q.E.stance.n==='dart'?q.E.stance:{n:'dart',t:0};}else{S.m='go';S.cd=9;q.E.stance=q.E.stance&&q.E.stance.n==='swim'?q.E.stance:{n:'swim',t:0};}}}}};sim(30);
+const mk=(m)=>{const E=g.spawnEnemy(df(m),at(0,5200,300),false,-1,1,1,0,false);E.emerge=0;E.noLoot=true;E.affixes=0;E.innate=0;E.shieldHp=0;E.shield=0;E.puppet.mods=[];return E;};
+const sw=(m,x,y,z,dx,dy,dz,v,d)=>{const E=mk(m),q={E,p:at(x,y,z),v:new V(dx,dz,dy).setLength(v),d};R.sw.start(E,q.p.clone(),q.v.clone());L.push(q);};
+const gr=(m,x,y)=>{const E=mk(m);E.pos.copy(at(x,y,R.gh(x,y)+(E.half||80)+4));E.rootT=0;return E;};
+for(const a of SW)sw(...a);const G_=GR.map(a=>gr(...a));sim(70);for(const E of g.enemies)if(!E.dead&&E.sw)E.puppet&&0;g.render=r;

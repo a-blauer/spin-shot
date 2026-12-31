@@ -5456,3 +5456,30 @@ Measured with two games joined, both through the loading screen (`tests/review/c
 - **How hard**: `app.py` 1739 +- 285 damage a minute (level 31: 1568 to 1669, level 29: 1663). `dodge_g.py`, a player who keeps running round him: cuts 0.4 / 1.1 / 1.0 hits an attack, pistols 0.8 of 3, 1.1 of 5, 1.1 of 7, a bottle 1.1, anchor 0.6.
   523 draws and 1.8 million triangles at the most (level 31: 558 and 2.7).
 - Tools: `tests/review/dodge_g.py` for the attacks; whole level by bot: `seabot.py`; scenes with him: `tests/gob/play.py fleet`.
+
+## 596. Level 33, The Sunken City (user 2026-12-29 14:00: chapter 7)
+- **Place.** The seafolk's own city on the bottom of the sea: a square with a fountain, a round market with a current running round it, the court before the palace. `ch7_reef.js` (ground, streets, `HOMES`, `CLAMS`, `SUNK`, `RING`, `KING`), `props_reef.js`
+  (shell houses, gates, clams, lamps, palace), `props_sunk.js` (quays, chain links, the town hall, whale, ray), `rules_reef.js` (what happens). You begin 3150 over it and sink in.
+- **The way through.** Pieces of Gull Harbor hang over the streets, each in a bubble of air on a chain, and a giant clam holds the end of the chain in its mouth. Clear the horde, the clam opens, shoot its pearl: it lets go, the house goes up with
+  the gnomes on it and pulls the net out of the gate. In the court the town hall hangs on four chains (`free(i, live)`, cue `free`): each pearl more it tilts and lifts. The last one: it goes up, the water rushes in after it and takes the whole horde along.
+- **Swimming** (`swim.js`, `Swim`): a jump carries about 500 high and comes down in 2.5 s; every further press of jump is a stroke up; hold slide to sink fast. No wall runs. Off the map the sea pushes back (`astray`). `g.carry`, `g.air`, `g.letGo`,
+  `g.gravK`, `WATER.k` are its hooks in the player and in the bodies.
+- **They swim too** (`CAN`: Finling, Sharkman, Eel, Puffer): over the roofs from behind the houses (`born`, `RIM`), round you, then a moment of coiling up with a sound (0.42 s) and a dart. On the ground you get up to five darts from above before
+  one lands. Whoever cannot swim (Pincher, Harpooner, Angler) digs out of the sand 10 to 17 m off, and one who has lost you digs in and comes up again (`dig`, `lost`): before that they stood 20 to 25 m behind all the time.
+- **Bubbles**: the chimneys blow them as big as a cart. Shot, one falls in on itself, pulls in whoever is within 4.7 m and bangs; jumped on, it throws you up. `bubbles.js` draws all of them in one go, `under.js` the light, the strings, the streaks of
+  the current and the columns (`column`, on the graphics card: as sprites the rush at the end could not be seen).
+- **King Pipsqueak** sits in his crown in a bubble of air on the slope before the court (`kingTick`). He drifted by in 31, is stuck here, and goes up with the rush: the Behemoth of 35 finds the crown.
+- **Prize:** `Diver's Helmet` (`diver`, `props_diver.js`): an orange fish lives behind the window and looks where you go, bubbles come out of the valve.
+- **Ground pieces on a slope** (`terraKit`): `K.deep(piece, x, y, yaw, s)` is how low a piece has to stand, upright, so that nothing of its foot hangs in the air. 52 towers, corals and rocks did (`floats.py`).
+- Paving under water: `Terrain({ stones: true, sandy: 0x… })` fills the joints with sand (`LX_SANDY`).
+- A chimney cap and the pearls on the arches hung a hand's breadth off (`loose.py`); the harbor's houses had the same gap.
+- **Nobody can hide behind a house**: there is no walking there, and the swimmers used to circle over the roofs. Now each takes a place in the gap with you (`hid`, `S.po`). `tests/sea/hide.py DIST KEY auto:8`: 1900 to 6000 damage a minute there, 5900 in
+  the open.
+- Traps: `players()` of a rule gives places, not players (`people()` gives players). What an enemy that is held (`heldT`) needs, its mover has to run down itself (`staggerT`). A test that puts the player somewhere must set `R.sw.dive = false` and open the
+  nets first (`R.free(0, false)`), otherwise the net pushes him back.
+- **How hard**: `app.py` 1696 +- 131 damage a minute (level 32: 1739 +- 285, middle value 1453; level 31: 1568 to 1669). Whole level by bot: `sb.sh 33`, start to portal.
+- Tools: `tests/sea/` (`hide.py`; scenes for `tests/gob/play.py reef`: `r1…r4.js`, `sw1…sw3.js`, `j1.js` measures the jump, `reefpic.js` the level's picture). `slide.py` and `pockets.py` take a PRE script.
+
+## 597. On a friend's screen every seafolk enemy was a goblin (found 2026-12-31 by looking at both screens; live since level 31)
+- `net.js` read the number of an enemy's kind with `num(r[1], 0, 99)`; with the seafolk there were more than 100 kinds, and everything above 99 became number 99, a Slicer. Now the limit is the length of the list. The two-player tests had compared numbers,
+  goals and places, never what stood there: `coop_whole.py` now compares the kind of every enemy, and `tests/sea/duo_reef.py` puts both screens side by side. Look at a friend's screen for every new level.

@@ -1,0 +1,3 @@
+const at = (x, y, z) => V(A.c[0] + x, z, A.c[1] + y); g.godMode = true; g.toSpawn = 0; g.spawned = 999; g.hud.helpT = 99; for (const E of g.enemies) E.dead = E.remove = true;
+let px = 0, py = 6300, pz = 100; const hold = () => { P.pos.copy(at(px, py, R.gh(px, py) + pz)); P.vel.set(0, 0, 0); P.health = P.maxHealth; };
+R.sw.dive = false; R.free(0, false); R.free(1, false); for (const i of [2, 3, 4]) R.free(i, false); await sim(0.5, hold); P.yaw = Math.PI; P.pitch = 0.15; py = 8300; await sim(0.2, hold); await shot('palace', null); R.cue('free', 5); await sim(8.0, hold); for (const k of [0.2, 1.4]) { await sim(k, hold); P.yaw = Math.PI; P.pitch = 0.22; await shot('window ' + k, null); }
