@@ -120,3 +120,10 @@ WHAT is `old`, `stag`, `hart`, `keep` or any `beh_NAME`; light `wood`, `court`, 
 - How: say it in simple solids (tools/blender/folk.py), then folk_whole.py joins them (voxel remesh), fills the hollows between them (fill(): fingers stay fingers) and cuts it down to facets. `M.sew(name, tags)` makes a garment whole. It bends by bones, it does not turn on pivots (src/folk.js, folk_moves.js).
 - Far away it is one surface too, clothes and all, with the same colours (far_()): nothing pops, nothing shows its inside.
 - Look at it from behind, from above and with its arms up before it goes in: hoods open at the back, aprons that hang in the air, skin through cloth.
+
+## Heads (the player, 2026-12-30: "one of the goblin models has a see through mouth") - NOTES 588
+- A mouth is CUT OUT of a whole head, never built as an upper and a lower half with nothing between them. So are nostrils and eye sockets. In the mouth: dark walls, gums, teeth, a tongue. Look into every open mouth, from the front, from above and from below, with `"jaw": 28`: no scarf, no collar, no sky.
+- Lips, lids, brows, cheeks and the folds beside the nose grow out of the skin; none of them lies on it.
+- What goes round a head (a band, goggles, a crown) follows the head's own shape at that height (`girdle`).
+- A hood is a closed shape with the opening for the face cut out.
+- Cloth has folds where it is pulled together (belt, armpits, elbows); folds are soft waves, not stripes of light and dark.

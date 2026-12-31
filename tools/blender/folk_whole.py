@@ -11,7 +11,8 @@ from scipy.spatial import ConvexHull
 from scipy import sparse
 BONES = ['Root', 'Hip', 'Chest', 'Head', 'Jaw', 'EarF', 'EarB', 'ArmF1', 'ArmF2', 'ArmF3', 'ArmB1', 'ArmB2', 'ArmB3', 'LegF1', 'LegF2', 'LegF3', 'LegB1', 'LegB2', 'LegB3', 'Tail', 'Prop', 'Rag', 'Cape']; BI = {b: i for i, b in enumerate(BONES)}
 # how far the hollow beside a solid is filled, against the rest of a body: fingers stay fingers
-SOFT = {'finger': 0.006, 'thumb': 0.012, 'toe': 0.035, 'palm': 0.45, 'lid': 0.22, 'bag': 0.25, 'lip': 0.35, 'nose': 0.55, 'brow': 0.60, 'ear': 0.55, 'jaw': 0.55, 'cheek': 1.0, 'wart': 0.5, 'horn': 0.3, 'rib': 0.4, 'chest': 0.5, 'mane': 0.05, 'fur': 0.08, 'tuft': 0.06, 'knee': 0.8, 'tail_': 0.3, 'fin': 0.05}
+SOFT = {'finger': 0.006, 'thumb': 0.012, 'toe': 0.035, 'palm': 0.45, 'lid': 0.22, 'bag': 0.25, 'lip': 0.35, 'nose': 0.55, 'brow': 0.60, 'ear': 0.55, 'jaw': 0.55, 'cheek': 1.0, 'wart': 0.5, 'horn': 0.3, 'rib': 0.4, 'chest': 0.5, 'mane': 0.05, 'fur': 0.08, 'tuft': 0.06, 'knee': 0.8, 'tail_': 0.3, 'fin': 0.05,
+        'cavity': 0.0, 'nostril_': 0.0, 'socket_': 0.0, 'lip_l': 0.40, 'fold': 0.55, 'crease': 0.30, 'brow': 0.85, 'jaw': 0.80}
 unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
 
 def solid_loft(A, ends, C=None):
@@ -61,8 +62,19 @@ def make(src, vox, X=None, n=240, soft=1.0, floor=None):
     """src: [{V, F, bone (name or fn(p) -> name), col (colour or fn(p, n, t)), tag, soft}] -> the fine surface with everything known at each of its corners"""
     Vs, Fs, o = [], [], 0; S = []
     for q in src:
-        V = q['V'] if X is None or q['role'] not in X else X[q['role']](q['V']); S.append(V); Vs.append(V); Fs += [tuple(i + o for i in f) for f in q['F']]; o += len(V)
+        V = q['V'] if X is None or q['role'] not in X else X[q['role']](q['V']); S.append(V)
+        if q.get('cut'): continue
+        Vs.append(V); Fs += [tuple(i + o for i in f) for f in q['F']]; o += len(V)
     ob = _object(np.vstack(Vs), Fs); m = ob.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = vox; m.adaptivity = 0.0; V, F, me = _apply(ob); bpy.data.objects.remove(ob); T = tris(F)
+    cuts = [(q, W) for q, W in zip(src, S) if q.get('cut')]
+    if cuts:      # (NOTES 588) what is hollow: a mouth, nostrils, the holes the eyes sit in. Taken out of the finished surface, so that a hollow has walls of its own and may be thinner than a voxel
+        a = _object(V, F); L = []
+        for q, W in cuts:
+            c = _object(W, q['F']); m = c.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = min(vox * 0.8, float((W.max(0) - W.min(0)).min()) / 5); m.adaptivity = 0.0
+            if not q.get('thin'): V2, F2, me = _apply(c); bpy.data.objects.remove(c); c = _object(V2, F2)
+            else: c.modifiers.clear(); m = c.modifiers.new('t', 'TRIANGULATE'); m = c.modifiers.new('s', 'SUBSURF'); m.subdivision_type = 'SIMPLE'; m.levels = m.render_levels = q['thin']; V2, F2, me = _apply(c); bpy.data.objects.remove(c); c = _object(V2, F2)
+            L.append(c); m = a.modifiers.new('b', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = c; m.solver = 'MANIFOLD'
+        V, F, me = _apply(a); [bpy.data.objects.remove(z) for z in [a] + L]; T = tris(F); ar = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); T = T[ar > 1e-9]
     # loose crumbs (a piece that touched nothing) are kept: they are ears, teeth that stand alone; only what is smaller than a few voxels goes
     N = vnormals(V, T); D = np.full((len(V), len(src)), 1e3, np.float32)
     for j, (q, W) in enumerate(zip(src, S)):

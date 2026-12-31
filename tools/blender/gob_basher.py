@@ -4,17 +4,16 @@ M = Folk('basher', 150, grain=1.05, seed=11)
 M.part('Body', (0, 52, -3)); M.part('Head', (0, 92, 2), [[0, 102.6, 4], [0, 88, 4]]); M.part('Ears', (0, 111, 1))
 # ---- the trunk: a sack with holes for the arms, a paunch in it
 M.trunk([(44, -3, 14, 12, 0.10), (52, -3, 18, 15, 0.20), (62, -2, 19.5, 16, 0.34), (72, -2, 19, 15, 0.26), (82, -1, 19.5, 13.5, 0.10), (90, 1, 17, 11, 0.0), (96, 4, 9, 8, 0.0)], k=12, col=M.st(0))
-SACK = CL0; M.trunk([(41, -3, 20, 17, 0.12), (50, -3, 20, 17, 0.22), (61, -2, 21, 17.5, 0.36), (72, -2, 20.6, 16.6, 0.28), (83, -1, 21, 15, 0.12), (91, 1, 18, 12.4, 0.02), (95, 3, 12.5, 10, 0.0)], k=14, col=SACK, mat=CLOTH, ragged=3.6, fold=0.10, ends=('open', 'round'), tag='sack', lit=0.25)
-ring_(M, (0, 94.5, 2.2), (0, 1, 0.12), 12.4, (2.0, 2.4), 'Body', sh(SACK, 0.9), mat=CLOTH, k=14, tag='collar', sec=ngon(6)); M.sew('sack', ('sack', 'sleeve', 'collar'))
-M.strand(M.lay([(-14, 93, 9), (-9, 87, 9), (-3, 80, 9), (3, 73, 9), (9, 66, 9), (14.5, 58, 9)]), (2.7, 0.9), 'Body', hexc(0x4c3020), sec=[(10, 1, 1), (90, 0.8, 0), (170, 1, 1), (270, 0.6, 0)], n=9, mat=LEATHER, up=(0, 0.2, 1), ends=('round', 'round'), rigid=True, tag='strap', bev=0.08, lit=0.3)
+SACK = CL0; SR = [(41, -3, 20, 17, 0.12), (50, -3, 19.6, 16.6, 0.22), (55, -3, 19.0, 16.0, 0.26), (62, -2, 21.6, 18, 0.36), (72, -2, 20.8, 16.8, 0.28), (83, -1, 21, 15, 0.12), (91, 1, 18, 12.4, 0.02), (95, 3, 12.5, 10, 0.0)]; crumple(M, SR, SACK, 41, 95, seed=4, r=1.55, belt=55); M.trunk(SR, k=18, col=SACK, mat=CLOTH, ragged=3.6, fold=0.10, ends=('open', 'round'), tag='sack', lit=0.25)
+ring_(M, (0, 94.5, 2.2), (0, 1, 0.12), 12.4, (2.0, 2.4), 'Body', sh(SACK, 0.9), mat=CLOTH, k=14, tag='collar', sec=ngon(6)); M.sew('sack', ('sack', 'sleeve', 'collar', 'crumple'), tris=(3600, 1100))
+M.strand(M.lay([(-14, 93, 9), (-9, 87, 9), (-3, 80, 9), (3, 73, 9), (9, 66, 9), (14.5, 58, 9)], d=1.7), (3.0, 1.5), 'Body', hexc(0x4c3020), sec=[(10, 1, 1), (90, 0.8, 0), (170, 1, 1), (270, 0.6, 0)], n=9, mat=LEATHER, up=(0, 0.2, 1), ends=('round', 'round'), rigid=True, tag='strap', bev=0.08, lit=0.3)
 M.belt(55, -3, 21.6, 18.6, 7.5, b=0.26, buckle=hexc(0x8a8478))
 patch_(M, (9.5, 76, 9), 8.5, 8.5, hexc(0x7a6a3a), 0.12, (0.25, 0, 1), d=0.35)
 for (x, y, z), a in (((-11, 47, 14), -0.2), ((0, 46, 17), 0.05), ((11, 47, 14), 0.25)): M.strip((x, y + 3, z), (a * 0.3, -1, 0.10), 19 if x else 24, 10, 'Body', sh(hexc(0x6e4a30), 1.0 if x else 1.15), (x * 0.03, 0.05, 1), mat=LEATHER, wave=0.4)
 for (x, y, z), a in (((-10, 47, -18), -0.2), ((4, 46, -20), 0.05), ((14, 47, -16), 0.2)): M.strip((x, y + 3, z), (a * 0.3, -1, -0.12), 20, 11, 'Body', hexc(0x5e3e28), (x * 0.03, 0.05, -1), mat=LEATHER, wave=0.4)
 M.strand([(0, 84, -2), (0, 94, 1), (0, 103, 3)], [12.5, 11.0, 10.0], 'Body', M.st(2), sec=SOFT7, n=5, mat=GSKIN, ends=('open', 'open'), rigid=True, tag='neck', lit=0.3)
 # a plate of a dwarf's armour on one shoulder, tied on with rope
-for i, (y, x, r) in enumerate(((97, 22, 11.5), (91, 27, 10.5))): M.lathe([(0.5, 4.6), (r * 0.5, 4.0), (r * 0.86, 1.6), (r, -1.6), (r * 0.93, -2.4)], (x, y, 1), 'Body', hexc((0x8c8a86, 0x7c7a78)[i]), axis=(0.72, 0.68, 0.06), ahead=(0, 0, 1), seg=9, mat=IRON, tag='plate', crease=20)
-M.strand([(23, 101, 1), (27.6, 109, 1.6)], [(2.6, 2.6), (0.3, 0.3)], 'Body', hexc(0xa8a49c), sec=ngon(5), n=3, mat=IRON, ends=('open', 'point'), bev=0, rigid=True, tag='spike')
+pauldron(M, (22, 86, 0), (0.90, 0.20, 0.0), 16.5, k=3)
 # ---- the head
 p = M.head((0, 110, 6), (20.5, 18.5, 19.5), nose=(0.62, 0.36, 0.215), ears=(1.62, 0.34, 0.30, 0.46), eye=(0.43, 0.15, 0.215), brow=(0.28, 0.50, 1.12), jaw=(1.02, 0.30, 1.05), tusks=((-0.46, 0.42), (0.44, 0.30)), teeth=6, grin=0.10, lid=0.30, earskin=(0.40, 0.17))
 # the pot, a size too large, its handle for a crest, a dent in it

@@ -178,6 +178,7 @@ export class Gait {
     if (this.hurt > 0.01) { const h = this.hurt * (this.B.hurtSide || 1); o[TR] -= 15 * this.hurt; o[TR + 1] += 12 * h; o[HD] -= 10 * this.hurt; o[HD + 2] += 12 * h; o[JAW] += 22 * this.hurt; o[AF] -= 16 * this.hurt; o[AB] -= 16 * this.hurt; }
     this.seat = 0; this.spin = 0; this.hop = 0; { const X = S.stance, f = X && STANCES[X.n]; if (f) { copy(q, o); f(q, this, X.t, r); blend(o, q, ease(X.t / 0.14)); this.stn = X.n; } else this.stn = ''; }
     if (this.yell > 0) { this.yell -= 0.016; o[JAW] = max(o[JAW], 30 * min(1, this.yell * 5)); }
+    if (o[JAW] > 8 && !Y.four) o[HD] -= (o[JAW] - 8) * 0.55;   // (NOTES 588) who opens his mouth wide lifts his head: the jaw does not go down into his collar
     o[EAR] += this.ear[0]; o[EAR + 1] += this.ear[1] * Y.ears; o[RAG] += this.rag[0]; this.feet(o); this.key = -1;
   }
   // hip and knee from where the foot is

@@ -41,16 +41,16 @@ M.lathe([(3.2, 16), (4.4, 15.6), (4.4, 13.4), (2.9, 12.6), (2.9, 7.4), (4.4, 5.6
 # ---- the cloak: one cloth with folds that open downward, red outside and gold inside; fur along its edge, black tails in the fur
 def crow(t):      # a row of it at t (0 at the neck, 1 at the hem): from his left side round behind him to his right side
     y = 116 - 107 * t; w_, d = 25 + 30 * t ** 0.62, 19 + 28 * t ** 0.52; am = 1.62 - 0.14 * t; out = []
-    for j in range(25):
-        a = (j / 24 * 2 - 1) * am; fo = math.cos(math.pi * j / 2); f = 1 + 0.07 * t * fo; out.append(V(math.sin(a) * w_ * f, y + 2.0 * t * fo, 2 - 3 * t - math.cos(a) * d * f))
+    for j in range(49):
+        a = (j / 48 * 2 - 1) * am; fo = math.cos(TAU * j / 6); f = 1 + 0.045 * t * fo; out.append(V(math.sin(a) * w_ * f, y + 2.0 * t * fo, 2 - 3 * t - math.cos(a) * d * f))
     return out
 TS = (0.0, 0.10, 0.24, 0.40, 0.56, 0.72, 0.87, 1.0); CR = [crow(t) for t in TS]; rows, C = [], []
 for r, t in zip(CR, TS):
-    ctr = V(0, r[0][1], 0); inn = [q + unit(V(-q[0], 0, -q[2])) * (2.4 + 0.4 * t) for q in r]; rows.append(r + inn[::-1]); C.append(lerp(r[12], inn[12], 0.5))
+    ctr = V(0, r[0][1], 0); inn = [q + unit(V(-q[0], 0, -q[2])) * (2.4 + 0.4 * t) for q in r]; rows.append(r + inn[::-1]); C.append(lerp(r[24], inn[24], 0.5))
 def cside(q, n, t_):      # outside red, inside gold
-    t = min(1.0, max(0.0, (116 - q[1]) / 107)); z = q[2] - 2 + 3 * t; w_, d = 25 + 30 * t ** 0.62, 19 + 28 * t ** 0.52; a = math.atan2(q[0] / w_, -z / d); f = 1 + 0.07 * t * math.cos(math.pi * (a / (1.62 - 0.14 * t) + 1) * 6); return CRIM if math.hypot(q[0], z) > math.hypot(math.sin(a) * w_ * f, math.cos(a) * d * f) - 1.4 else hexc(0xc8922e)
-near_ = M.n; KW = dict(mat=CLOTH, ends=('open', 'round'), rigid=True, tag='cloak', bev=0.03, lit=0.22); super(Folk, M).loft(rows, 'Body', cside, hard=[1] * 50, C=C, rad=[0.5] * 8, **KW); M.solid(*fw.solid_loft(np.array([[V(q) for q in r] for r in rows]), ('open', 'round')), 'Body', CRIM, 'cloak', CLOTH)
-JJ = list(range(0, 25, 2)); JJ = JJ + [49 - j for j in JJ[::-1]]; RI = (0, 2, 4, 7); M.low(near_, lambda L: L.loft([[rows[i][j] for j in JJ] for i in RI], 'Body', cside, hard=[1] * len(JJ), C=[C[i] for i in RI], rad=[0.5] * 4, **{**KW, 'bev': 0}))      # (the coarser one takes the same tops and bottoms of the folds, inside and out: they would go through one another)
+    t = min(1.0, max(0.0, (116 - q[1]) / 107)); z = q[2] - 2 + 3 * t; w_, d = 25 + 30 * t ** 0.62, 19 + 28 * t ** 0.52; a = math.atan2(q[0] / w_, -z / d); f = 1 + 0.045 * t * math.cos(math.pi * (a / (1.62 - 0.14 * t) + 1) * 8); return CRIM if math.hypot(q[0], z) > math.hypot(math.sin(a) * w_ * f, math.cos(a) * d * f) - 1.4 else hexc(0xc8922e)
+near_ = M.n; KW = dict(mat=CLOTH, ends=('open', 'round'), rigid=True, tag='cloak', bev=0.03, lit=0.46); super(Folk, M).loft(rows, 'Body', cside, hard=[1 if j in (0, 48, 49, 97) else 0 for j in range(98)], C=C, rad=[0.5] * 8, **KW); M.solid(*fw.solid_loft(np.array([[V(q) for q in r] for r in rows]), ('open', 'round')), 'Body', CRIM, 'cloak', CLOTH)
+JJ = list(range(0, 49, 3)); JJ = JJ + [97 - j for j in JJ[::-1]]; RI = (0, 2, 4, 7); M.low(near_, lambda L: L.loft([[rows[i][j] for j in JJ] for i in RI], 'Body', cside, hard=[1] * len(JJ), C=[C[i] for i in RI], rad=[0.5] * 4, **{**KW, 'bev': 0}))      # (the coarser one takes the same tops and bottoms of the folds, inside and out: they would go through one another)
 hemp = [q + V(0, -1.0, 0) for q in CR[-1]]; sideL = [r[0] for r in CR[1:]]; sideR = [r[-1] for r in CR[1:]]
 def furline(P, w_, T, out, n):      # a roll of fur: short thick points, one over the next
     P = [V(p) for p in P]; L = np.concatenate([[0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(P[:-1], P[1:])])])
@@ -69,15 +69,14 @@ for r_, (y, w, d, L, wd, n) in enumerate(((103, 33, 24, 17, 13.5, 20), (111, 28,
 c = V(0, 104.5, 34.5); M.lathe([(0, 3.4), (3.4, 3.0), (5.4, 1.6), (6.6, 2.4), (7.8, 1.4), (7.6, -0.8)], c, 'Body', GOLD, axis=(0, 0.10, 1), seg=14, mat=BRASS, tag='clasp', crease=24); M.hull(c + V(0, 0.4, 3.2), (3.5, 3.5, 2.6), 'Body', hexc(0xd0263a), k=16, mat=EYE, tag='gem', bev=0.12)
 # ---- the head: a third of him
 p = M.head((0, 153, 25), (36, 32, 33), nose=(0.52, 0.26, 0.34), ears=(1.86, 0.10, 0.28, 0.52), eye=(0.435, 0.20, 0.27), brow=(0.54, 0.74, 0.90), jaw=(1.03, 0.36, 0.98), tusks=((0.46, 0.46), (-0.50, 0.34)), teeth=8, grin=0.10, lid=0.16, wart=3, chin=0.35, slit=False, cheek=1.35, eyecol=hexc(0xffd84a), earskin=(0.52, 0.24), notch=1.6)
-M.loft([[p(x, -0.56, z) for x, z in ((-0.36, 0.20), (0.36, 0.20), (0.27, 0.82), (-0.27, 0.82))], [p(x, -0.48, z) for x, z in ((-0.32, 0.20), (0.32, 0.20), (0.21, 0.90), (-0.21, 0.90))]], 'Head', hexc(0xb84a46), mat=GSKIN, ends=('open', 'round'), rad=[0.1, 0.1], rigid=True, bev=0.1, tag='tongue', lit=0.4)
 for s in (-1, 1):
     # eyebrows like two black brushes, set for shouting
-    for i, (x, y, z, L, up) in enumerate(((0.10, 0.45, 1.02, 0.26, -0.10), (0.24, 0.50, 1.05, 0.26, 0.00), (0.38, 0.56, 1.02, 0.26, 0.06), (0.52, 0.62, 0.95, 0.24, 0.06), (0.64, 0.66, 0.84, 0.20, 0.02))): M.clump([p(s * x, y, z), p(s * (x + L * 0.5), y + 0.08 + up * 0.5, z + 0.01), p(s * (x + L), y + up, z - 0.16)], 11.5, 5.0, 'Head', INK if i % 2 else sh(INK, 1.35), up=(s * 0.3, 0.25, 1), st=4, under=True, mat=FUR, tag='plain')
+    for i, t in enumerate((-0.02, 0.18, 0.38, 0.58, 0.78)): M.clump([M.browp(s, t, -0.01) + V(0, -4.5, 1.6), M.browp(s, t + 0.17, 0.05) + V(0, -4.5, 1.6), M.browp(s, t + 0.34, 0.10 if i < 4 else 0.04) + V(s * (2 if i == 4 else 0), -4.5, 1.2)], 10.5, 5.0, 'Head', INK if i % 2 else sh(INK, 1.35), up=(s * 0.3, 0.25, 1), st=4, under=True, mat=FUR, tag='plain')
     # a moustache that curls up at the ends, waxed
     q = [p(s * 0.05, -0.23, 1.19), p(s * 0.27, -0.32, 1.24), p(s * 0.56, -0.30, 1.12), p(s * 0.82, -0.17, 0.95), p(s * 0.94, 0.02, 0.88), p(s * 0.85, 0.13, 0.94), p(s * 0.76, 0.04, 0.98)]; M.strand(q, [(3.0, 2.6), (4.4, 3.4), (4.0, 3.2), (2.8, 2.4), (1.9, 1.7), (1.3, 1.2), (0.7, 0.7)], 'Head', INK, sec=ngon(7), n=22, mat=FUR, up=(0, 0.3, 1), rigid=True, ends=('round', 'round'), tag='tache', bev=0.06)
-M.clump([p(0, -0.92, 1.04), p(0, -1.20, 1.14), p(0, -1.52, 1.10)], 11, 5.6, 'Head', INK, up=(0, 0.1, 1), st=4, under=True, tag='goatee', mat=FUR); [M.clump([p(s * 0.10, -0.90, 1.0), p(s * 0.16, -1.12, 1.06), p(s * 0.10, -1.34, 1.04)], 8, 4.4, 'Head', sh(INK, 1.35), up=(s * 0.4, 0.1, 1), st=4, under=True, tag='goatee', mat=FUR) for s in (-1, 1)]
+M.clump([M.chinp + V(0, 1.5, 0), M.chinp + V(0, -8, 3), M.chinp + V(0, -18, 2)], 11, 5.6, 'Head', INK, up=(0, 0.1, 1), st=4, under=True, tag='goatee', mat=FUR); [M.clump([M.chinp + V(s * 3.4, 1.5, -1), M.chinp + V(s * 5.4, -6, 1), M.chinp + V(s * 3.6, -13, 0)], 8, 4.4, 'Head', sh(INK, 1.35), up=(s * 0.4, 0.1, 1), st=4, under=True, tag='goatee', mat=FUR) for s in (-1, 1)]
 M.tuft(p(0, 0.96, 0.0), [(-0.30, 1, 0.15), (0.10, 1, 0.25), (0.35, 1, 0.0), (0, 1, -0.35)], 21, 7.0, 'Head', INK, bend=(0.5, -0.1, 0.4))
-M.strand([p(0.24, -0.33, 0.99), p(0.245, -0.52, 1.0)], [(3.0, 2.2), (2.4, 1.8)], 'Head', GOLD, sec=ngon(4), n=2, up=(0, 0, 1), mat=BRASS, ends=('open', 'round'), bev=0.1, rigid=True, tag='tooth_')
+M.strand([p(0.24, -0.32, 0.86), p(0.245, -0.51, 0.88)], [(3.0, 2.2), (2.4, 1.8)], 'Head', GOLD, sec=ngon(4), n=2, up=(0, 0, 1), mat=BRASS, ends=('open', 'round'), bev=0.1, rigid=True, tag='tooth_')
 # ---- the legs, in boots with soles as thick as bricks
 for s in (-1, 1):
     r_ = 'LegFront' if s > 0 else 'LegBack'; M.leg(s, (15, 56, -2), (19.5, 39, 6), (19, 24, -4), 8.2, foot=(37, 21, 25), shoe=(LEATHER, INK), col=CREAM); f = unit(V(s * 0.22, 0, 1)); x = cross((0, 1, 0), f)

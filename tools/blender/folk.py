@@ -47,7 +47,7 @@ class Folk(Carve):
         (closed and isinstance(bone, str)) and self.solid(*(fw.solid_ring(A if np.linalg.norm(A[0] - A[-1]) > 1e-3 else A[:-1]) if close else fw.solid_loft(A, k.get('ends', ('open', 'open')))), bone, col, tag, k.get('mat', HIDE))
         mm = m if m <= 3 else max(3, int(round(m * (0.72 if tag in ('skull', 'ear', 'trunk') else 0.5)))); nn = n if n <= 4 else max(4 if n > 5 else 3, int(round(n * (0.72 if tag in ('skull', 'trunk', 'sack') else 0.58)))) if closed else n
         if tag in ('finger', 'toe', 'thumb'): mm = min(mm, 3); nn = 4
-        if tag in ('tooth', 'tusk', 'nail', 'nail_', 'spike'): nn = 3
+        if tag in ('tooth', 'tooth_l', 'tusk', 'nail', 'nail_', 'spike'): nn = 3
         if close: mm = min(m, max(9 if tag in ('belt', 'collar', 'bandana') else 7, mm))
         ri = sorted({int(round(i * (m - 1) / (mm - 1))) for i in range(mm)}); H_ = [True] * n if hard is None else [bool(h) for h in hard]; ci = sorted({int(round(j * n / nn)) % n for j in range(nn)}) if closed else list(range(n)); kw = {q: k[q] for q in ('mat', 'ends', 'rigid', 'tag', 'L', 'v0', 'u0') if q in k}; kw['u0'] = 0
         if close and mm < m: o_ = A.mean((0, 1)); f_ = 2 / (1 + math.cos(math.pi / mm)); A = o_ + (A - o_) * f_; C = [o_ + (V(c) - o_) * f_ for c in C] if C is not None else None
@@ -73,7 +73,10 @@ class Folk(Carve):
         near = self.n; i0 = super().plate(S, p, flow, L, w, T, bone, col, **q); w2 = {a: b for a, b in q.items() if a not in ('st', 'bev')}; self.low(near, lambda M: M.plate(S, p, flow, L, w, T, bone, col, st=3, bev=0.001, **w2)); return i0
 
     # ---------------------------------------------------------------- the head
-    def head(self, c, r, nose=(0.55, 0.30, 0.20), ears=(1.5, 0.35, 0.25, 0.42), eye=(0.42, 0.19, 0.205), brow=(0.32, 0.50, 1.0), jaw=(1.0, 0.10, 1.0), tusks=((-0.42, 0.34), (0.42, 0.34)), teeth=6, grin=0.0, lid=0.35, bone='Head', wart=3, tone=0, slit=True, cheek=1.0, gap=0.0, chin=0.0, hood=False, look=(0, 0), earskin=None, notch=1, eyecol=None):
+    def cut_(self, V_, F_, bone, col, tag, share=None, thin=None):
+        """(NOTES 588) a hollow in the skin: the closed shape (V_, F_) is taken out of it, and its walls are part of it. share(p) -> {bone: how much} for its walls"""
+        self.src.append({'V': np.array(V_, float), 'F': F_, 'role': bone, 'col': col, 'tag': tag, 'mat': GSKIN, 'pid': -1, 'cut': True, 'share': share, 'thin': thin})
+    def head0(self, c, r, nose=(0.55, 0.30, 0.20), ears=(1.5, 0.35, 0.25, 0.42), eye=(0.42, 0.19, 0.205), brow=(0.32, 0.50, 1.0), jaw=(1.0, 0.10, 1.0), tusks=((-0.42, 0.34), (0.42, 0.34)), teeth=6, grin=0.0, lid=0.35, bone='Head', wart=3, tone=0, slit=True, cheek=1.0, gap=0.0, chin=0.0, hood=False, look=(0, 0), earskin=None, notch=1, eyecol=None):
         """c: the middle of the skull; r: half its width, height, depth. nose: how long, how far it droops, how thick. ears: how long, how far up, how far back, how wide. eye: how far
         apart, how high, how big. brow: how high at the nose, at the temple, how heavy. jaw: how wide, how far open, how heavy. grin: the corners of the mouth up. lid: how far shut"""
         w, h, d = r; cx, cy, cz = c; p = lambda x, y, z: V(cx + x * w, cy + y * h, cz + z * d); m = (w + h + d) / 3; T = self.st; R = self.rr; dk = sh(self.dark, 0.9); col = T(tone)
@@ -161,8 +164,8 @@ class Folk(Carve):
         return a, k, b
     def wrap(self, a, b, t0, t1, r, bone, col, turns=4, w=None, mat=CLOTH):
         """a rag wound round a limb, from a toward b; its end hangs loose"""
-        ax = Axis([a, lerp(V(a), V(b), 0.5), b], [r * 0.85, r * 1.03, r * 1.14]); w = w or r * 0.46
-        for i in range(turns): t = t0 + (t1 - t0) * i / max(1, turns); q = [ax.on(t + (t1 - t0) / turns * 0.5 * math.sin(z) * (0.4 if i % 2 else -0.4), z) for z in [j / 9 * TAU for j in range(9)]]; self.strand(q, (w * self.rr.uniform(0.85, 1.1), r * 0.16), bone, sh(col, self.rr.uniform(0.86, 1.10)), sec=[(12, 1, 1), (90, 0.9, 0), (168, 1, 1), (270, 0.5, 0)], n=11, close=True, up=ax.out, mat=mat, bev=0.06, rigid=True, tag='wrap')
+        ax = Axis([a, lerp(V(a), V(b), 0.5), b], [r * 0.96, r * 1.13, r * 1.24]); w = w or r * 0.46
+        for i in range(turns): t = t0 + (t1 - t0) * i / max(1, turns); q = [ax.on(t + (t1 - t0) / turns * 0.5 * math.sin(z) * (0.4 if i % 2 else -0.4), z) for z in [j / 9 * TAU for j in range(9)]]; self.strand(q, (w * self.rr.uniform(0.85, 1.1), r * 0.20), bone, sh(col, self.rr.uniform(0.86, 1.10)), sec=[(12, 1, 1), (90, 0.9, 0), (168, 1, 1), (270, 0.5, 0)], n=11, close=True, up=ax.out, mat=mat, bev=0.06, rigid=True, tag='wrap')
     def arm(self, s, sho, elb, wri, r, bone=None, hand='fist', haft=None, col=None, wrap=None, claws=True, fl=1.0, fingers=3, hs=1.0, aim=None, curl=None, sleeve=None):
         """hand: fist (round a haft: the line it holds, as a direction) or paw (open). hs: how big the hand is"""
         X = lambda q: V(q[0] * s, q[1], q[2]); bone = bone or ('ArmFront' if s > 0 else 'ArmBack'); a, e, w = X(sho), X(elb), X(wri); self.part(bone, a, [[float(x) for x in e], [float(x) for x in w]]); T = self.st; c0 = T(2 if s > 0 else 1) if col is None else col; o = unit(e * 2 - a - w)
@@ -240,6 +243,7 @@ class Folk(Carve):
         sg = 1 if self.piv[role][0] >= 0 else -1; a = a * sg * (-1 if back else 1); c, s_ = math.cos(a), math.sin(a); o = np.array(self.piv[role], float); R = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1.0]]); return lambda P, vec=False: (np.asarray(P, float) @ R.T) if vec else (np.asarray(P, float) - o) @ R.T + o
     def bone_of(self, q, p):
         """the bone that a point of a solid follows"""
+        if q.get('share'): return q['share'](V(p))
         r = q['role']; J = self.jnt.get(r); t = q['tag']; fn = getattr(self, 'boneof', {}).get(r)
         if fn: b = fn(V(p), t); return b
         if r == 'Body': return 'Hip' if p[1] < self.waist else 'Chest'
@@ -251,7 +255,7 @@ class Folk(Carve):
         a, b = V(J[0]), V(J[1]); d = unit(b - a); e = float((V(p) - a) @ d); L = float(np.linalg.norm(b - a))
         if r in getattr(self, 'flap', ()): return n + ('2' if abs(p[0]) > abs(a[0]) else '1')
         up = unit(V(self.piv[r]) - a); mid = unit(d - up) if np.linalg.norm(d - up) > 1e-3 else d; e1 = float((V(p) - a) @ mid); return n + ('3' if e > L * (0.97 if t not in ('palm', 'finger', 'thumb', 'foot', 'toe') else 0.80) and e1 > 0 else '2' if e1 > 0 else '1')
-    JAWS = {'jaw', 'throat', 'lip2', 'tusk', 'tongue', 'goatee'}
+    JAWS = {'jaw', 'throat', 'lip2', 'lip_l', 'gum_l', 'tooth_l', 'tusk', 'tongue', 'goatee'}
     def write(self, name, height, reach=None, lean=1.0, reachk=1.0, beast=False, floor=0.30, keep=0.08, kids=None, tris=(8200, 2300, 2000, 760), vox=None, fillet=1.0, waist=None, ground=0.4):
         P0 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'folk'); os.makedirs(P0, exist_ok=True); k = height / 150.0; vox = vox or 0.62 * k ** 0.9; tris = tuple(int(x) for x in os.environ['TRIS'].split(',')) if os.environ.get('TRIS') else tris; body = self.piv['Body']; self.waist = waist if waist is not None else body[1] + 0.13 * height; self.tags = getattr(self, 'tag_', {})
         self.JAWS = set(self.JAWS) | set(getattr(self, 'jawtags', ()) or ()); X = {r: self.turn(r) for r in ROLES}; X = {r: f for r, f in X.items() if f}; Xi = {r: self.turn(r, True) for r in X}; held = lambda q: any(a <= q < (self.n if b is None else b) for a, b in self.held_)
@@ -278,16 +282,17 @@ class Folk(Carve):
             hd = np.array([{'Head': 1.0, 'Ears': 0.55}.get(L_[j]['role'], 0.0) or (1.0 if L_[j]['tag'] in ('finger', 'thumb') else 0.7 if L_[j]['tag'] in ('palm', 'toe') else 0.12) for j in H['near'][:, 0]]) if g == 'skin' else np.full(len(H['V']), 0.3)
             for _ in range(5): hd = H['A'] @ hd
             see = fw.seen({'V': Pr, 'N': fw.vnormals(Pr, H['T']), 'A': H['A']}, air, far); hd = hd * fw.unstep(see, 0.10, 0.30)      # what nobody sees needs no facets
+            hol = np.array([1.0 if L_[j].get('cut') else 0.0 for j in H['near'][:, 0]]); hd = np.maximum(hd, 0.32 * hol)      # (but a mouth opens)
             lods = []
-            for t in tr[:2]: v, tt = fw.cut(H, t, hd); v = v - fw.vnormals(v, tt) * 0.45 * k if g != 'skin' and t == tr[1] else v; P_, N_, (C_, W_, cv_), ix = fw.corners(H, v, tt, [C, W, cv]); lods.append((P_, N_, np.clip(C_, 0, 1), W_, cv_, ix))
+            for t in tr[:2]: v, tt = fw.cut(H, t, hd); v = v - fw.vnormals(v, tt) * 0.45 * k if g != 'skin' and t == tr[1] else v; P_, N_, (C_, W_, cv_, hl_), ix = fw.corners(H, v, tt, [C, W, cv, hol], inset=float(os.environ.get('INSET', '0.14')) if g == 'skin' else 0.30); H.setdefault('hol', []).append(hl_); lods.append((P_, N_, np.clip(C_, 0, 1), W_, cv_, ix))
             if g in getattr(self, 'soften', {}):      # (NOTES 578) long hair is lit as the body under it is, more than lock by lock: (how much, over how far)
                 q_, R_ = self.soften[g]
                 for i_, (P_, N_, *z_) in enumerate(lods): kt = cKDTree(P_); nb = kt.query_ball_point(P_, R_); Ns = np.array([np.mean(N_[b_], 0) for b_ in nb]); Ns /= np.maximum(np.linalg.norm(Ns, axis=1, keepdims=True), 1e-6); N2 = N_ * (1 - q_) + Ns * q_; N2 /= np.maximum(np.linalg.norm(N2, axis=1, keepdims=True), 1e-6); lods[i_] = (P_, N2, *z_)
             wh.append((g, lods, H)); print(f"  {g}: {len(H['V'])} fine corners, facets {' / '.join(str(len(l[5])) for l in lods)}")
-        for li, M in ((0, self), (1, self.lo)): self.relay(M, [q for g_ in groups for q in g_[1]], [{'V': lods[li][0], 'T': lods[li][5]} for g, lods, H in wh], k)
+        for li, M in ((0, self), (1, self.lo)): self.relay(M, [q for g_ in groups for q in g_[1] if not q.get('cut')], [{'V': lods[li][0], 'T': lods[li][5]} for g, lods, H in wh], k)
         for gi, (g, lods, H) in enumerate(wh):
             for li, M in ((0, self), (1, self.lo)):
-                P_, N_, C_, W_, cv_, ix = lods[li]; Pr, Nr = rest(P_, W_), rest(N_, W_, True); b = len(M.P); pid = M.n; M.P += [q for q in Pr]; M.N += [unit(q) for q in Nr]; M.C += [q for q in C_]; M.T += [(gi, li, i, 0.0) for i in range(len(P_))]; M.W += [{'Body': 1.0}] * len(P_); M.K += [pid] * len(P_); M.lit += [0.30 if g == 'skin' else 0.22] * len(P_); M.F += [tuple(int(b + q) for q in f) for f in ix]; M.n += 1; M.__dict__.setdefault('tag_', {})[pid] = 'whole_' + g
+                P_, N_, C_, W_, cv_, ix = lods[li]; Pr, Nr = rest(P_, W_), rest(N_, W_, True); b = len(M.P); pid = M.n; M.P += [q for q in Pr]; M.N += [unit(q) for q in Nr]; M.C += [q for q in C_]; M.T += [(gi, li, i, 0.0) for i in range(len(P_))]; M.W += [{'Body': 1.0}] * len(P_); M.K += [pid] * len(P_); M.lit += [(0.30 if g == 'skin' else 0.22) + 0.16 * float(x) for x in H['hol'][li]]; M.F += [tuple(int(b + q) for q in f) for f in ix]; M.n += 1; M.__dict__.setdefault('tag_', {})[pid] = 'whole_' + g
                 if li == 0: near = pid
                 else: self.lo_of[pid] = near
         isw = lambda K_, M: M.tag_.get(K_, '').startswith('whole_'); gl = self.glow
@@ -376,7 +381,7 @@ class Folk(Carve):
         J = {'body': body, 'spine': [float(x) for x in spine], 'cape': [float(x) for x in nk], 'jaw': self.jnt.get('Head', [None])[0] if self.jnt.get('Head') else None, 'ear': self.jnt['Ears'][0] if self.jnt.get('Ears') else None, 'rag': [float(x) for x in getattr(self, 'rag', None) or body]}
         out = {'name': name, 'height': height, 'lean': lean, 'reach': reachk, 'beast': beast, 'grain': self.grain, 'kids': kids or {}, 'dye': getattr(self, 'dye', None), 'flap': ['Ears'] + list(getattr(self, 'flap', ())), 'spread': {r: self.spread.get(r, self.spread.get(r[:3], 0.0)) for r in ('ArmFront', 'ArmBack', 'LegFront', 'LegBack')}, 'J': J, 'lod': [L0, L1, *more], 'parts': parts}
         json.dump(out, open(os.path.join(P0, name + '.json'), 'w'), separators=(',', ':')); print('wrote', name, ' / '.join(str(len(q['idx']) // 3) for q in (L0, L1, *more)), 'triangles', gone, 'buried')
-    TINY = {'nail', 'nail_', 'tooth', 'stud', 'glint', 'nostril', 'wart', 'spark', 'fuse', 'pupil', 'line'}
+    TINY = {'gum', 'gum_l', 'tooth_l', 'tongue', 'nail', 'nail_', 'tooth', 'stud', 'glint', 'nostril', 'wart', 'spark', 'fuse', 'pupil', 'line'}
     def far_(self, L0, wh, X, k, targets):
         """the two furthest steps of detail: he and all he wears are one surface, and what he holds another, so that nothing is lost and nothing shows its inside; every facet has the
         colour of what is nearest to it on the finest one, and every corner goes with the bones of the point next to it"""
@@ -472,3 +477,6 @@ class Folk(Carve):
             for r in ('ArmFront', 'ArmBack'):
                 if r in self.piv and abs(p[0]) > abs(self.piv[r][0]) and p[0] * self.piv[r][0] > 0: f = self.turn(r); A, B = V(self.piv[r]), V(self.jnt[r][0]); B = f(B[None])[0] if f else B; y = A[1] - float((V(p) - A) @ unit(B - A))
         return (a * 0.13 * self.H / self.grain * 32, y / self.grain * 32, mat * 256 + 77, cv * 90)
+import folk_face
+Folk.head = folk_face.head
+Folk.browp = lambda self, s, t, o=0.0: self.browp_[s](t, o)
