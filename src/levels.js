@@ -48,7 +48,7 @@ export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, 
 // splash and split answer it), and extra weight for Armored (headshots and pierce) and Shielded (lightning) variants
 export const asksOf = (L) => { const p = (L && L.power) || 1;
   return { swarm: p < 2 ? 0 : p < 5 ? 0.02 : p < 9 ? 0.04 : p < 13 ? 0.02 : p < 17 ? 0.05 : 0.04, armor: p < 4 ? 0 : p < 9 ? 3 : p < 13 ? 4 : 2, shield: p < 8 ? 0 : p < 13 ? 3 : p < 17 ? 4 : 3 }; };
-let table = null;
+const RANK_LOCK = false; let table = null;
 export function levels() {
   if (table) return table;
   const all = DEST_ARENAS.filter((a) => ARENAS[a] && ARENAS[a].dest).map((a, i) => ({ a, d: ARENAS[a].dest, i })), L = all.filter((q) => !q.d.behemoth);
@@ -61,8 +61,9 @@ export function levels() {
     if (q) table.push({ arena: q.a, key: q.d.key, name: q.d.name, region: B.region, power: q.d.pw || B.power, boss: false, behemoth: q.d.behemoth, foe: q.d.foe }); }
   table.forEach((T, i) => { T.n = i + 1; });
   // (NOTES 353) the last level is the Last Stand: no boss and no events, only the horde, stronger every minute, for as long as you last
-  // (NOTES 569) it is the one its place says (dest.js stand), not the last in the list: chapters come after it. Each of those wants a mastery rank: 3 for level 26, and one more for every level after
-  for (const T of table) { if (ARENAS[T.arena].dest.stand) { T.boss = false; T.last = true; } T.rank = T.n > 25 ? T.n - 23 : 0; }
+  // (NOTES 569) it is the one its place says (dest.js stand), not the last in the list: chapters come after it. Each of those wants a mastery rank: 3 for level 26, and one more for every level after.
+  // (NOTES 600) Not for now (the user, 2026-12-31 11:16: "Remove the mastery rank requirement for the 25+ levels for now"): RANK_LOCK. far: a level after the first twenty-five
+  for (const T of table) { if (ARENAS[T.arena].dest.stand) { T.boss = false; T.last = true; } T.far = T.n > 25; T.rank = RANK_LOCK && T.far ? T.n - 23 : 0; }
   return table;
 }
 // (NOTES 276, 390) the mods a level favours: FAV_N in a row from the ones that start in its own region, the window sliding

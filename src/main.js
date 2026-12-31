@@ -1110,7 +1110,7 @@ function renderLobby() {
     if (endlessOk(cur)) h += `<div class="lbend"><button class="lbendless${endlessOn ? ' on' : ''}" data-endless>${endlessOn ? 'Endless: on' : 'Endless: off'}</button><span class="lbendtxt">Enemies never stop coming and keep getting stronger. You can leave at any time.</span></div>`;   // (NOTES 270)
     h += '</div>';   // the give cards sit under this, beside the picture on a wide screen (NOTES 143)
     // what the level gives (NOTES 142): what its first clear unlocks, what only drops here, and what every run here pays
-    { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && (!cur.behemoth || cur.rank)), guns = (AG && AG.guns) || [], ball = AG && AG.xpb, nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
+    { const cleared = cur.n <= done, AG = ACHIEVEMENTS.find((A) => A.lv === cur.n && (!cur.behemoth || cur.far)), guns = (AG && AG.guns) || [], ball = AG && AG.xpb, nx = cur.n < L.length ? levelOf(cur.n + 1) : null;
       const JL = cur.behemoth ? [] : levelJewels(cur.n);
       const row = (img, name, sub, got, signs = '') => `<div class="lgrow ${got ? 'got' : ''}">${img}<div><b>${esc2(name)}</b>${signs}${sub ? `<span>${esc2(sub)}</span>` : ''}</div>${got ? '<i class="ok">✓</i>' : ''}</div>`;
       h += '<section class="lvgive">';

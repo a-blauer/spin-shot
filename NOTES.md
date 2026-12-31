@@ -5483,3 +5483,7 @@ Measured with two games joined, both through the loading screen (`tests/review/c
 ## 597. On a friend's screen every seafolk enemy was a goblin (found 2026-12-31 by looking at both screens; live since level 31)
 - `net.js` read the number of an enemy's kind with `num(r[1], 0, 99)`; with the seafolk there were more than 100 kinds, and everything above 99 became number 99, a Slicer. Now the limit is the length of the list. The two-player tests had compared numbers,
   goals and places, never what stood there: `coop_whole.py` now compares the kind of every enemy, and `tests/sea/duo_reef.py` puts both screens side by side. Look at a friend's screen for every new level.
+
+## 600. No mastery rank for the levels from 26 on, for now (user 2026-12-31 11:16)
+- "Remove the mastery rank requirement for the 25+ levels for now." `levels.js`: `RANK_LOCK = false` gives every level rank 0, and all the texts, locks and the Play button go by that. `T.far` (a level after the first 25) is what the prize list of a Behemoth asks for now; before it asked for the rank.
+- The dwarf's visit in town no longer speaks of three guns at level 30 (`unlock_fx.js`). To bring the requirement back: `RANK_LOCK = true`, and that sentence.
