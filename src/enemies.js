@@ -144,7 +144,7 @@ export class Enemy {
     this.dead = false; this.gibbed = false; this.deathAge = 0; this.remove = false; this.lastHitDir = new THREE.Vector3(); this.lastHitExplosive = false;
     this.desiredSpeed = this.baseSpeed;
     this.moveDir = new THREE.Vector3();
-    if (this.emerge > 0.05) game.fx.dust(this.feet(), lin(0.25, 0.18, 0.12), 70 * this.bodyScale);
+    if (this.emerge > 0.05 && !(this.kin && this.kin.dig)) game.fx.dust(this.feet(), lin(0.25, 0.18, 0.12), 70 * this.bodyScale);
   }
   get isBoss() { return this.bossIndex >= 0; }
   get emerging() { return this.emerge > 0; }
@@ -445,10 +445,10 @@ export class Enemy {
       // clawing out of the ground: dirt flies while it climbs
       this.digT = (this.digT || 0) - dt;
       if (this.digT <= 0 && this.ai !== 'Flyer' && this.grounded) {
-        this.digT = 0.16; const f = this.feet();
+        this.digT = 0.16; const f = this.feet(); if (this.kin && this.kin.dig) this.kin.dig(this); else {
         G.fx.dust(f, lin(0.25, 0.18, 0.12), 55 * this.bodyScale);
         for (let i = 0; i < 3; i++) G.fx.add({ pos: f.clone().add(new THREE.Vector3(frandRange(-40, 40) * this.bodyScale, 6, frandRange(-40, 40) * this.bodyScale)), vel: new THREE.Vector3(frandRange(-220, 220), frandRange(260, 520), frandRange(-220, 220)), gravity: 1500, life: frandRange(0.5, 0.9), size0: frandRange(10, 22) * this.bodyScale, size1: 8, rot: Math.random() * 360, rotVel: frandRange(-500, 500), c0: [0.3, 0.2, 0.13, 1], fadeOut: 0.2, tex: 'FX_Disc', kind: 'sprite' });
-        if (Math.random() < 0.3) G.audio.playAt('S_Step' + randInt(0, 3), this.pos, 0.5, 0.6, 0.2);
+        if (Math.random() < 0.3) G.audio.playAt('S_Step' + randInt(0, 3), this.pos, 0.5, 0.6, 0.2); }
       }
       this.stop();
     } else if (this.isBoss) this.thinkBoss(dt);
@@ -502,6 +502,7 @@ export class Enemy {
     this.groan -= dt;
     if (this.groan <= 0) {
       this.groan = frandRange(3.5, 8);
+      if (this.kin && this.kin.talk !== undefined) { const q = this.kin.talk; if (q) G.audio.playAt(typeof q[0] === 'function' ? q[0]() : q[0], this.pos, q[1], frandRange(q[2], q[3]), 0.08); return; }      // (NOTES 584) the seafolk say other things
       if (this.kin) { if (this.ai !== 'Flyer' || Math.random() < 0.5) G.audio.playAt(this.def.model === 'Boar' ? 'S_BoarGrunt' : this.def.model === 'Lump' ? 'S_OgreGrunt' : 'S_GobTalk' + randInt(0, 3), this.pos, 0.6, frandRange(0.9, 1.15), 0.08); return; }
       let snd = 'S_Groan' + randInt(0, 3);
       if (this.ai === 'Flyer') snd = 'S_Wings'; else if (this.ai === 'Runner' || this.ai === 'Leaper') snd = 'S_Snarl';
@@ -1020,7 +1021,7 @@ export class Enemy {
     const G = this.game, loc = this.pos.clone();
     this.bossFall = this.isBoss && this.puppet.is3D && this.boss.mech !== 'split';   // (NOTES 366) a boss goes down where all can see it, coming apart, and then it bursts
     this.gibbed = !this.bossFall && (this.isBoss || (!this.kin && (this.ai === 'Bloater' || this.lastHitExplosive || Math.random() < (this.elite ? 0.6 : 0.3))));      // (the folk do not come apart: they go flying)
-    const Ru = G.descent && G.descent.rule, ate = !this.isBoss && Ru && Ru.eats && Ru.eats(this); if (ate) this.gibbed = true;   // (NOTES 445) swallowed whole: nothing left of it
+    const Ru = G.descent && G.descent.rule, ate = !this.isBoss && (this.eaten || (Ru && Ru.eats && Ru.eats(this))); if (ate) this.gibbed = true;   // (NOTES 445) swallowed whole: nothing left of it
     const hitDir = this.lastHitDir.lengthSq() < 1e-4 ? new THREE.Vector3(0, 1, 0) : this.lastHitDir.clone().normalize();
     if (headshot && !this.gibbed && !this.bossFall && !this.kin) {
       const headLoc = this.puppet.headWorld();

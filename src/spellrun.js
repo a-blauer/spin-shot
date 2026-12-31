@@ -1137,7 +1137,7 @@ export class Spellbook {
     try { r = F.go(this, n, ctx); } catch (e) { console.error(e); r = false; }
     if (r === false || typeof r === 'string') return r;
     this.cd[k] = this.maxCd(k); const i = this.slots.indexOf(k); if (i >= 0) this.ui[i].cast = 0.5;
-    if (this.P.jewel('castReload') && SPELL[k] && SPELL[k].kind === 'active' && this.G.time >= (this.P.castReloadT || 0) && this.P.topUp() > 0) { this.P.castReloadT = this.G.time + [15, 15, 12, 9][this.P.jewelRank('castReload')];   /* (NOTES 218) once every 15 s */ this.P.play('S_MagIn', 0.7, 1.3); this.G.fx.sparks(this.G.vm.muzzleWorld(), UP, [1, 0.85, 0.45], 5); }   // Lantern Ring
+    if (this.P.jewel('castReload') && SPELL[k] && SPELL[k].kind === 'active' && this.G.time >= (this.P.castReloadT || 0) && this.P.topUp() > 0) { this.P.castReloadT = this.G.time + [40, 40, 30, 20][this.P.jewelRank('castReload')];   /* (NOTES 595) once every 40 s */ this.P.play('S_MagIn', 0.7, 1.3); this.G.fx.sparks(this.G.vm.muzzleWorld(), UP, [1, 0.85, 0.45], 5); }   // Lantern Ring
     { const vm = this.G.vm, sp = SPELL[k]; if (vm && vm.cast && sp && sp.kind === 'active') { const P = this.P, sl = (CLASS_SPELLS[P.cls && P.cls.id] || []).findIndex((q) => q[0] === k) + 1, v = sl ? P.vari(String(sl)) : '', T = { sentry: 'crate', mines: 'mine', napalm: 'bottle', repair: v === 'repBurst' ? '' : 'medic' }[k];
       vm.cast(FORM_MOVE[v] || SPELL_MOVE[k] || 'push', { boomI: '#ff9a4a', pierceI: '#bfe6ff', mirror: '#cfe6ff', sanct: '#ffe08a', repBurst: '#8affa0', brFist: '#ff4a3a' }[v] || (k === 'imbue' && P.imbue && P.imbue.el ? GUN_ELEM[P.imbue.el].hex : sp.hex), T ? castThing(T) : null); } }   // the cast, in first person (NOTES 139)
     return true;

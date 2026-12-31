@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { DATA, lin } from './data.js';
 import { ST } from './folk_moves.js';
+import { seaKin, seep } from './kin_sea.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), R = Math.random, rnd = (a, b) => a + R() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = (L) => L[Math.floor(R() * L.length)];
 const flat = (v) => { const l = Math.hypot(v.x, v.z); return l > 1e-4 ? V3(v.x / l, 0, v.z / l) : V3(0, 0, 0); }, side = (d) => V3(-d.z, 0, d.x);
 const floor = (G, at) => { const h = G.phys.raycastDown(V3(at.x, at.y + 260, at.z), 1800, true); return h ? h.point : V3(at.x, at.y - 90, at.z); };
@@ -11,12 +12,12 @@ const all = (G) => [G.player, ...G.net.ghosts.values()].filter((T) => !T.dead);
 let INDEX = null; export const defOf = (model) => { if (!INDEX) INDEX = new Map(DATA.enemies.map((e, i) => [e.folk ? e.model : '', i])); return INDEX.has(model) ? INDEX.get(model) : -1; };
 export const stance = (E, n) => { if (!n) E.stance = null; else if (!E.stance || E.stance.n !== n) E.stance = { n, t: 0 }; };
 export const stanceNo = (E) => (E.stance ? Math.max(0, ST.indexOf(E.stance.n)) : 0);
-const SMALL = new Set(['Basher', 'Nipper', 'Slinger', 'Slicer', 'Digger']), is = (E, m) => E.def.model === m;
+const SMALL = new Set(['Basher', 'Nipper', 'Slinger', 'Slicer', 'Digger', 'Finling', 'Puffer']), is = (E, m) => E.def.model === m;
 const cry = (E, s, v = 0.8, p = 1) => E.game.audio.playAt(s, E.pos, v, p * rnd(0.92, 1.1), 0.06);
 const knock = (E, role, v) => { const B = E.puppet, P = B && B.parts.find((q) => q.role === role); if (P && P.visible && !P.fly && B.feet) B.fling(P, B.partWorld(P), v); };
 const LATER = []; const later = (G, t, f) => LATER.push({ G, t: G.time + t, f });
 export function kinWorld(G) { for (let i = LATER.length - 1; i >= 0; i--) { const Q = LATER[i]; if (Q.G !== G) LATER.splice(i, 1); else if (G.time >= Q.t) { LATER.splice(i, 1); Q.f(); } } }
-const prop = (E, on) => { const P = E.puppet && E.puppet.parts.find((q) => q.role === 'Prop'); if (P && !P.fly) P.visible = on; };
+export const prop = (E, on) => { const P = E.puppet && E.puppet.parts.find((q) => q.role === 'Prop'); if (P && !P.fly) P.visible = on; };
 
 // a bomb goes off: k of the health of whoever of them stands in it, and dmg to a player
 export function boom(G, at, r, dmg, who, k = 0.6) {
@@ -186,6 +187,7 @@ export function grow(Q) {
   if (Q.dead || Q.grown) return; const G = Q.game; Q.grown = true; Q.growT = 0; Q.maxHealth *= 2.1; Q.health = Q.maxHealth; Q.attackDamage *= 1.45; Q.money = Math.round(Q.money * 1.6); if (Q.door > 0) Q.door *= 2; G.fx.glowAt(Q.pos, [0.45, 1, 0.3], 420, 0.35); G.audio.playAt('S_GobGrow', Q.pos, 1.1, 1); cry(Q, 'S_GobShout', 1.1, 0.7);
 }
 
+{ const Q = seaKin({ stance, cry, prop, floor, all, flat, side, rnd, clamp, defOf, is, later, boom, panic }); const say = () => 'S_SeaTalk' + Math.floor(Math.random() * 4), T = { Finling: [say, 0.6, 0.95, 1.2], Puffer: [say, 0.55, 0.62, 0.74], Eel: [say, 0.6, 0.55, 0.66], Harpooner: [say, 0.65, 0.5, 0.6], Brinewitch: [say, 0.6, 0.8, 0.92], Angler: ['S_AngGrunt', 0.8, 0.92, 1.08], Sharkman: ['S_ShaGrowl', 0.7, 0.92, 1.08], Pincher: ['S_CrabSnap', 0.35, 1.1, 1.3], Hoarder: ['S_HoaRattle', 0.6, 0.9, 1.1], Jelly: null }; for (const k in Q) { Q[k].dig = seep; Q[k].talk = T[k] || null; } Object.assign(KIN, Q); }   // (NOTES 584) the seafolk
 export const kinOf = (D) => (D.folk ? KIN[D.model] || {} : null);
 // before it decides anything else. Returns true when what it does this time is settled here
 export function kinThink(E, dt, C) {
@@ -199,7 +201,7 @@ export function kinTick(E, dt) {
   const K = E.kin; if (E.stance) E.stance.t += dt;
   if (!E.kinIn) { E.kinIn = true; if (!E.remote && K.born) K.born(E); }
   if (E.growT !== undefined && E.growT < 1) { E.growT = Math.min(1, E.growT + dt / 0.55); const t = E.growT, s = 1 + 0.45 * (1 - (1 - t) ** 3) + 0.10 * Math.sin(t * Math.PI * 3) * (1 - t); sized(E, s); }
-  if (E.flung && !E.remote) { const F = E.flung; F.t += dt; const u = Math.min(1, F.t / F.T); E.heldT = E.game.time + 0.2; E.pos.set(F.a.x + (F.b.x - F.a.x) * u, F.a.y + (F.b.y - F.a.y) * u + 4 * u * (1 - u) * (120 + 0.16 * F.a.distanceTo(F.b)), F.a.z + (F.b.z - F.a.z) * u); if (E.dead) { if (F.H) F.H.damage = 0; E.flung = null; } else if (u >= 1) { E.flung = null; E.heldT = 0; E.collides = true; E.grounded = true; E.vel.set(0, 0, 0); E.fallT = 0.5; E.game.fx.dust(E.feet(), lin(0.45, 0.35, 0.25), 80); } }
+  if (E.flung && !E.remote) { const F = E.flung; F.t += dt; const u = Math.min(1, F.t / F.T); E.heldT = E.game.time + 0.2; E.pos.set(F.a.x + (F.b.x - F.a.x) * u, F.a.y + (F.b.y - F.a.y) * u + 4 * u * (1 - u) * (F.arc !== undefined ? F.arc : 120 + 0.16 * F.a.distanceTo(F.b)), F.a.z + (F.b.z - F.a.z) * u); if (E.dead) { if (F.H) F.H.damage = 0; E.flung = null; } else if (u >= 1) { E.flung = null; E.heldT = 0; E.collides = true; E.grounded = true; E.vel.set(0, 0, 0); E.fallT = 0.5; E.game.fx.dust(E.feet(), lin(0.45, 0.35, 0.25), 80); } }
   if (E.mount && !E.remote) { if (E.mount.dead || E.mount.remove) KIN.Lancer.thrown(E); else KIN.Lancer.sit(E); }
   if (K.tick) K.tick(E, dt);
 }
@@ -208,9 +210,9 @@ export const kinStrike = (E, P) => !!(E.kin.strike && E.kin.strike(E, P));
 export const kinShoot = (E, aim) => !!(E.kin.shoot && E.kin.shoot(E, aim));
 export const kinDeath = (E) => { if (E.flung && E.flung.H) E.flung.H.damage = 0; if (E.kin.death) E.kin.death(E); if (E.elite) panic(E, 800, 0.3); };
 // what of it goes over the wire, in the bits of its state that are free (net.js): what it is in the middle of, whether what it carries is gone, whether it has been made big
-export const kinBits = (E) => { const P = E.puppet && E.puppet.parts.find((q) => q.role === 'Prop'); return (stanceNo(E) << 6) | (P && (!P.visible || P.fly) ? 1024 : 0) | (E.grown ? 2048 : 0); };
+export const kinBits = (E) => { const P = E.puppet && E.puppet.parts.find((q) => q.role === 'Prop'); const n = stanceNo(E); return ((n & 15) << 6) | ((n >> 4) << 12) | (P && (!P.visible || P.fly) ? 1024 : 0) | (E.grown ? 2048 : 0); };
 export function kinSync(E, st) {
-  const n = ST[(st >> 6) & 15] || ''; if (n !== (E.stance ? E.stance.n : '')) E.stance = n ? { n, t: 0 } : null; const P = E.puppet && E.puppet.parts.find((q) => q.role === 'Prop'), off = !!(st & 1024);
+  const n = ST[((st >> 6) & 15) | (((st >> 12) & 3) << 4)] || ''; if (n !== (E.stance ? E.stance.n : '')) E.stance = n ? { n, t: 0 } : null; const P = E.puppet && E.puppet.parts.find((q) => q.role === 'Prop'), off = !!(st & 1024);
   if (P && off !== (!P.visible || !!P.fly)) { if (off && is(E, 'Doorman') && E.puppet.feet) { knock(E, 'Prop', V3(rnd(-160, 160), 420, rnd(-160, 160))); E.game.audio.playAt('S_DoorBreak', E.pos, 1.1, 1); } else if (!P.fly) P.visible = !off; }
   if (st & 2048 && !E.grown) { E.grown = true; E.growT = 0; }
 }

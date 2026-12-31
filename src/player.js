@@ -89,6 +89,7 @@ const ACTIVE_STATS = ['HollowN', 'HeadStreak', 'CritFlash', 'EliteBlast', 'KillR
 const PROC_DAMAGE = ['Explode', 'Nova', 'Missile', 'Chain', 'Shockwave', 'Ignite', 'Skip'];
 const MONEY_STATS = new Set(['MoneyGain', 'Interest', 'CasinoDiscount', 'RoundMoney', 'GoldKill', 'SpendNova', 'MoneyDamage']);
 const moneyOnly = (u) => { const U = DATA.upgrades[u], m = (U && U.mods) || []; return m.length > 0 && m.every(([k]) => MONEY_STATS.has(k)) && (!U.trigger || U.fx === 'Money'); };
+const BOUNCE_PROC = [0.5, 0.65, 0.8, 1];   // (NOTES 595) how often a bounced shot sets off what a hit does, next to a direct hit: without the Skipping Stone, and with it at each of its ranks
 const mkDecoy = mkReg('decoy', strawGnome);   // (partners see it too)
 export class Player {
   constructor(game) {
@@ -407,7 +408,7 @@ export class Player {
   onRoundStarted(r, quiet = false) {
     this.lastRound = r;
     { const rv = Math.round(this.stat('Revives')); if (rv <= 0) this.revives = 0; else if (this.reviveRound === undefined || r - this.reviveRound >= 3) this.revives = rv; }   // a spent revive takes three rounds to come back
-    this.periodic.fill(0.5); this.secondWindUsed = false;
+    this.periodic.fill(0.5); this.candleT = 0;
     this.runProcs('OnRoundStart', null, this.pos, 0, 1);
     if (!quiet) this.play('S_RoundStart', 0.8);
   }
@@ -1272,9 +1273,9 @@ export class Player {
       if (has.burn || has.slow || has.bleed || has.shock) { this.ctgT = G.time + 0.05; const near = G.enemies.filter((O) => O !== E && !O.dead && !O.burrowed && O.pos.distanceTo(E.pos) < 450).sort((a, b) => a.pos.distanceTo(E.pos) - b.pos.distanceTo(E.pos)).slice(0, 1 + this.jewelRank('contagion'));
         const from = E.pos.clone().add(V3(0, 40, 0)), col = has.burn ? [1, 0.5, 0.12] : has.shock ? [0.6, 0.8, 1] : has.bleed ? [0.85, 0.1, 0.15] : [0.55, 0.88, 1];
         for (const O of near) { if (has.burn) O.applyBurn(has.burn, 3); if (has.slow) O.applySlow(has.slow, 2.5); if (has.bleed) O.applyBleed(has.bleed * 0.6); if (has.shock) O.shockT = G.time + 3; G.fx.toward ? G.fx.tracer(from, O.pos.clone().add(V3(0, 40, 0)), col, 4, 0.18) : 0; G.fx.partHit(has.burn ? 'fire' : has.shock ? 'shock' : has.bleed ? 'blood' : 'ice', O.pos.clone().add(V3(0, 40, 0))); } } }
-    if (this.jewel('killRounds') && !bySpell && this.slot && this.slot.def >= 0 && !this.meleeHitting) { const S = this.slot, m = this.magSize(S), v = m / [15, 15, 12, 10][this.jewelRank('killRounds')], n = Math.floor(v) + (Math.random() < v - Math.floor(v) ? 1 : 0); if (n > 0 && S.ammo < m) S.ammo = Math.min(m, S.ammo + n); }   // Works Amulet (NOTES 218): by the magazine's size, one round for every 15 it holds, the remainder a chance (it was 2 for every gun, a sniper's included)
-    if (this.jewel('killQ') && this.mcd > 0) this.mcd = Math.max(0, this.mcd - 0.25 * (1 + this.jewelRank('killQ')));   // Vale Amulet (NOTES 218; was the Rot Amulet's)
-    if (this.jewel('spellKillCd') && bySpell && sp && G.time > (this.skT || 0)) { this.skT = G.time + 0.2; for (const k of sp.keys()) if (sp.cd[k] > 0) sp.cd[k] = Math.max(0, sp.cd[k] - 0.25 * (1 + this.jewelRank('spellKillCd'))); }   // Rot Amulet (NOTES 218; was the Vale Amulet's, a full second)
+    if (this.jewel('killRounds') && !bySpell && this.slot && this.slot.def >= 0 && !this.meleeHitting && G.time >= (this.hoopT || 0)) { const S = this.slot, m = this.magSize(S); if (S.ammo < m) { S.ammo = Math.min(m, S.ammo + Math.max(1, Math.round(m * 0.2))); this.hoopT = G.time + [8, 8, 6, 4][this.jewelRank('killRounds')]; } }   // Cartridge Hoop: (NOTES 595) a fifth of the magazine, once every 8 s (every kill gave some, and a gun strong enough never had to reload)
+    if (this.jewel('killQ') && this.mcd > 0) this.mcd = Math.max(0, this.mcd - 0.1 * this.jewelRank('killQ'));   // Horseshoe Hoop (NOTES 595; it was 0.5 s and up)
+    if (this.jewel('spellKillCd') && bySpell && sp && G.time > (this.skT || 0)) { this.skT = G.time + 0.2; for (const k of sp.keys()) if (sp.cd[k] > 0) sp.cd[k] = Math.max(0, sp.cd[k] - [0.2, 0.2, 0.35, 0.5][this.jewelRank('spellKillCd')]); }   // Hourglass Hoop (NOTES 595; it was 0.5 s and up)
   }
   // Dual Wield (NOTES 157): the other gun in the off hand fires at its own rate while its own button is held (the left, NOTES 483), from its own
   // magazine that never runs dry. Crossfire aims it at the nearest enemy you are not aiming at, and it fires at that
@@ -1766,7 +1767,7 @@ export class Player {
     this.health -= dmg;
     if (this.spells && dmg > 0) this.spells.onHurt(dmg);   // Thorn Burst
     if (source && source.takeHit && !source.dead) this.afterHurt(source);
-    if (this.S.SecondWind && !this.secondWindUsed && this.health > 0 && this.health < this.maxHealth * 0.25) { this.secondWindUsed = true; this.health = Math.min(this.maxHealth, this.health + this.maxHealth * Math.min(0.8, this.S.SecondWind)); this.invuln = Math.max(this.invuln, 0.6); this.toast('Second wind', '#7dff8a'); this.play('S_Revive', 0.8, 1.1); }
+    if (this.S.SecondWind && this.game.time >= (this.candleT || 0) && this.health > 0 && this.health < this.maxHealth * 0.25) { this.candleT = this.game.time + 120; this.health = Math.min(this.maxHealth, this.health + this.maxHealth * Math.min(0.8, this.S.SecondWind)); this.invuln = Math.max(this.invuln, 0.6); this.toast('Second wind', '#7dff8a'); this.play('S_Revive', 0.8, 1.1); }
     this.sinceDamage = 0;
     // damage report: what hit you, totalled for the run and kept in order for the last few seconds
     { let who = name || 'Other';
@@ -2132,12 +2133,12 @@ export class Player {
       let nx = null, nd = 750; for (const E of G.enemies) { if (E.dead || E.burrowed || ignore.has(E)) continue; const d = E.pos.distanceTo(at0); if (d < nd && G.phys.lineOfSight(at0, E.pos)) { nd = d; nx = E; } }
       if (!nx) {
         // Trick Shot with nobody else to hit: off the floor and back into the first one
-        if (R && R.self && first && !first.dead && at0 === final) { const to = first.pos.clone(); G.fx.sparks(V3(to.x, first.feet().y, to.z), UP, color, 4); if (R.crit) C.forceCrit = true; this.dealDamage(first, rd * R.self, to, dir, false, procCoef * (this.jewel('bounceFull') ? 1 : 0.5), false, W.critBonus, W.burn, W.slow, 0); }
+        if (R && R.self && first && !first.dead && at0 === final) { const to = first.pos.clone(); G.fx.sparks(V3(to.x, first.feet().y, to.z), UP, color, 4); if (R.crit) C.forceCrit = true; this.dealDamage(first, rd * R.self, to, dir, false, procCoef * BOUNCE_PROC[this.jewelRank('bounceFull')], false, W.critBonus, W.burn, W.slow, 0); }
         break;
       }
       const to = nx.pos.clone(); to.y += (nx.hitH || 100) * 0.1; G.fx.tracer(at0, to, color, 2, 0.08);
       if (R && R.crit) C.forceCrit = true;
-      this.dealDamage(nx, rd * (1 + 0.15 * Math.max(0, this.jewelRank('bounceFull') - 1)), to, to.clone().sub(at0).normalize(), false, procCoef * (this.jewel('bounceFull') ? 1 : 0.5), false, W.critBonus, W.burn, W.slow, 0); ignore.add(nx); at0 = to;
+      this.dealDamage(nx, rd, to, to.clone().sub(at0).normalize(), false, procCoef * BOUNCE_PROC[this.jewelRank('bounceFull')], false, W.critBonus, W.burn, W.slow, 0); ignore.add(nx); at0 = to;
       if (R) rd *= R.grow;
       rd *= 1 + this.stat('BounceDamage');   // Ricochet, pressed
     }
@@ -2270,7 +2271,7 @@ export class Player {
     const hp0 = E.health + (E.shield || 0), dealt0 = E.takeHit(dmg, at, dir || V3(0, 0, 0), head), dealt = culled ? Math.min(dealt0, hp0) : dealt0; E.apHit = false; E.hitEl = null; const mark = weak ? 'crit' : E.hitMark || ''; E.hitMark = '';   // a culled enemy counts as what it had left. (NOTES 467) mark: a weak place, or armour
     if (dealt <= 0) return 0;
     if (this.keyId === 'k_focus' && !fromProc && !this.meleeHitting) { if (this.focusE === E) this.focusN = (this.focusN || 0) + 1; else { this.focusE = E; this.focusN = 1; } }   // (NOTES 264) Focus
-    if (crit && C && !C.refunded && this.jewel('critFree') && C.S && C.S.def >= 0) { C.refunded = true; const m = this.magSize(C.S); if (C.S.ammo < m) C.S.ammo = Math.min(m, C.S.ammo + this.jewelRank('critFree')); }   // Crystal Ring: a crit gives its round back
+    if (crit && C && !C.refunded && this.jewel('critFree') && C.S && C.S.def >= 0) { C.refunded = true; const m = this.magSize(C.S); if (C.S.ammo < m && Math.random() < [0, 0.2, 0.35, 0.5][this.jewelRank('critFree')]) C.S.ammo++; }   // Moss Ring: (NOTES 595) a crit may give its round back
     if (E.dead && !culled && this.jewel('overkill') && dmg > hp0 + 1 && this.procDepth < 1) {   // Garnet Ring: what is left over carries on
       let nx = null, nd = 600; for (const O of G.enemies) { if (O === E || O.dead || O.burrowed) continue; const d = O.pos.distanceTo(E.pos); if (d < nd) { nd = d; nx = O; } }
       if (nx) { const to = nx.pos.clone().add(V3(0, (nx.half || 40) * 0.5, 0)); G.fx.tracer(E.pos.clone().add(V3(0, 40, 0)), to, [0.85, 0.15, 0.2], 4, 0.12); this.procDepth++; try { this.dealDamage(nx, (dmg - hp0) * (1 + 0.25 * (this.jewelRank('overkill') - 1)), to, to.clone().sub(E.pos).normalize(), false, 0, true, 0, 0, 0, 0, [0.95, 0.3, 0.3]); } finally { this.procDepth--; } } }
@@ -3156,7 +3157,7 @@ export class Player {
     // rolls every kill (NOTES 274): per kill, ordinary drops come down by both, so a level gives each player about what a
     // solo level 3 does. A champion by the party only; a boss as it was.
     const party = 1 + 0.6 * (this.game.net ? this.game.net.ghosts.size : 0), lvK = D && D.level ? levelK(this.game.round) * (D.hk || 1) : 1;
-    const dk = E.isBoss ? 1 : E.champion ? 1 / party : 1 / (party * lvK), roll = (p) => Math.random() < p * dk;
+    const luck = 1 + this.stat('DropLuck'), dk = (E.isBoss ? 1 : E.champion ? 1 / party : 1 / (party * lvK)) * luck, roll = (p) => Math.random() < p * dk;   // luck: the Magpie Ring (NOTES 595)
     let modDrop = false;
     if (roll(modChance(E))) {
       const all = this.modPool(), left = all.filter((m) => !Meta.modLevel(m.id)), L = left.length && Math.random() < 0.75 ? left : all, pick = pickMod(L, levelFav(D && D.level, all.map((m) => m.id)), this.gotRun);   // mostly ones you don't have yet; the level's own twice as often until you have had one (NOTES 276)
@@ -3182,7 +3183,7 @@ export class Player {
     { const g = this.game, lv = D && D.level, first = lv && !Meta.stat('jewelsFound') && !Meta.jewelOf('r_heart') && !this.jwFirst && (client ? mine >= 14 : g.toSpawn > 0 && g.killed >= g.toSpawn * 0.4);
       this.jwRest = (this.jwRest || 0) - 1; const more = (this.jwN || 0) < (D && D.endless ? 1e9 : JEWEL_CAP) && (E.isBoss || this.jwRest <= 0);   // (NOTES 422, 436)
       if (first) { this.jwFirst = true; this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const it = { b: 'r_heart' }; (this.jwPend = this.jwPend || new Set()).add(it.b); drop({ kind: 'jewel', it, name: jewelName(it) }); g.tip('firstRing', 'A ring dropped! Walk over it to equip it. Rings and earrings give health, armor, shield and other bonuses, and level up from your kills while you wear them.'); }
-      else if (lv && more && Math.random() < jewelChance(E) * (E.isBoss ? 1 : dk)) { this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const pend = (this.jwPend = this.jwPend || new Set()), it = rollJewel(pw, E.isBoss ? 'boss' : E.champion || E.elite ? 'elite' : 'low', [...Meta.jewelsHave(), ...pend], lv.behemoth ? null : levelJewels(lv.n).map((j) => j.id)); if (it) { pend.add(it.b); drop({ kind: 'jewel', it, name: jewelName(it) }); } else { const t = fullBall(pw); drop({ kind: 'xp', id: t, name: XPB[t].name }); } } }   /* (NOTES 548) you have every piece: an XP ball */
+      else if (lv && more && Math.random() < jewelChance(E) * (E.isBoss ? luck : dk)) { this.jwN = (this.jwN || 0) + 1; this.jwRest = JEWEL_REST; const pend = (this.jwPend = this.jwPend || new Set()), it = rollJewel(pw, E.isBoss ? 'boss' : E.champion || E.elite ? 'elite' : 'low', [...Meta.jewelsHave(), ...pend], lv.behemoth ? null : levelJewels(lv.n).map((j) => j.id)); if (it) { pend.add(it.b); drop({ kind: 'jewel', it, name: jewelName(it) }); } else { const t = fullBall(pw); drop({ kind: 'xp', id: t, name: XPB[t].name }); } } }   /* (NOTES 548) you have every piece: an XP ball */
     // (NOTES 430) a gun you do not have: very rare, never more than GUN_CAP from one level
     if (D && D.level && (this.gunN || 0) < GUN_CAP && roll(gunChance(E))) {
       const pend = (this.gunPend = this.gunPend || new Set()), L = gunsLeft(pend);

@@ -22,3 +22,4 @@ import './rules_red.js';
 import './rules_fling.js';
 import './rules_bowl.js';
 import './rules_granny.js';
+import './rules_harbor.js';

@@ -8,6 +8,7 @@ import { WolfGait } from './wolf.js';
 import { TinyGait } from './tiny.js';
 import { GrannyGait } from './granny.js';
 import { KingGait } from './king.js';
+import { seaStyles, seaGaits, seaStances } from './sea_moves.js';
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, clamp = (x, a, b) => max(a, min(b, x)), mix = (a, b, t) => a + (b - a) * t;
 export const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, eout = (t) => { t = 1 - clamp(t, 0, 1); return 1 - t * t * t; }, ein = (t) => { t = clamp(t, 0, 1); return t * t * t; };
 // where each number lives in a pose
@@ -110,9 +111,11 @@ export const STYLE = {
     hit(o, G, h) { const k = eout(h / 0.10), b = ease((h - 0.18) / 0.4); add(o, HD, mix(30, -44, k) * (1 - b), mix(14, -26, k) * G.sd * (1 - b), mix(8, -20, k) * G.sd * (1 - b)); o[TR] += mix(7, -9, k) * (1 - b); o[JAW] += 28 * (1 - b); o[FWD] += 14 * k * (1 - b); } },
 };
 
+Object.assign(STYLE, seaStyles(BASE));   // (NOTES 584) the seafolk
+
 // what one of them is in the middle of, told by name (kin.js: S.stance = { n, t }) and laid over all the rest. seat: he sits, his legs do not walk; spin: how far his whole body has
 // turned over (degrees); order: what goes over the wire is the place in ST
-export const ST = ['', 'ride', 'couch', 'lift', 'hurl', 'held', 'flee', 'cast', 'roll', 'cheer', 'toss', 'push', 'sit', 'light', 'wave', 'cower', 'doze'];
+export const ST = ['', 'ride', 'couch', 'lift', 'hurl', 'held', 'flee', 'cast', 'roll', 'cheer', 'toss', 'push', 'sit', 'light', 'wave', 'cower', 'doze', 'puff', 'gulp', 'saw', 'charge', 'aim', 'throw', 'whizz', 'sting', 'shot', 'bite', 'sawb', 'row', 'jeer', 'leap', 'rush', 'bowl', 'slide'];
 export const STANCES = {
   // on a boar: the lance held high as he goes, his free hand on the horn of the saddle
   ride(o, G, t) { G.seat = 1; const b = sin(G.t * 9 + G.k); set(o, AF, -26 + 4 * b, 0, 16, -44, -34); set(o, AB, -34, 22, -6, -34 + 4 * b, 0); o[TR] = 6 + 3 * b; o[TR + 1] = 0; o[TR + 2] = 3 * sin(G.t * 4.5); o[HD] = -4 - 3 * b; o[UP] = 0; o[JAW] = 6 + 5 * abs(b); },
@@ -125,7 +128,7 @@ export const STANCES = {
   // scared out of his wits: arms over his head, looking back
   flee(o, G, t) { const s = sin(G.t * 17 + G.k), c = sin(G.t * 13 + G.k); set(o, AF, -156 + 14 * s, 0, 24 + 10 * c, -34 + 16 * c, 0); set(o, AB, -156 - 14 * c, 0, -24 + 10 * s, -34 + 16 * s, 0); add(o, TR, -8, 0, 0); o[HD] = 4; o[HD + 1] = 46 * G.pat(1.3, 0.45) * G.sd; o[JAW] = 32; },
   // the staff goes round over his head, the open hand calls something up
-  cast(o, G, t) { const k = ease(t / 0.3), a = G.t * 7; set(o, AF, mix(-10, -96, k) + 10 * sin(a), 8 * cos(a), 18, -34, 30 + 10 * cos(a)); set(o, AB, mix(0, -84, k) + 8 * sin(a * 1.7), 24, -24, -26 + 12 * cos(a * 1.7), 0); add(o, TR, -12 * k, 8 * sin(a), 0); o[HD] = -14 * k; o[HD + 2] = 8 * sin(a); o[JAW] = 14 + 16 * abs(sin(a * 1.3)); o[UP] += 0.03 * k; },
+  cast(o, G, t) { if (G.S.cast) { G.S.cast(o, G, t); return; } const k = ease(t / 0.3), a = G.t * 7; set(o, AF, mix(-10, -96, k) + 10 * sin(a), 8 * cos(a), 18, -34, 30 + 10 * cos(a)); set(o, AB, mix(0, -84, k) + 8 * sin(a * 1.7), 24, -24, -26 + 12 * cos(a * 1.7), 0); add(o, TR, -12 * k, 8 * sin(a), 0); o[HD] = -14 * k; o[HD + 2] = 8 * sin(a); o[JAW] = 14 + 16 * abs(sin(a * 1.3)); o[UP] += 0.03 * k; },
   // head over heels: he tucks himself in and comes up running
   roll(o, G, t) { const u = min(1, t / 0.52); G.spin = 360 * ease(u) * (u < 1 ? 1 : 0); const k = sin(Math.PI * min(1, u * 1.05)); set(o, AF, mix(-30, -70, k), 0, 10, mix(-50, -110, k), 0); set(o, AB, mix(-30, -70, k), 0, -10, mix(-50, -110, k), 0); o[TR] = mix(o[TR], 58, k); o[HD] = mix(o[HD], 34, k); o[UP] -= 0.34 * k; o[STEP] *= 1 - k; set(o, LF, 10 * k, 26 * k); set(o, LB, 10 * k, 26 * k); },
   cheer(o, G, t) { const a = G.t * 8.5 + G.k * 7, h = max(0, sin(a)), b = max(0, cos(a * 0.5)); set(o, AF, -150 + 24 * sin(a * 2), 0, 22, -30 - 26 * h, 0); set(o, AB, -150 - 24 * sin(a * 2 + 1), 0, -22, -30 - 26 * b, 0); o[UP] += 0.16 * h; set(o, LF, 0, 0); set(o, LB, 0, 0); G.hop = h; add(o, HD, -10, 12 * sin(a * 0.5), 6 * sin(a)); o[JAW] = 14 + 18 * h; },
@@ -140,6 +143,8 @@ export const STANCES = {
   wave(o, G, t) { const a = G.t * 10; set(o, AB, -158, 0, -16 + 26 * sin(a), -20, 0); o[HD + 1] = 10 * sin(a * 0.3); o[JAW] = 14; },
   cower(o, G, t) { const k = ease(t / 0.2), a = sin(G.t * 26); set(o, AF, -112 * k, -30, 16, -120 * k, 0); set(o, AB, -112 * k, 30, -16, -120 * k, 0); add(o, TR, 30 * k + a, 0, a); o[HD] = 26 * k; o[UP] -= 0.26 * k; o[JAW] = 10 + 6 * a; },
 };
+
+Object.assign(STANCES, seaStances);
 
 // ------------------------------------------------------------------------------------------------ one creature
 export class Gait {
@@ -176,7 +181,7 @@ export class Gait {
     if (this.wt >= 0) { const p = ease(this.wt / 0.24); copy(q, o); Y.wind(q, this, p); blend(o, q, ease(this.wt / 0.10)); } else if (this.ht < 0.62) { copy(q, o); Y.hit(q, this, this.ht); blend(o, q, 1 - ease((this.ht - 0.24) / 0.38)); }
     if (this.air > 0.02) { copy(q, o); const f = t * 13; q[STEP] = 0; set(q, LF, 10 + 8 * sin(f), 12 + 7 * cos(f)); set(q, LB, 10 - 8 * sin(f), 12 - 7 * cos(f)); set(q, AF, -110 + 30 * sin(f * 0.9), 0, 46, -30, 0); set(q, AB, -110 - 30 * sin(f * 0.9), 0, -46, -30, 0); q[TR] = 4; q[HD] = -8; q[JAW] = 24; blend(o, q, this.air); }
     if (this.hurt > 0.01) { const h = this.hurt * (this.B.hurtSide || 1); o[TR] -= 15 * this.hurt; o[TR + 1] += 12 * h; o[HD] -= 10 * this.hurt; o[HD + 2] += 12 * h; o[JAW] += 22 * this.hurt; o[AF] -= 16 * this.hurt; o[AB] -= 16 * this.hurt; }
-    this.seat = 0; this.spin = 0; this.hop = 0; { const X = S.stance, f = X && STANCES[X.n]; if (f) { copy(q, o); f(q, this, X.t, r); blend(o, q, ease(X.t / 0.14)); this.stn = X.n; } else this.stn = ''; }
+    this.seat = 0; this.spin = 0; this.hop = 0; this.spinH = 0; this.drop = 0; { const X = S.stance, f = X && STANCES[X.n]; if (f) { copy(q, o); f(q, this, X.t, r); blend(o, q, ease(X.t / 0.14)); this.stn = X.n; } else this.stn = ''; }
     if (this.yell > 0) { this.yell -= 0.016; o[JAW] = max(o[JAW], 30 * min(1, this.yell * 5)); }
     if (o[JAW] > 8 && !Y.four) o[HD] -= (o[JAW] - 8) * 0.55;   // (NOTES 588) who opens his mouth wide lifts his head: the jaw does not go down into his collar
     o[EAR] += this.ear[0]; o[EAR + 1] += this.ear[1] * Y.ears; o[RAG] += this.rag[0]; this.feet(o); this.key = -1;
@@ -216,7 +221,7 @@ export class Gait {
     const round = (out, on, p, a, fwd = 0, dy = 0) => { rotAt(out, p[0], p[1] + dy, p[2] + fwd, a[0], a[5], a[1]); out.multiply(_a.makeTranslation(-p[0], -p[1], -p[2])); if (on) out.premultiply(on); return out; };      // turned about a point: pitch, roll, .., .., .., yaw
     const hinge = (out, on, y, z, a) => { const c = cos(a), s = sin(a), e = out.identity().elements; e[5] = c; e[6] = s; e[9] = -s; e[10] = c; e[13] = y - (c * y - s * z); e[14] = z - (s * y + c * z); out.premultiply(on); return out; };      // an elbow, a knee, a jaw
     const flapAt = (out, on, x, y, a) => { const c = cos(a), s = sin(a), e = out.identity().elements; e[0] = c; e[1] = s; e[4] = -s; e[5] = c; e[12] = x - (c * x - s * y); e[13] = y - (s * x + c * y); out.premultiply(on); return out; };      // an ear, a wing
-    const V = this.v_ || (this.v_ = [0, 0, 0, 0, 0, 0]); M[0].makeTranslation(0, up, 0); let SP = null; if (this.spin && !go) { const h = (B.heightCm || 150) / (B.baseScale || 1) * 0.38; SP = (this.sp_ || (this.sp_ = new THREE.Matrix4())).makeRotationX(this.spin * D2R).premultiply(_a.makeTranslation(0, h, 0)).multiply(_a.makeTranslation(0, -h, 0)); M[0].premultiply(SP); } V[0] = t[0] * (four ? 1 : k); V[1] = t[2] * (four ? 1 : k); V[5] = t[1] * (four ? 1 : k); round(M[1], M[0], J.body, V);
+    const V = this.v_ || (this.v_ = [0, 0, 0, 0, 0, 0]); M[0].makeTranslation(0, up, 0); let SP = null; if (this.spin && !go) { const h = this.spinH || (B.heightCm || 150) / (B.baseScale || 1) * 0.38; SP = (this.sp_ || (this.sp_ = new THREE.Matrix4())).makeRotationX(this.spin * D2R).premultiply(_a.makeTranslation(0, h - this.drop, 0)).multiply(_a.makeTranslation(0, -h, 0)); M[0].premultiply(SP); } V[0] = t[0] * (four ? 1 : k); V[1] = t[2] * (four ? 1 : k); V[5] = t[1] * (four ? 1 : k); round(M[1], M[0], J.body, V);
     if (four) M[2].copy(M[1]); else { V[0] = t[0] * (1 - k); V[1] = t[2] * (1 - k); V[5] = t[1] * (1 - k); round(M[2], M[1], J.spine, V); }
     if (R.Head) { round(M[3], M[2], at('Head').p, B.pose(R.Head)); if (J.jaw) hinge(M[4], M[3], J.jaw[1], J.jaw[2], this.flex(R.Head)); else M[4].copy(M[3]); } else { M[3].copy(M[2]); M[4].copy(M[2]); }
     if (R.Ears) { const a = B.pose(R.Ears), f = go ? 0 : this.flex(R.Ears), e = J.ear || at('Ears').p; round(_m1, M[3], at('Ears').p, a); flapAt(M[5], _m1, e[0], e[1], f); flapAt(M[6], _m1, -e[0], e[1], -f); }
@@ -242,4 +247,5 @@ const LIMBS = [['ArmFront', 7, 1], ['ArmBack', 10, -1], ['LegFront', 13, 1], ['L
 const ROLE = ['Body', 'Body', 'Body', 'Head', 'Head', 'Ears', 'Ears', 'ArmFront', 'ArmFront', 'ArmFront', 'ArmBack', 'ArmBack', 'ArmBack', 'LegFront', 'LegFront', 'LegFront', 'LegBack', 'LegBack', 'LegBack', 'Tail', 'Prop', 'Body', 'Body'];
 const turned = (F) => { const X = []; for (const [r, b, sd] of LIMBS) { const a = (F.spread[r] || 0) * sd * D2R, q = F.at[r]; if (!a || !q) continue; const m = new THREE.Matrix4().makeRotationZ(-a); m.premultiply(new THREE.Matrix4().makeTranslation(q.p[0], q.p[1], q.p[2])); m.multiply(new THREE.Matrix4().makeTranslation(-q.p[0], -q.p[1], -q.p[2])); X[b] = X[b + 1] = X[b + 2] = m; } return X; };
 export const folkFrame = (n) => { FR.n = n; };
-export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : B.creature === 'King' ? new KingGait(B) : new Gait(B));
+let SEA = null;
+export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : B.creature === 'King' ? new KingGait(B) : new ((SEA || (SEA = seaGaits(Gait)))[B.creature] || Gait)(B));

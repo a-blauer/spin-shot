@@ -239,7 +239,7 @@ export const COSMETICS = {
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'tower', name: 'Thistlekeep', a: 0xb8ac94, b: 0x2c5a9a, ch: 'd5' }, { id: 'briar', name: 'Wildwood Crown', a: 0x7a5232, b: 0xe0567a, ch: 'd10' }, { id: 'railway', name: 'Little Railway', a: 0x6aa040, b: 0x7a4a2a, ch: 'd15' },
     { id: 'apple', name: 'Apple and Arrow', a: 0xbc3226, b: 0xf2e8d5, ch: 'head100' }, { id: 'laurel', name: 'Laurel Wreath', a: 0xe8b648, b: 0xbc3226, ch: 'champ10' }, { id: 'slain', name: 'Kingslayer\u2019s Crown', a: 0x4a4a54, b: 0x7a1420, ch: 'boss40' },
-    { id: 'eye', name: 'All-Seeing Hat', a: 0x1f5a5a, b: 0xe0ac2a, ch: 'events50' }, { id: 'lily', name: 'Lily Pad', a: 0x5a9a3a, b: 0xf08ab0, ch: 'lvgun6' }, { id: 'candles', name: 'Candle Hat', a: 0x34303c, b: 0x6a2a24, ch: 'lvgun16' }, { id: 'henhouse', name: 'Hen House', a: 0xd8b060, b: 0x8a4a38, ch: 'lvgun29' },
+    { id: 'eye', name: 'All-Seeing Hat', a: 0x1f5a5a, b: 0xe0ac2a, ch: 'events50' }, { id: 'lily', name: 'Lily Pad', a: 0x5a9a3a, b: 0xf08ab0, ch: 'lvgun6' }, { id: 'candles', name: 'Candle Hat', a: 0x34303c, b: 0x6a2a24, ch: 'lvgun16' }, { id: 'henhouse', name: 'Hen House', a: 0xd8b060, b: 0x8a4a38, ch: 'lvgun29' }, { id: 'lighthouse', name: 'Lighthouse', a: 0x2a8a92, b: 0xc04a38, ch: 'lvgun31' },
     { id: 'goldcap', name: 'Golden Toadstool', a: 0xe8b03a, b: 0xfff4c8, ch: 'spores250' }, { id: 'sapling', name: 'Old Oak', a: 0x5a9a3a, b: 0x7a5232, ch: 'evo4' }, { id: 'scholar', name: 'Scholar\u2019s Cap', a: 0x24304a, b: 0xe8b648, ch: 'win_wharf' },
   ],
   // a hat keeps its own colours unless you choose others

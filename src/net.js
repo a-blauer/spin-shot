@@ -22,7 +22,7 @@ import { ghostArm, ghostPack, PACK } from './backarms.js';
 import { dressTurret, turretType } from './turret.js';
 import { pack as packSigns, unpack as unpackSigns } from './signs.js';
 
-const THROWN = new Set(['Orb', 'Card', 'Rocket', 'Missile', 'Grenade', 'Dynamite', 'Saw', 'Dagger', 'Nail', 'Apple', 'Bomb', 'Stone', 'Clod', 'Bone', 'Loot', 'Rivet', 'Lamp', 'Tine', 'Pick', 'Coin', 'Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die']);   // (NOTES 523) a boss's lanterns, stones and rivets were glowing balls on a friend's screen
+const THROWN = new Set(['Spear', 'Spine', 'Orb', 'Card', 'Rocket', 'Missile', 'Grenade', 'Dynamite', 'Saw', 'Dagger', 'Nail', 'Apple', 'Bomb', 'Stone', 'Clod', 'Bone', 'Loot', 'Rivet', 'Lamp', 'Tine', 'Pick', 'Coin', 'Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die']);   // (NOTES 523) a boss's lanterns, stones and rivets were glowing balls on a friend's screen
 const num = (v, lo = -1e6, hi = 1e6) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
 const cleanName = (s) => String(s || 'Player').replace(/[^\w .\-']/g, '').slice(0, 16) || 'Player';
 
@@ -340,7 +340,7 @@ export const Net = {
   hostFx(d, peer) {
     const E = this.game.enemies.find((e) => e.id === d.id); if (!E || E.dead) return;
     E._netHit = peer;
-    if (d.k === 'burn') E.applyBurn(num(d.a, 0, 20000), num(d.b, 0, 20)); else if (d.k === 'bleed') E.applyBleed(num(d.a, 0, 100000), true, d.b ? 1 : 0);   // already scaled by the teammate's Hemorrhage
+    if (d.k === 'burn') E.applyBurn(num(d.a, 0, 20000), num(d.b, 0, 20)); else if (d.k === 'bleed') E.applyBleed(num(d.a, 0, 100000), true, d.b === 2 ? 2 : d.b ? 1 : 0);   // already scaled by the teammate's Hemorrhage
     else if (d.k === 'slow') E.applySlow(num(d.a, 0, 1), num(d.b, 0, 20)); else if (d.k === 'knock') E.applyKnock(new THREE.Vector3(num(d.a, -3000, 3000), num(d.b, -3000, 3000), num(d.c, -3000, 3000)));
     else if (d.k === 'up') { if (E.burrowed && E.comeUp && (E.burrowT || 0) >= 0.6) { E.comeUp(150 * E.bodyScale, 0, 0.45); E.upFor = -2; const a = num(d.a, 0, 200000); if (a > 0) E.takeHit(a, E.pos, new THREE.Vector3(0, 1, 0), false); } }
     else if (d.k === 'root') E.rootFor(num(d.a, 0, 6)); else if (d.k === 'vuln') E.expose(num(d.a, 0, 0.6), num(d.b, 0, 10));
@@ -412,7 +412,7 @@ export const Net = {
       if (Array.isArray(r[11]) && r[11].length >= 5) { E.ownHit = true; E.hitR = num(r[11][0], 1, 5000); E.hitH = num(r[11][1], 1, 5000); E.feetOffset = num(r[11][2], 0, 5000); E.radius = num(r[11][3], 1, 5000); E.half = num(r[11][4], 1, 5000); }
       if (Array.isArray(r[12]) && E.isBoss) { const [n, t, pl, yw, rr, fz, vv, uu, ...qq] = r[12], T = num(t, 0, 99999) / 100; if (fz > 0) E.phase = num(fz, 1, 3) | 0;   /* (NOTES 516) which of its thirds it is in: a guest's was always in its first */ /* (NOTES 473) and which way he faces: a guest saw him turned to the guest, whoever he was after */ if (Number.isFinite(yw) && Math.abs(yw) < 400) (E.aimAt || (E.aimAt = new THREE.Vector3())).set(E.pos.x + Math.sin(yw / 100) * 3000, E.pos.y, E.pos.z + Math.cos(yw / 100) * 3000); if (!n) E.act = null; else if (!E.act || E.act.n !== n || Math.abs(E.act.t - T) > (vv === undefined ? 0.3 : 0.14)) E.act = { ...(E.act && E.act.q ? { u: E.act.u } : {}), n: String(n).slice(0, 12), t: T + (vv === undefined ? 0.05 : 0.05 * num(vv, 0, 400) / 100) }; if (E.act && vv !== undefined) E.act.v = num(vv, 0, 400) / 100; if (E.act) { if (qq.length === 8) { const u = num(uu, 0, 900) / 100; E.act.q = qq.map((w) => num(w, -1e6, 1e6)); if (E.act.u === undefined || Math.abs(E.act.u - u) > 0.2) E.act.u = u + 0.05; } else { E.act.q = null; E.act.u = undefined; } }   /* (NOTES 533) how fast it is played, and where the Gatekeeper's key is flying */ if (E.act && rr) E.act.r = num(rr, -9000, 9000); /* (NOTES 475) how far off the thing it is doing is */ if (E.puppet && E.puppet.plates !== undefined && num(pl, 0, 4) < E.puppet.plates) dropPlates(E, num(pl, 0, 4) | 0); }
       const hp = num(r[8], 0, 1000) / 1000 * E.maxHealth; if (hp < E.health || E.sinceHit > 0.6) E.health = Math.max(1, hp);
-      const st = num(r[9], 0, 4095) | 0, wasB = E.burrowed; if (E.kin) kinSync(E, st); E.bub = st & 16 ? E.bub || { t: 0 } : null; /* (NOTES 474) in a bubble (froth.js) */ E.hung = !!(st & 32); /* (NOTES 509, 511) under a parasol (gale.js), or on a rib (ribsworks.js) */ E.windup = st & 1 ? 0.2 : 0; E.lungeT = st & 2 ? 0.2 : 0; E.burrowed = !!(st & 4);
+      const st = num(r[9], 0, 16383) | 0, wasB = E.burrowed; if (E.kin) kinSync(E, st); E.bub = st & 16 ? E.bub || { t: 0 } : null; /* (NOTES 474) in a bubble (froth.js) */ E.hung = !!(st & 32); /* (NOTES 509, 511) under a parasol (gale.js), or on a rib (ribsworks.js) */ E.windup = st & 1 ? 0.2 : 0; E.lungeT = st & 2 ? 0.2 : 0; E.burrowed = !!(st & 4);
       if (E.burrowed && !wasB) E.diveK = 0;   // a worm going down: it sinks (enemies.js, the guest's mirror)
       if (!(st & 8)) E.emerge = 0; else if (wasB && !E.burrowed) E.emerge = E.emergeDur = E.isBoss ? 0.5 : 0.9;   // and comes back up
     }

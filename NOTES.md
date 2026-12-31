@@ -5326,6 +5326,20 @@ A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance
 - Look at them: `wsheet.py` with a LIST of looks; in first person `LOOK='{"gloves":"magmag"}' GUN=1 play.sh KEY OUT SCRIPT` (script: `vm.clear(); vm.build()` first).
 - Bake the wardrobe's little pictures after every change: `tools/bake_cos.py DIST hat,back,outfit,shoulder,gloves`.
 
+## 584. Chapter 7, the seafolk, and level 31 Gull Harbor (user 2026-12-29 14:00: "sea themed and you're fighting menacing seafolk ... built just as well")
+- **The seafolk**: ten new creatures, each carved as one whole skin like the goblins (`tools/blender/sea_kit.py`, `sea_*.py`, sets `sea1` and `sea2`): Finling, Puffer, Pincher, Eel, Jelly, Hoarder, Harpooner, Angler, Sharkman, Brinewitch.
+  What each does is `kin_sea.js`, how it moves `sea_moves.js` (four of them have no legs like ours and place their own bones). A gait has to be able to say where its bones are before its first step: somebody may aim at the
+  creature in the very picture it appears in (`tests/review/firstaim.py DIST sea1,sea2`; Pincher, Hoarder and Jelly threw an error there until the last day).
+- **The level**: fish market, canal, docks, harbor mouth, breakwater. `ch7_harbor.js` (the map), `rules_harbor.js` (what happens), `boats.js` (the horde's next ones row in; what sinks never lands), `harborguns.js` (nine brass guns
+  one steps up to with F), `warship.js` (the end), `pearls.js` (instead of the goblins' padlock: a giant clam that opens when enough are down, shoot the pearl), `sea.js`, `props_sea.js`, `props_harbor.js`. Needs mastery 8.
+  Prize for beating it: the Lighthouse hat (`challenge_cos.js`), a lamp that turns.
+- **How hard it is**: measured, not guessed. `tests/review/app.py DIST OUT.jsonl LEVEL SECS SEEDS CLASSES` lets the bot play part of a level and writes down damage taken a minute, how many enemies are within 7 m, and who does the
+  damage; `near.py` puts runs side by side with their error. Level 26: 1042 a minute, level 29: 1427 +- 156. The harbor first had 1128 +- 77 with half as many enemies near you: open quays, and they come by water. A higher power
+  alone hardly changed it (983 to 1495). More of them at once did: `capK 1.5` (more while boats land), `fillK 1.15`, `crowdK 1.3`, power 35: 1669 +- 274, 11.6 near you. **On open maps the lever is how many, not how strong.**
+- **Goblin gliders** (Flapper) were in the lists of levels 27 to 29 and never came: `rollRoster` left out the fliers of chapter 6. Now two or three at a time.
+- The second page of the map board is called "Other Realms" once there are more than 30 levels.
+- **Unfinished levels in the working tree** are marked `/*WIP*/ ... /*END*/` in `dest.js`, `rules_all.js`, `levels.js`, `descent.js`; `tools/strip_wip.py` writes the four files without them for a release.
+
 ## 585. The map of levels 26 and up is easy to find; the Sniper's second gun is on the mod screen (user, 12-30 16:11)
 - "There was a popup for me to go to the goblin chapter but the map doesnt show any levels after 25". The levels were on a second sheet behind a small dark sign ("Other Realms") on the lower edge of the map. Now: two big buttons, "Levels 1–25 / The Valley" and "Levels 26–30 / Goblin Hills", above the map, or beside it when the window is very wide (container query on `.gmap`, 24/10). The one you are on is red. While level 26 has not been cleared the other one glows softly.
 - The visitor's button picks level 26 before it opens the map, and the first time the map is opened with 25 levels cleared it opens on the new sheet by itself (`tipSeen('board2')`), for everybody who has already closed the popup.
@@ -5405,3 +5419,14 @@ Measured with two games joined, both through the loading screen (`tests/review/c
   `pieces.json` out of `src/jewels.js` (bundle it with esbuild, run it), `index.html` is the page, `jewels.webp` the game's own sheet; `save.py` tests saving, coming back and copying against a stand-in for the database.
 - **Reading what he wrote:** `db_list` on that slug, collection `notes`: a document for each piece, by its id (`g_drops`, `g_levels`, `g_wear`, `g_shop` for the rules), `{ name, note, tags: [Good, Too weak, Too strong, Boring,
   Rework, Remove], nums: { STAT: [at level 1, at level 20] }, at }`. The numbers are what he typed, as text. The second is the value at level 20, which is **1.25 times** the third number in `J(…)`.
+
+## 595. Jewelry: his first twelve notes (user 2026-12-31 00:34, from the review page)
+- **Moss Ring** ("too strong ... crits have 50% chance to refund a round" at level 15): a 20 / 35 / 50 % chance for one round, it was 1 / 2 / 3 rounds for every crit. **Lantern Ring**: once every 40 / 30 / 20 s. **Skipping Stone** ("too
+  strong ... start at a chance ... at 15 as often as direct hits"): bounced shots set off on-hit effects 65 / 80 / 100 % as often as direct hits (50 % without it, `BOUNCE_PROC` in player.js), no extra damage. **Echo Crystal** ("just 1 mod
+  twice. Add armor for other rank up thresholds"): `at: ['Armor', 0, 6, 12]`, a new field of a piece: a stat that comes at levels 8 and 15. **Magpie Ring** ("slightly increased drop chances for other loot"): new stat `DropLuck`, 5 to 15 %
+  more mods, keystones, guns, clothes, jewelry and XP balls (not Psiloshards, ammo or grenades). **Badger, Lark, Weasel**: 25 to 60 %. **Horseshoe Hoop**: 0.1 / 0.2 / 0.3 s a kill. **Hourglass Hoop**: 0.2 / 0.35 / 0.5 s a spell kill (at most
+  five kills a second count, as before). **Cartridge Hoop** ("enables unlimited ammo if strong enough"; he left open what instead): 20 % of the magazine back, once every 8 / 6 / 4 s. **Last Candle Hoop** ("too weak ... once every 2 minutes").
+- `tests/review/jw_rules.py DIST` measures every one of them in the running game. `krT` was already the timer of the March Hare Ring's speed: grep a field before you add it.
+- The sheet of a piece never scrolls any more: with much to say the note under the XP balls goes and the picture gets smaller, the button stays in sight.
+- The review page (`tools/jewelpage`): `done.mjs` holds what came of each note, with the note's own time. A note with that time is shown as done and its fields are free again; one written later is a new one. Then
+  `node data.mjs` (bundled), publish `index.html` and `pieces.json`.

@@ -238,7 +238,7 @@ ACHIEVEMENTS.push(
 { const by = { 2: 1, 4: 0, 6: 2, 8: 0, 10: 0, 12: 0, 14: 2, 16: 2, 17: 0, 18: 3, 19: 0 };
   for (const [n, r] of Object.entries(by)) ACHIEVEMENTS.push(Object.assign({ id: 'lvgun' + n, lv: LV(+n), group: 1, name: `Level ${LV(+n)} Prize`, desc: `Clear level ${LV(+n)}`, stat: 'lvCleared', need: LV(+n), renown: LV(+n) * 50 }, r ? { xpb: r } : {})); }
 // (NOTES 569) beyond the valley every level has a prize: a Superior XP Ball and something its people left behind (cosmetics.js `ch`)
-for (const n of [26, 27, 28, 29, 30]) ACHIEVEMENTS.push({ id: 'lvgun' + n, lv: n, group: 1, name: `Level ${n} Prize`, desc: `Clear level ${n}`, stat: 'lvCleared', need: n, renown: n * 60, xpb: 3 });
+for (const n of [26, 27, 28, 29, 30, 31]) ACHIEVEMENTS.push({ id: 'lvgun' + n, lv: n, group: 1, name: `Level ${n} Prize`, desc: `Clear level ${n}`, stat: 'lvCleared', need: n, renown: n * 60, xpb: 3 });
 // the oddities (NOTES 149): each is the prize for one hard challenge, never a rank or a level. New challenges for the
 // Nightmare statue (a level replayed with it woken: twice the crowd, twice as fast) and for champions.
 ACHIEVEMENTS.push(
@@ -820,10 +820,10 @@ export const Meta = {
   setKey(gun, id) { if (!gun || (id && (!this.modLevel(id) || !modOf(id) || !modOf(id).key)) || this.gunLevelInfo(gun).level < KEY_AT) return false; S.keyGun = S.keyGun || {}; if (!id || S.keyGun[gun] === id) delete S.keyGun[gun]; else { this.offOthers(gun, id); S.keyGun[gun] = id; } dirty = true; this.save(); return true; },
   keyHome(id, except) { const K = S.keyGun || {}; return Object.keys(K).find((g) => g !== except && K[g] === id && this.ownsGun(g)) || null; },
   modsOn(gun) {
-    const cap = this.modRoom(gun), L = S.modsGun && S.modsGun[gun], twin = this.jewelPerks().has('twinMod'), twins = this.jewelRanks().get('twinMod') || 0, seen = {}; let doubled = 0;   // (NOTES 281) a ranked Crystal Ring: more mods may sit twice
-    return (L || []).filter((id) => { if (!(this.modLevel(id) > 0 && modOf(id) && !modOf(id).key)) return false; const n = (seen[id] || 0) + 1; if (n > 1 && (!twin || n > 2 || doubled >= Math.max(1, twins))) return false; if (n === 2) doubled++; seen[id] = n; return true; }).slice(0, cap); },   // Moss Ring: one mod may sit twice (NOTES 158)
+    const cap = this.modRoom(gun), L = S.modsGun && S.modsGun[gun], twin = this.jewelPerks().has('twinMod'), seen = {}; let doubled = 0;   // (NOTES 595) one mod may sit twice, whatever the ring's level
+    return (L || []).filter((id) => { if (!(this.modLevel(id) > 0 && modOf(id) && !modOf(id).key)) return false; const n = (seen[id] || 0) + 1; if (n > 1 && (!twin || n > 2 || doubled >= 1)) return false; if (n === 2) doubled++; seen[id] = n; return true; }).slice(0, cap); },   // Moss Ring: one mod may sit twice (NOTES 158)
   // the Crystal Ring (the Moss Ring until NOTES 218): a second copy of a mod already on this gun, if no other mod is doubled and a socket is free
-  canTwin(gun, id) { if (!this.jewelPerks().has('twinMod')) return false; const E = this.modsOn(gun); return E.filter((k) => k === id).length === 1 && E.length - new Set(E).size < Math.max(1, this.jewelRanks().get('twinMod') || 0) && E.length < this.modRoom(gun); },
+  canTwin(gun, id) { if (!this.jewelPerks().has('twinMod')) return false; const E = this.modsOn(gun); return E.filter((k) => k === id).length === 1 && E.length === new Set(E).size && E.length < this.modRoom(gun); },
   twinMod(gun, id) { if (!this.canTwin(gun, id)) return false; S.modsGun = S.modsGun || {}; S.modsGun[gun] = this.modsOn(gun).concat(id); dirty = true; this.save(); return true; },
   // (NOTES 217) spell mods: a class's own, in its spell sockets
   spellModsOn(cls) { const L = (S.modsSpell && S.modsSpell[cls]) || []; return L.filter((id) => this.modLevel(id) > 0 && modOf(id) && modOf(id).spell && modOf(id).cls === cls).slice(0, spellSlots(this.clsLevel(cls))); },

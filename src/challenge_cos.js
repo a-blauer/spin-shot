@@ -8,12 +8,17 @@ import * as GB from './props_gob.js';
 import * as FL from './props_fling.js';
 import * as GR from './props_granny.js';
 import { maceShaft, maceGem } from './props_throne.js';
+import * as HB from './props_harbor.js';
+import * as SE from './props_sea.js';
 import { fistShape } from './goldfist.js';
 import { worn } from './worn.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), Zp = V(0, 0, 1), Yp = V(0, 1, 0);
 const GOLD = 0xe8b648, BRASS = 0xc9963e, IRON = 0x565c66, STEEL = 0xaab2bc, WOOD = 0x7a5232, DARK = 0x2c2018, LEATHER = 0x6a4428, BONE = 0xeadfc2, LEAF = 0x5a9a3a, SPORE = 0x9be24a;
 const { shade, mix, grp } = { shade: (c, k) => KIT.shade(c, k), mix: (a, b, k) => KIT.mix(a, b, k), grp: (p, x, y, z) => KIT.grp(p, x, y, z) };
 const spin = (K, g, f) => MK.spin(K, g, f);
+// a beam of light: bright where it leaves the lamp, gone at its end
+const beamGeo = () => { const n = 10, L = 74, pos = [], col = [], idx = []; for (let i = 0; i <= n; i++) { const a = i / n * PI * 2; pos.push(Math.cos(a) * 2.2, Math.sin(a) * 2.4, 3, Math.cos(a) * 12, Math.sin(a) * 9, L); col.push(1, 0.92, 0.66, 0.62, 1, 0.92, 0.66, 0); } for (let i = 0; i < n; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx); g.computeVertexNormals(); return g; };      /* (not added on: in the wardrobe's own see-through picture that comes out dark) */
+let BMAT = null; const BEAMM = () => BMAT || (BMAT = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }));
 const hash = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
 // a shape out of a level (propkit.js), to be worn: s: how much of its size
@@ -132,6 +137,15 @@ export const HATS = {
     const g = grp(hat, 0, Y, -1), b = grp(g, 0, 0, 0); g.rotation.y = PI; MK.meshOf(b, 'hhb', null, 0, () => propGeo(GR.hutBody(), S)); MK.meshOf(b, 'hhg', null, 0, () => propGeo(GR.hutGlow(), S)); 
     // a quick turn, and still; and a quick turn. When you walk it nods with every step
     spin(K, b, (t, k) => { const q = t / 1.55, n = Math.floor(q), u = Math.min(1, (q - n) * 6.5), e = u * u * (3 - 2 * u), A = (i) => (hash(i * 1.7 + 3) - 0.5) * 0.62, B = (i) => (hash(i * 2.3 + 9) - 0.5) * 0.20; b.rotation.y = A(n) + (A(n + 1) - A(n)) * e; b.rotation.z = B(n) + (B(n + 1) - B(n)) * e; b.position.y = 0.7 * Math.sin(t * 1.9) + 2.4 * k * Math.abs(Math.sin(t * 9.2)); b.rotation.x = 0.03 * Math.sin(t * 1.3) - 0.07 * k * Math.sin(t * 18.4); });
+    return null; },
+  // (NOTES 584) Gull Harbor's lighthouse, standing in a sea of its own: the waves go round your head, the lamp turns, and a gull has the best seat
+  lighthouse(K) { const { hat, R0, hh, HA } = K, TH = 1040, WA = mix(0x2a8a92, HA, 0.12), Y = 10;
+    const w = KIT.clothRing(hat, 'lhw' + K.key, [[R0 - 2, 3], [R0 + 1, -1.6], [R0 + 6, -2.4], [R0 + 11.4, 0.4], [R0 + 13, 4.4], [R0 + 11, 8], [R0 + 6.4, 8.6], [R0 - 1, 8], [R0 - 10, 9.4], [0, 10]], false, (t, ph, i) => (i === 4 || i === 5 ? mix(0xf6fcfa, WA, 0.22 + 0.22 * Math.sin(ph * 9)) : i === 6 ? mix(WA, 0xf6fcfa, 0.42 + 0.3 * Math.sin(ph * 9 + 1)) : shade(WA, i < 4 ? 0.78 + 0.06 * i : 1.06 - 0.03 * (i % 2))), (t, ph, i) => { const e = i >= 3 && i <= 6 ? 1 : 0.4; return [e * 1.9 * Math.sin(ph * 6 + i * 0.5), e * 1.7 * Math.sin(ph * 6 + 1.2 + i * 0.4)]; }); void w;
+    const g = grp(hat, 0, Y - 1, 0); for (const [i, k, a, r, s] of [[0, 1, 0.4, 13, 0.074], [1, 2, 1.7, 15, 0.060], [2, 0, 2.9, 13, 0.080], [3, 4, 4.0, 16, 0.056], [4, 1, 5.2, 13.5, 0.070]]) { const q = grp(g, Math.sin(a) * r, -1.5, Math.cos(a) * r); q.rotation.y = a * 1.3; MK.meshOf(q, 'lhr' + k + '|' + i, null, 0, () => propGeo(SE.rock(k), s * hh)); }
+    const b = grp(g, 0, 5 * hh, 0); b.rotation.y = PI; MK.meshOf(b, 'lht', null, 0, () => propGeo(HB.lighthouse(TH), 0.0345)); MK.meshOf(b, 'lhp', null, 0, () => propGeo(HB.lightPanes(TH), 0.0345)); b.scale.setScalar(hh);
+    const l = grp(b, 0, (TH + 160) * 0.0345, 0); K.add(l, K.G.ball, 0xffe08a, 6.4, 7.6, 6.4, 0, 0, 0, 1.4);
+    for (const e of [0, PI]) { const m = new THREE.Mesh(KIT.cache('lhbeam', beamGeo), BEAMM()); m.rotation.y = e; m.userData.noShadow = true; m.renderOrder = 3; l.add(m); } spin(K, l, (t) => { l.rotation.y = t * 0.9; });
+    const u = grp(g, -20 * hh, 8.5, 9 * hh); u.rotation.y = -0.9; MK.meshOf(u, 'lhg', null, 0, () => propGeo(SE.gullSit(0), 0.17)); spin(K, u, (t) => { const q = t / 1.9, n = Math.floor(q), f = Math.min(1, (q - n) * 7), A = (i) => (hash(i * 1.9 + 5) - 0.5) * 1.1; u.rotation.y = -0.9 + A(n) + (A(n + 1) - A(n)) * f; u.position.y = 8.5 + 0.5 * Math.abs(Math.sin(t * 3.1)); });
     return null; },
   sapling(K) { const { hat, R0, hh, HA, HB, add, G } = K, H = 34 * hh; KIT.clothRing(hat, 'oke' + K.key, [[R0 - 1, 3], [R0 + 1, -2], [R0 + 5, -3], [R0 + 7, -0.4], [R0 + 5.6, 3], [R0 + 0.4, 9], [R0 - 9, 14], [0, 16]], false, (t, ph, i) => (i <= 2 ? 0x5a3c22 : mix(0x6aa040, 0x3f7030, 0.4 + 0.4 * Math.sin(ph * 6 + i))), (t, ph, i) => (i >= 2 && i <= 5 ? [1.4 * Math.sin(ph * 5 + 1), 0.8 * Math.sin(ph * 4)] : [0, 0]));
     limb(hat, 'okt' + K.key, [[0, 12, 0], [-2, 12 + H * 0.4, 0], [2, 12 + H * 0.75, -1], [1, 12 + H, -1]], (t) => KIT.cprof([[0, 11], [0.14, 7.6], [0.5, 5.8], [1, 4.6]], t), (t) => (Math.floor(t * 30) % 3 ? HB : shade(HB, 0.84)), 0.4);

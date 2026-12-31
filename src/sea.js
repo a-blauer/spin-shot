@@ -1,19 +1,19 @@
 // (NOTES 580) The sea. One sheet of water that goes as far as the eye does: fine where you are, coarse far out, always round the eye; long swells that run ashore, a chop on them that fades with distance, colours in flat steps
 // like everything else here, white where it breaks on something, and the sun on it. (Level 30 looks out over it; chapter 7 will be on it.)
-//   new Sea(scene, { y, rocks: [[x, z, r], ...] (world), shore: [[x0, z0, x1, z1], ...], deep, mid, shallow, foam, run: which way the swell goes })   tick(time, camera)   off()
+//   new Sea(scene, { y, amp: how high the swell goes (1: 74), rocks: [[x, z, r], ...] (world), shore: [[x0, z0, x1, z1], ...], deep, mid, shallow, foam, run: which way the swell goes })   tick(time, camera)   off()
 import * as THREE from 'three';
 import { G as UNI } from './render.js';
 const WAVE = /* glsl */`
-  uniform float t; uniform vec2 run;
+  uniform float t; uniform float amp; uniform vec2 run;
   float swell(vec2 p, float far) { vec2 s = vec2(-run.y, run.x); float a = dot(p, run), b = dot(p, s); float h = 0.0;
-    h += 34.0 * sin(a * 0.00125 + t * 0.62 + 0.6 * sin(b * 0.0005)); h += 22.0 * sin(a * 0.0024 + b * 0.0011 - t * 0.84); float k = 1.0 - far; if (k > 0.0) { h += k * 11.0 * sin(a * 0.0052 - b * 0.0037 + t * 1.25); h += k * 7.0 * sin(-a * 0.0068 + b * 0.0089 + t * 1.6); } return h; }`;
+    h += 34.0 * sin(a * 0.00125 + t * 0.62 + 0.6 * sin(b * 0.0005)); h += 22.0 * sin(a * 0.0024 + b * 0.0011 - t * 0.84); float k = 1.0 - far; if (k > 0.0) { h += k * 11.0 * sin(a * 0.0052 - b * 0.0037 + t * 1.25); h += k * 7.0 * sin(-a * 0.0068 + b * 0.0089 + t * 1.6); } return h * amp; }`;
 export class Sea {
   constructor(scene, o = {}) {
     const rocks = (o.rocks || []).slice(0, 16), shore = (o.shore || []).slice(0, 6), pad = (L, n, m) => Array.from({ length: n }, (_, i) => new THREE.Vector4(...(L[i] || []), ...Array(4).fill(m)).set(...[...(L[i] || Array(4).fill(1e7)), 0, 0, 0].slice(0, 4))), C = (h) => new THREE.Color().setHex(h, THREE.NoColorSpace), run = new THREE.Vector2(...(o.run || [1, 0.2])).normalize();
     // rings round the eye, each a little wider than the one before it
     const S = 120, R = [0]; let r = 160; while (r < 420000) { R.push(r); r *= 1.115; } const pos = new Float32Array(R.length * S * 3), ix = []; R.forEach((q, j) => { for (let i = 0; i < S; i++) { const a = (i + (j % 2) * 0.5) / S * Math.PI * 2; pos.set([Math.cos(a) * q, 0, Math.sin(a) * q], (j * S + i) * 3); if (j < R.length - 1) { const n = (i + 1) % S, A = j * S + i, B = j * S + n, D = A + S, E = B + S; if (j % 2) ix.push(A, B, E, A, E, D); else ix.push(A, B, D, B, E, D); } } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7);
-    this.u = { t: { value: 0 }, run: { value: run }, y0: { value: o.y || 0 }, eye: { value: new THREE.Vector2() }, rocks: { value: pad(rocks.map((q) => [q[0], q[1], q[2], 0]), 16) }, shore: { value: pad(shore, 6) }, deep: { value: C(o.deep ?? 0x1c6488) }, mid: { value: C(o.mid ?? 0x2f8fa8) }, shallow: { value: C(o.shallow ?? 0x62c8b8) }, foam: { value: C(o.foam ?? 0xf4fbf2) }, sunDir: UNI.sunDir, litTint: UNI.litTint, fogColor: UNI.fogColor, fogParams: UNI.fogParams, skyTop: UNI.skyTop };
+    this.u = { t: { value: 0 }, amp: { value: o.amp ?? 1 }, run: { value: run }, y0: { value: o.y || 0 }, eye: { value: new THREE.Vector2() }, rocks: { value: pad(rocks.map((q) => [q[0], q[1], q[2], 0]), 16) }, shore: { value: pad(shore, 6) }, deep: { value: C(o.deep ?? 0x1c6488) }, mid: { value: C(o.mid ?? 0x2f8fa8) }, shallow: { value: C(o.shallow ?? 0x62c8b8) }, foam: { value: C(o.foam ?? 0xf4fbf2) }, sunDir: UNI.sunDir, litTint: UNI.litTint, fogColor: UNI.fogColor, fogParams: UNI.fogParams, skyTop: UNI.skyTop };
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide,
       vertexShader: `${WAVE} uniform vec2 eye; uniform float y0; varying vec3 w; varying float fr; void main() { vec2 p = position.xz + eye; float d = length(position.xz); fr = smoothstep(9000.0, 26000.0, d); w = vec3(p.x, y0 + swell(p, fr) * (1.0 - smoothstep(30000.0, 90000.0, d)), p.y); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
       fragmentShader: `${WAVE} uniform vec4 rocks[16]; uniform vec4 shore[6]; uniform vec3 deep; uniform vec3 mid; uniform vec3 shallow; uniform vec3 foam; uniform vec3 sunDir; uniform vec4 litTint; uniform vec3 fogColor; uniform vec4 fogParams; uniform vec3 skyTop; varying vec3 w; varying float fr;
@@ -36,6 +36,6 @@ export class Sea {
   }
   tick(time, cam) { this.u.t.value = time; const q = 40; this.u.eye.value.set(Math.round(cam.position.x / q) * q, Math.round(cam.position.z / q) * q); }
   // how high it stands at a place (the same sums as in the shader)
-  h(x, z) { const { x: rx, y: ry } = this.u.run.value, t = this.u.t.value, a = x * rx + z * ry, b = -x * ry + z * rx; return this.u.y0.value + 34 * Math.sin(a * 0.00125 + t * 0.62 + 0.6 * Math.sin(b * 0.0005)) + 22 * Math.sin(a * 0.0024 + b * 0.0011 - t * 0.84) + 11 * Math.sin(a * 0.0052 - b * 0.0037 + t * 1.25) + 7 * Math.sin(-a * 0.0068 + b * 0.0089 + t * 1.6); }
+  h(x, z) { const { x: rx, y: ry } = this.u.run.value, t = this.u.t.value, a = x * rx + z * ry, b = -x * ry + z * rx; return this.u.y0.value + this.u.amp.value * (34 * Math.sin(a * 0.00125 + t * 0.62 + 0.6 * Math.sin(b * 0.0005)) + 22 * Math.sin(a * 0.0024 + b * 0.0011 - t * 0.84) + 11 * Math.sin(a * 0.0052 - b * 0.0037 + t * 1.25) + 7 * Math.sin(-a * 0.0068 + b * 0.0089 + t * 1.6)); }
   off() { this.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); }
 }

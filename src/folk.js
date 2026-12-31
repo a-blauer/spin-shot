@@ -19,6 +19,7 @@ const DYES = {
 const SETS = new Map(), DYE = (set) => DYES[set.slice(0, 3)];      // set (gob1, gob2, sea1 ...: a file) -> its promise
 export const FOLK = new Map();   // creature -> { set, kids, J, spread, at (its joints), geos }
 export const isFolk = (name) => FOLK.has(name);
+export const isSea = (name) => { const F = FOLK.get(name); return !!F && F.set.startsWith('sea'); };
 export function dyeOf(name) { const F = FOLK.get(name), D = { ...DYE(F.set), ...(F.dye || {}) }, pick = (L) => rgb(L[Math.floor(Math.random() * L.length)]), k = 0.92 + Math.random() * 0.16; return [pick(D.skin).map((x) => Math.min(1, x * k)), pick(D.cloth), rgb(DYE(F.set).eye)]; }
 export const sapOf = (name) => rgb(DYE(FOLK.get(name).set).sap);
 

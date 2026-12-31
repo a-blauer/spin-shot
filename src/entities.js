@@ -88,6 +88,8 @@ export class Projectiles {
       case 'Coin': P.body = thing('coin'); P.body.scale.setScalar(D * 1.5); g.add(P.body); break;
       // each one is the thing itself, pointing down -z (NOTES 523: they were put together out of boxes and cones)
       case 'Boomerang': P.wheel = new THREE.Group(); g.add(P.wheel); P.body = thing('boomerang'); P.body.scale.setScalar(D * 3.1); P.wheel.add(P.body); this.tails.push(new Swish(this.scene, this.game.camera, P, (v) => { P.wheel.updateWorldMatrix(true, false); return v.setFromMatrixPosition(P.wheel.matrixWorld); }, D * 0.95, 0.26, () => Math.min(1, ((P.bm || P.gb || {}).n || 0) / 5))); break;
+      case 'Spear': P.body = thing('seaspear'); P.body.scale.setScalar(112); g.add(P.body); break;   // (NOTES 584) a Finling's
+      case 'Spine': P.body = thing('spine'); P.body.scale.setScalar(34); g.add(P.body); break;
       case 'Harpoon': P.body = thing('harpoon'); P.body.scale.setScalar(82); g.add(P.body); break;
       case 'Arrow': P.body = thing('arrow'); P.body.scale.setScalar(58); g.add(P.body); break;
       case 'Trap': { P.body = thing('trap'); P.body.scale.setScalar(D * 2.5); g.add(P.body); part(g, 1, V3(0, D * 0.27, 0), V3(D * 0.34, 3, D * 0.34), P.color, 1.2); break; }
@@ -101,7 +103,7 @@ export class Projectiles {
     g.position.copy(P.pos);
     this.scene.add(g);
     P.group = g;
-    P.glowSize = ['Boomerang', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die', 'Pick', 'Coin'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : P.kind === 'Bomb' ? 40 : P.kind === 'Dynamite' ? 30 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
+    P.glowSize = ['Boomerang', 'Spear', 'Spine', 'Harpoon', 'Arrow', 'Trap', 'Ball', 'Die', 'Pick', 'Coin'].includes(P.kind) ? P.radius * 2.5 : P.kind === 'Stone' ? 2 : P.kind === 'Tine' ? 60 : P.kind === 'Nail' ? 16 : P.kind === 'Apple' ? 34 : P.kind === 'Bomb' ? 40 : P.kind === 'Dynamite' ? 30 : Math.max(60, P.radius * 9) * (P.soft ? 0.55 : 1);
     this.list.push(P);
     if (P.hostile) this.game.net.sentProjectile(P); else if (!P.ghost && this.game.net.sentShot && !(P.sx && P.sx.sig && P.sx.sig.tells)) this.game.net.sentShot(P);   /* (tells: its own rule sends it, once it knows how it will fly) */
     return P;

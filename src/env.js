@@ -9,7 +9,7 @@ export function base() {
   return {
     fog: C(0x4e6a6a), sky: C(0x142430),
     lit: new THREE.Vector4(1, 0.98, 0.94, 1.07), shadow: new THREE.Vector4(0.56, 0.6, 0.76, 0.86),
-    sprite: new THREE.Color(1, 1, 1), sun: ue2three(0.45, -0.4, 0.8), fogStart: 700, fogDensity: 0.0003, fogMax: 0.9, dusk: 0,
+    sprite: new THREE.Color(1, 1, 1), sun: ue2three(0.45, -0.4, 0.8), fogStart: 700, fogDensity: 0.0003, fogMax: 0.9, dusk: 0, storm: 0,
   };
 }
 
@@ -45,11 +45,11 @@ export class Environment {
     // sky dome
     const geo = new THREE.SphereGeometry(150000, 32, 16);
     this.sky = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      uniforms: { fogColor: G.fogColor, skyTop: G.skyTop, sunDir: G.sunDir, uSurf: G.surf, uDusk: G.dusk, uMoon: G.moon },
+      uniforms: { fogColor: G.fogColor, skyTop: G.skyTop, sunDir: G.sunDir, uSurf: G.surf, uDusk: G.dusk, uMoon: G.moon, uStorm: G.storm },
       vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
       // (NOTES 364) a painted sky: the air's colour rising into the sky's, a sun (or, in a dark place, a moon) with its glow,
       // two layers of clouds with a lit side and flat bellies drifting over, and stars where it is dark
-      fragmentShader: `uniform vec3 fogColor; uniform vec3 skyTop; uniform vec3 sunDir; uniform vec4 uSurf; uniform float uDusk; uniform vec4 uMoon; varying vec3 vD;   // (NOTES 457) uDusk 1: the clouds take the air's colour, not white. uMoon: a great moon, where it is and how far it is up (a level's rule sets it)
+      fragmentShader: `uniform vec3 fogColor; uniform vec3 skyTop; uniform vec3 sunDir; uniform vec4 uSurf; uniform float uDusk; uniform float uStorm; uniform vec4 uMoon; varying vec3 vD;   // (NOTES 457) uDusk 1: the clouds take the air's colour, not white. uMoon: a great moon, where it is and how far it is up (a level's rule sets it)
         float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float vn(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
         float fbm(vec2 p) { return vn(p) * 0.5 + vn(p * 2.03 + 7.1) * 0.26 + vn(p * 4.1 + 3.3) * 0.15 + vn(p * 8.3 + 1.7) * 0.09; }
@@ -63,7 +63,7 @@ export class Environment {
           cov *= smoothstep(-0.015, 0.02, p.y); n.y -= smoothstep(0.16, 0.0, p.y) * 0.9; return vec4(n, cov); }
         void main(){ vec3 d = normalize(vD); float t = smoothstep(-0.02, 0.55, d.y);
           float day = smoothstep(0.12, 0.42, dot(skyTop, vec3(0.3, 0.5, 0.2)));
-          float clear = smoothstep(-0.02, 0.1, skyTop.b - skyTop.r) * day * (1.0 - uDusk);      // a clean blue sky has white clouds, foul air has murky ones
+          float clear = smoothstep(-0.02, 0.1, skyTop.b - skyTop.r) * day * (1.0 - uDusk) * (1.0 - uStorm);      // a clean blue sky has white clouds, foul air has murky ones
           vec3 top = mix(skyTop, vec3(0.36, 0.58, 0.86), 0.4 * clear), haze = mix(fogColor, vec3(0.8, 0.88, 0.93), 0.45 * clear); t = mix(t, smoothstep(-0.02, 0.38, d.y), clear);
           vec3 c = mix(mix(fogColor, haze, smoothstep(0.0, 0.1, d.y)), top, t); float sd = max(dot(d, sunDir), 0.0);
           vec3 warm = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.9, 0.68), day);
@@ -81,14 +81,22 @@ export class Environment {
             vec3 hi = mix(mix(fogColor, skyTop, 0.3) * 1.16 + 0.05, vec3(1.0, 0.99, 0.965), 0.08 + 0.8 * clear), lo = mix(hi * 0.9, mix(fogColor, skyTop, 0.55), 0.5);
             float az = atan(d.x, d.z) / 6.2831853 + 0.5, el = d.y;
             for (int L = 0; L < 2; L++) { float fl = float(L), N = L == 0 ? 17.0 : 9.0, u = az * N + uSurf.w * (L == 0 ? 0.0011 : 0.0024) * (N / 9.0) + fl * 0.37, id = mod(floor(u), N) + fl * 31.0, x = fract(u) - 0.5;
-              if (h2(vec2(id, 5.0)) < (L == 0 ? 0.22 : 0.3)) continue;
+              if (uStorm > 0.97 || h2(vec2(id, 5.0)) < (L == 0 ? 0.22 : 0.3)) continue;
               float wd = (L == 0 ? 0.62 : 0.8) * (0.65 + 0.35 * h2(vec2(id, 1.0))), base = (L == 0 ? 0.075 : 0.2) + (L == 0 ? 0.075 : 0.17) * h2(vec2(id, 2.0)), hs = N * 0.159 / sqrt(max(1.0 - el * el, 0.1));
               vec4 K = cloud(vec2(x / wd * 2.0 + (h2(vec2(id, 3.0)) - 0.5) * 0.3, (el - base) * hs / wd * 2.0), id); if (K.w <= 0.0) continue;
               vec3 sL = normalize(vec3(sin(atan(sunDir.x, sunDir.z) - atan(d.x, d.z)), max(sunDir.y, 0.25) * 1.3, 0.55));
               float k = dot(K.xyz, sL), lit = smoothstep(-0.02, 0.1, k) * 0.6 + smoothstep(0.42, 0.52, k) * 0.4;
-              vec3 cl = mix(lo, hi, lit) + warm * pow(sd, 6.0) * 0.12; c = mix(c, cl, K.w * (L == 0 ? 0.72 : 0.93) * mix(0.55, 1.0, day) * smoothstep(0.02, 0.09, el)); }
+              vec3 cl = mix(lo, hi, lit) + warm * pow(sd, 6.0) * 0.12; c = mix(c, cl, K.w * (1.0 - uStorm) * (L == 0 ? 0.72 : 0.93) * mix(0.55, 1.0, day) * smoothstep(0.02, 0.09, el)); }
             float m = 0.0, fade = smoothstep(0.1, 0.4, d.y);
             float ci = fbm(vec2(q.x * 0.55 + q.y * 0.35, q.y * 2.6 - q.x) * 0.8 + w * 0.6 + 40.0); c = mix(c, mix(c, vec3(1.0), 0.4), smoothstep(0.55, 0.75, ci) * 0.22 * (1.0 - m) * fade * (0.35 + 0.65 * day));
+          }
+          // (NOTES 584) a storm: heaped slate from the zenith down, in flat steps, its edges lit from where the sun is; it ends a little over the horizon, and in that gap, widest toward the sun, the sky is gold
+          if (uStorm > 0.001 && d.y > -0.02) {
+            vec2 sx = normalize(sunDir.xz + 1e-4), q = d.xz / (max(d.y, 0.0) + 0.13), w = vec2(uSurf.w * 0.016, uSurf.w * 0.006); float to = 0.5 + 0.5 * dot(normalize(d.xz + 1e-4), sx);
+            float n1 = fbm(q * 0.62 + w), n2 = fbm(q * 1.7 - w * 1.4 + 11.0), n3 = vn(q * 5.2 + w * 3.0), h = n1 * 0.62 + n2 * 0.30 + n3 * 0.08, e = 0.05; float g1 = fbm((q + sx * 0.34) * 0.62 + w) * 0.62 + fbm((q + sx * 0.34) * 1.7 - w * 1.4 + 11.0) * 0.30 + 0.04, rim = clamp((h - g1) * 5.5 + 0.42, 0.0, 1.0);
+            float gap = 0.075 + 0.20 * pow(to, 5.0), cov = smoothstep(gap, gap + 0.06, d.y + (h - 0.5) * 0.26) * uStorm; vec3 dk = mix(fogColor, skyTop, 0.86) * vec3(0.50, 0.56, 0.64), md = mix(fogColor, skyTop, 0.72) * vec3(0.72, 0.78, 0.84), lt = mix(fogColor, vec3(0.86, 0.90, 0.90), 0.3) * 0.86;
+            vec3 s = mix(dk, md, smoothstep(0.30, 0.36, rim) * 0.5 + smoothstep(0.50, 0.55, rim) * 0.5); s = mix(s, mix(lt, warm, pow(to, 3.0) * 0.8), smoothstep(0.70, 0.76, rim) * (0.22 + 0.62 * pow(to, 2.0)) * (1.0 - 0.8 * smoothstep(0.22, 0.6, d.y))); s = mix(s, warm * vec3(1.0, 0.86, 0.66), (1.0 - smoothstep(gap + 0.02, gap + 0.22, d.y + (h - 0.5) * 0.26)) * pow(to, 4.0) * 0.55);
+            vec3 low = mix(mix(fogColor, vec3(0.80, 0.88, 0.88), 0.35), warm * vec3(1.02, 0.86, 0.58), 0.25 + 0.70 * pow(to, 3.0)); low += warm * pow(sd, 24.0) * 0.35; low = mix(low, warm * 1.02 + 0.05, smoothstep(0.9990, 0.9993, sd)); low = mix(fogColor, low, smoothstep(0.0, 0.06, d.y)); c = mix(mix(c, low, uStorm), s, cov);
           }
           gl_FragColor = vec4(c, 1.0); }`,
       side: THREE.BackSide, depthWrite: false,
@@ -111,9 +119,9 @@ export class Environment {
     const P = this.cur;
     P.fog.lerp(T.fog, k); P.sky.lerp(T.sky, k); P.lit.lerp(T.lit, k); P.shadow.lerp(T.shadow, k); P.sprite.lerp(T.sprite, k);
     P.sun.copy(T.sun).normalize();   // the sun is where the place has it at once (NOTES 204): eased, its shadows were seen sliding into place on arrival. The air's colours still ease.
-    P.fogStart += (T.fogStart - P.fogStart) * k; P.fogDensity += (T.fogDensity - P.fogDensity) * k; P.fogMax += (T.fogMax - P.fogMax) * k; P.dusk = (P.dusk || 0) + ((T.dusk || 0) - (P.dusk || 0)) * k; G.dusk.value = P.dusk;
+    P.fogStart += (T.fogStart - P.fogStart) * k; P.fogDensity += (T.fogDensity - P.fogDensity) * k; P.fogMax += (T.fogMax - P.fogMax) * k; P.dusk = (P.dusk || 0) + ((T.dusk || 0) - (P.dusk || 0)) * k; G.dusk.value = P.dusk; P.storm = (P.storm || 0) + ((T.storm || 0) - (P.storm || 0)) * k; G.storm.value = P.storm;
     // (NOTES 372) under a clean blue sky the far air is blue too, as the dome's own horizon is: a wood across the valley pales, it does not go tan
-    { const s = P.sky, day = Math.min(1, Math.max(0, (s.r * 0.3 + s.g * 0.5 + s.b * 0.2 - 0.12) / 0.3)), clear = Math.min(1, Math.max(0, (s.b - s.r + 0.02) / 0.12)) * day * (1 - P.dusk); G.fogColor.value.copy(P.fog).lerp(_haze, 0.42 * clear); }
+    { const s = P.sky, day = Math.min(1, Math.max(0, (s.r * 0.3 + s.g * 0.5 + s.b * 0.2 - 0.12) / 0.3)), clear = Math.min(1, Math.max(0, (s.b - s.r + 0.02) / 0.12)) * day * (1 - P.dusk) * (1 - 0.7 * P.storm); G.fogColor.value.copy(P.fog).lerp(_haze, 0.42 * clear); }
     G.skyTop.value.copy(P.sky);
     G.litTint.value.copy(P.lit);
     G.shadowTint.value.copy(P.shadow);

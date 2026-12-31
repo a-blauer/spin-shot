@@ -346,6 +346,14 @@ export class Fx {
     this.sparks(f, UP, color, 10); this.glowAt(f.clone().add(new THREE.Vector3(0, 60, 0)), color, R * 3, 0.18);
     this.decal('FX_Scorch', f, UP, Math.min(90, R * 0.35), [1, 1, 1, 0.8], 10);
   }
+  // (NOTES 584) lightning that runs along the ground, one place of many: short sparks over the floor and one that jumps knee-high. Eight eels at once strike sixty places in a second, so no bolt out of the sky,
+  // little white, and none of it right before the eye
+  groundZap(pos, R, color = [0.6, 0.8, 1]) {
+    const f = this.floorAt(pos), e = this.game && this.game.player ? this.game.player.pos : null, near = e ? Math.max(0, Math.min(1, (Math.hypot(e.x - f.x, e.z - f.z) - 120) / 260)) : 1, c0 = [0.55 + color[0] * 0.45, 0.55 + color[1] * 0.45, 0.55 + color[2] * 0.45, 0.35 + 0.55 * near], c1 = [color[0], color[1], color[2], 0], a0 = Math.random() * 6.283;
+    for (let i = 0; i < 3; i++) { const a = a0 + i * 2.094 + rnd(-0.4, 0.4), L = R * rnd(0.8, 1.15), r = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), u = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)); this.add({ mode: 'fixed', right: r, up: u, pos: f.clone().addScaledVector(r, L * 0.45).add(new THREE.Vector3(0, 6, 0)), life: rnd(0.14, 0.24), size0: L, size1: L * 1.1, c0, c1, fadeOut: 0.5, tex: 'FX_Zap', kind: 'add', glow: 2.1 }); }
+    if (near > 0.25) { const a = Math.random() * 6.283, h = R * rnd(1.25, 1.7); this.add({ mode: 'fixed', right: new THREE.Vector3(0, 1, 0), up: new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), pos: f.clone().add(new THREE.Vector3(rnd(-20, 20), h * 0.48, rnd(-20, 20))), life: rnd(0.12, 0.18), size0: h, size1: h * 1.05, c0, c1, fadeOut: 0.5, tex: 'FX_Zap', kind: 'add', glow: 2.2 }); }
+    this.sparks(f, UP, color, 5); this.decal('FX_Scorch', f, UP, Math.min(70, R * 0.3), [1, 1, 1, 0.6], 6);
+  }
   bloodBurst(pos, R, color = [0.75, 0.05, 0.08]) {
     const f = this.floorAt(pos), g = f.y;
     const n = Math.min(18, Math.max(8, Math.round(R / 22)));

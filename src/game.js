@@ -961,6 +961,7 @@ export class Game {
     const P = this.player, last = this.spawned >= this.toSpawn && this.aliveCount() <= 6;
     for (const E of this.enemies) {
       if (E.dead || E.isBoss || E.ai === 'Flyer' || E.emerge > 0) continue;
+      if (E.heldT > this.time) { E.hurry = last; E.lostT = E.farT = 0; continue; }   // (NOTES 584) somebody else moves it: it is not lost (a crew in its boat)
       E.hurry = last;
       // nowhere to walk from here (sealed room, off the nav grid): never leave it waiting
       const [cx, cy] = this.cellOf(E.pos.x, E.pos.z), lost = !E.burrowed && this.navFree(cx, cy) && this.navDist[cy * this.navW + cx] === INF;

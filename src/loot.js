@@ -71,7 +71,7 @@ export function grantLoot(P, L) {
 // (NOTES 548) jewelry that went up a level. up: [[piece, from, to], ...]. Its rule getting better is worth saying; a new level by itself in as few words as will do
 export function jewelUp(P, up) {
   const best = up.slice().sort((a, b) => (JW_RANK.includes(b[2]) && JEWEL[b[0].b].perk ? 100 : 0) + b[2] - (JW_RANK.includes(a[2]) && JEWEL[a[0].b].perk ? 100 : 0) - a[2])[0], [it, , lv] = best, ruled = JW_RANK.includes(lv) && JEWEL[it.b].perk, L = jewelLines(it);
-  pop({ kind: 'jewel', it }, `${jewelName(it)}: level ${lv}${lv >= JW_MAX ? ' (max)' : ''}`, `${ruled ? L[L.length - 1] : L[0]}.${up.length > 1 ? ` ${up.length - 1} other piece${up.length > 2 ? 's' : ''} leveled up too.` : ''}`); P.play('S_Upgrade', 0.5, 1.5);
+  pop({ kind: 'jewel', it }, `${jewelName(it)}: level ${lv}${lv >= JW_MAX ? ' (max)' : ''}`, `${ruled ? L[L.length - (JEWEL[it.b].at ? 2 : 1)] : L[0]}.${up.length > 1 ? ` ${up.length - 1} other piece${up.length > 2 ? 's' : ''} leveled up too.` : ''}`); P.play('S_Upgrade', 0.5, 1.5);
 }
 // ---- the card: top right, a few at once, each for three and a half seconds
 let box = null;

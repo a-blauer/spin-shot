@@ -50,6 +50,7 @@ export const REGIONS = [
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
   { name: 'The Rot', strain: 4, dests: ['Under the Wing', 'The Dragon’s Hoard', 'The Ribs', 'The Skull'] },
   { name: 'The Goblin Hills', strain: 0, dests: ['The Red Road', 'Flingtown', 'The Bowl', 'Granny\u2019s Garden', 'The Big Throne'] },   // (NOTES 569) from here on it is other people's trouble: a region with folk of its own (dest.js cast)
+  { name: 'The Sea', strain: 0, dests: ['Gull Harbor'] },   // (NOTES 584)
 ];
 const BOSS_ROOMS = [2, 4];
 const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the last stretch of room 5
@@ -142,7 +143,7 @@ export class Descent {
     this.conT = (this.conT || 0) - dt; if (this.conT > 0) return; this.conT = 0.4;
     const g = this.g, A = this.A(); if (!A) return;
     for (const E of g.enemies) {
-      if (E.dead || E.remove || E.raidHeart) continue;
+      if (E.dead || E.remove || E.raidHeart || E.boat) continue;   // (NOTES 584) a boat comes in from beyond the edge of the map
       const top = A.H - E.half - 12;
       if (E.ai === 'Flyer' && E.pos.y > top && E.pos.y < A.H + 40) { E.pos.y = top; if (E.vel.y > 0) E.vel.y = 0; }
       const out = Math.abs(E.pos.x - A.c[0]) > A.hx - 20 || Math.abs(E.pos.z - A.c[1]) > A.hy - 20 || E.pos.y - E.half > A.H - 30 || (E.pos.y < (A.terrain ? A.terrain.H(E.pos.x, E.pos.z) - 260 : -220) && !E.burrowed);
@@ -444,8 +445,8 @@ export class Descent {
       // each region of the valley has its own creatures (content.json region, NOTES 152): none come before their region,
       // one more is met at each level of it (minRound is that level), and a level's crowd takes one of its own region's
       // kinds first in each group it has one for
-      // (NOTES 569) beyond the valley a level says who lives in it (dest.js cast: small, ordinary, heavy, and the one with the sack); nobody from the valley comes along
-      { const A = this.A && this.A(), K = A && A.dest && A.dest.cast; if (K) { const at = (L) => (L || []).map((n) => E.findIndex((D) => D.folk && D.model === n)).filter((i) => i >= 0), g = at(K.gold); return { lv: true, s: at(K.s), m: at(K.m), h: at(K.h), hv: K.hv, cap: K.cap, f: at(K.f), o: [], gold: g.length ? g[0] : -1 }; } }
+      // (NOTES 569) beyond the valley a level says who lives in it (dest.js cast: small, ordinary, heavy, and the one with the sack); nobody from the valley comes along. (NOTES 584) f, who flies, comes among the small ones, as in the valley: nobody asked for f, and the gliders of chapter 6 never came (few: only half as many of them; two or three in the air at a time are enough)
+      { const A = this.A && this.A(), K = A && A.dest && A.dest.cast; if (K) { const at = (L) => (L || []).map((n) => E.findIndex((D) => D.folk && D.model === n)).filter((i) => i >= 0), g = at(K.gold); return { lv: true, s: [...at(K.s), ...(K.few ? at(K.s) : []), ...at(K.f)], m: at(K.m), h: at(K.h), hv: K.hv, cap: K.cap, f: [], o: [], gold: g.length ? g[0] : -1 }; } }
       const reg = (this.level && this.level.region) || 0, ok = (D) => (D.region || 0) <= reg && (!D.region || D.minRound <= room);
       const cap = room * 1.25 + 1, SMALL = ['Runner', 'Crawler', 'Flyer'], MID = ['Walker', 'Spitter', 'Leaper', 'Screamer', 'Priest'], of = (A, c) => E.map((D, i) => (!D.boss && A.includes(D.ai) && ok(D) && (D.region ? true : D.minRound <= c) ? i : -1)).filter((i) => i >= 0);
       const native = (L, n, used) => { const N = L.filter((i) => (E[i].region || 0) === reg && reg > 0), a = N.length ? take(N, 1, used) : []; return a.concat(take(L.filter((i) => !a.includes(i)), n - a.length, used)); };
