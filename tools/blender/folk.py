@@ -245,7 +245,9 @@ class Folk(Carve):
         """the bone that a point of a solid follows"""
         if q.get('share'): return q['share'](V(p))
         r = q['role']; J = self.jnt.get(r); t = q['tag']; fn = getattr(self, 'boneof', {}).get(r)
-        if fn: b = fn(V(p), t); return b
+        if fn:
+            b = fn(V(p), t)      # (None: as it would be without)
+            if b is not None: return b
         if r == 'Body': return 'Hip' if p[1] < self.waist else 'Chest'
         if r == 'Head': return 'Jaw' if t in self.JAWS else 'Head'
         if r == 'Ears': return 'EarF' if p[0] > 0 else 'EarB'
@@ -315,7 +317,8 @@ class Folk(Carve):
                 if t in ('strip', 'apron'): a, b = self.span[kk]; u = max(0.0, min(1.0, (a - p[1]) / max(1e-3, a - b))) ** 1.2; hi = a > self.waist + 0.10 * height; return {'Cape': u, 'Chest': 1 - u} if hi else {'Rag': u * 0.75, 'Hip': 1 - u * 0.75}
                 if t == 'cape': a, b = self.span[kk]; u = max(0.0, min(1.0, (a - p[1]) / max(1e-3, a - b))); return {'Cape': u * 0.5, 'Chest': 1 - u * 0.5}
                 fn = getattr(self, 'boneof', {}).get(r_)
-                if fn: b = fn(self.mid[kk], t); return b if isinstance(b, dict) else {b: 1.0}
+                b = fn(self.mid[kk], t) if fn else None
+                if b is not None: return b if isinstance(b, dict) else {b: 1.0}
                 a, b = self.span[kk]; y = p[1] if a - b > 0.10 * height else self.mid[kk][1]; u = sstep(self.waist - 0.05 * height, self.waist + 0.05 * height, y); w = {'Hip': 1 - u, 'Chest': u}
                 return self.legs(p, w) if t in ('sack', 'robe', 'inside') else w
             if r_.startswith('Leg') or r_.startswith('Arm'):

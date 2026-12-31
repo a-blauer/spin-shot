@@ -1015,8 +1015,15 @@ export class World {
       const M = new THREE.Mesh(g, mat); M.matrixAutoUpdate = false; M.matrix.copy(F.m); M.onBeforeRender = lodPick; M.updateMatrixWorld(true); M.userData.chunk = F.ch; const k = F.m.getMaxScaleOnAxis(); M.userData.ball = g.boundingSphere.clone().applyMatrix4(F.m);   /* (NOTES 532) in the world. Kept on the mesh itself, three moved it by the statue's own place once more, and it vanished as soon as THAT was out of sight */ M.userData.far = 1200 + g.boundingSphere.radius * k * 230; M.visible = this.lxShown === undefined || this.lxShown < 0 || this.lxShown === F.ch; this.scene.add(M); (this.chunkMeshes = this.chunkMeshes || []).push(M); const U = this.game.guard; if (U && U.ch === F.ch) U.add(g, F.m, null); }); }
   }
   // draw only one chunk of a chunked map (the room you are in); -1 shows them all
+  // (NOTES 598) What stands in a level you have left stays in the computer's memory, but goes off the graphics card: each level visited had left some 80 MB there for the rest of the evening. Come back and three.js
+  // sends it there again, behind the loading screen. The town stays, and the level you were in last
+  offCard(c) {
+    if (!(c >= 0)) return; const home = this.chunked; if (c !== home) this.lastLv = c; const keep = (k) => k === c || k === home || k === this.lastLv, live = new Set();
+    for (const m of this.chunkMeshes || []) if (keep(m.userData.chunk)) { live.add(m.geometry); m.userData.off = false; }
+    for (const m of this.chunkMeshes || []) { if (keep(m.userData.chunk) || m.userData.off) continue; m.userData.off = true; if (m.isInstancedMesh) m.dispose(); if (!live.has(m.geometry)) m.geometry.dispose(); }
+  }
   showChunk(c) {
-    if (c >= 0 && c !== this.lxShown) this.letGo(c);
+    if (c >= 0 && c !== this.lxShown) { this.letGo(c); this.offCard(c); }
     this.lxShown = c; this.game.phys.use(c); { const T = this.terrains && this.terrains.get(c); if (T) T.show(); else Terrain.none(); }   // (NOTES 446)
     for (const m of this.chunkMeshes || []) m.visible = c < 0 || m.userData.chunk === c; this.raise(c);
     // the signs too: a place's sign must not stand on the next place's skyline

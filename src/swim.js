@@ -20,7 +20,7 @@ export class Swim {
     const In = P.input || {}, g = this.g; P.wallRunCd = Math.max(P.wallRunCd, 0.2);
     if ((!P.grounded || P.launchedT > 0) && !P.slamming && P.dashT <= 0 && !P.grappling) {
       P.vel.y += 980 * P.gravityScale * dt * 0.58; const down = In.slideHeld && P.timeSinceJump > 0.15; if (down) P.vel.y += (-1300 - P.vel.y) * Math.min(1, dt * 5); else { const T = In.jumpHeld && P.timeSinceJump > 0.3 ? -160 : this.dive ? -860 : -600; if (P.vel.y < T) P.vel.y += (T - P.vel.y) * Math.min(1, dt * (In.jumpHeld ? 5 : 3)); }
-      if ((this.bub = (this.bub || 0) - dt) <= 0) { this.bub = down ? 0.05 : 0.22; g.fx.add({ pos: P.pos.clone().add(V3(rnd(-36, 36), rnd(-80, -20), rnd(-36, 36))), vel: V3(rnd(-20, 20), rnd(90, 190), rnd(-20, 20)), life: rnd(0.8, 1.5), size0: rnd(5, 11), size1: rnd(7, 14), c0: [0.86, 1, 1, 0.55], c1: [0.9, 1, 1, 0], tex: 'FX_Ring', kind: 'sprite' }); }
+      if ((this.bub = (this.bub || 0) - dt) <= 0) { this.bub = down ? 0.05 : 0.22; g.fx.add({ pos: P.pos.clone().add(V3(rnd(-36, 36), rnd(-80, -20), rnd(-36, 36))), vel: V3(rnd(-20, 20), rnd(90, 190), rnd(-20, 20)), life: rnd(0.8, 1.5), size0: rnd(5, 11), size1: rnd(7, 14), c0: [0.86, 1, 1, 0.55], c1: [0.9, 1, 1, 0], tex: 'FX_Bubble', kind: 'sprite' }); }
     }
     // the sea has an end: out over the reef the water pushes you back, and nobody gets out through the top
     const f = this.flowAt(P.pos, _f); this.pf.lerp(f, Math.min(1, dt * 3.2)); if (P.slamming || P.dashT > 0 || P.grappling) this.pf.y = Math.max(0, this.pf.y); P.vel.add(this.pf); if (P.grounded) this.dive = false;
@@ -33,7 +33,7 @@ export class Swim {
     if (P.dead || P.inMenu() || P.grappling || P.wallRunning || P.grounded || P.timeSinceGrounded < 0.15) return false; const T = this.g.time; if (T - this.sT < 0.24) return true; this.sT = T;
     const In = P.inputDir(), hv = Math.hypot(P.vel.x, P.vel.z), jm = (1 + P.stat('JumpPower')) * Math.sqrt(P.body.jump); if (In.lengthSq() > 1e-4) { In.normalize(); const s = Math.max(hv, P.maxWalk * 1.12); P.vel.x += (In.x * s - P.vel.x) * 0.8; P.vel.z += (In.z * s - P.vel.z) * 0.8; }
     P.vel.y = Math.max(P.vel.y * 0.35, 0) + 640 * jm; P.timeSinceJump = 0; P.slAir = true; P.fovKick += 2; P.play('S_SwimStroke', 0.75, 1, 0.08);
-    for (let i = 0; i < 7; i++) this.g.fx.add({ pos: P.pos.clone().add(V3(rnd(-50, 50), -70 + rnd(-24, 10), rnd(-50, 50))), vel: V3(rnd(-110, 110), rnd(-160, 40), rnd(-110, 110)), drag: 2, gravity: -260, life: rnd(0.5, 1.0), size0: rnd(8, 18), size1: rnd(10, 22), c0: [0.88, 1, 1, 0.7], c1: [0.9, 1, 1, 0], tex: 'FX_Ring', kind: 'sprite' }); return true;
+    for (let i = 0; i < 7; i++) this.g.fx.add({ pos: P.pos.clone().add(V3(rnd(-50, 50), -70 + rnd(-24, 10), rnd(-50, 50))), vel: V3(rnd(-110, 110), rnd(-160, 40), rnd(-110, 110)), drag: 2, gravity: -260, life: rnd(0.5, 1.0), size0: rnd(8, 18), size1: rnd(10, 22), c0: [0.88, 1, 1, 0.7], c1: [0.9, 1, 1, 0], tex: 'FX_Bubble', kind: 'sprite' }); return true;
   }
   // the current at a place
   flowAt(p, out) {
@@ -43,7 +43,7 @@ export class Swim {
   swims(E) { const n = E.stance && E.stance.n; return n === 'swim' || n === 'dart' || n === 'coil'; }
   floor(p) { return this.R.T_.H(p.x, p.z); }
   // a few bubbles after each of them, on every machine (their stance says that they swim)
-  trail(dt) { const g = this.g, c = g.camera.position; for (const E of g.enemies) { if (E.dead || !E.stance) continue; const n = E.stance.n; if (n !== 'swim' && n !== 'dart') continue; if ((E.bubT = (E.bubT || R()) - dt) > 0 || E.pos.distanceToSquared(c) > 9e6) continue; E.bubT = n === 'dart' ? 0.035 : rnd(0.25, 0.7); const z = rnd(5, 12) * (n === 'dart' ? 1.4 : 1); g.fx.add({ pos: V3(E.pos.x + rnd(-26, 26), E.pos.y + rnd(-10, 26), E.pos.z + rnd(-26, 26)), vel: V3(rnd(-20, 20), rnd(70, 150), rnd(-20, 20)), life: rnd(0.7, 1.4), size0: z, size1: z * 1.3, c0: [0.88, 1, 1, 0.7], c1: [0.9, 1, 1, 0], tex: 'FX_Ring', kind: 'sprite' }); } }
+  trail(dt) { const g = this.g, c = g.camera.position; for (const E of g.enemies) { if (E.dead || !E.stance) continue; const n = E.stance.n; if (n !== 'swim' && n !== 'dart') continue; if ((E.bubT = (E.bubT || R()) - dt) > 0 || E.pos.distanceToSquared(c) > 9e6) continue; E.bubT = n === 'dart' ? 0.035 : rnd(0.25, 0.7); const z = rnd(5, 12) * (n === 'dart' ? 1.4 : 1); g.fx.add({ pos: V3(E.pos.x + rnd(-26, 26), E.pos.y + rnd(-10, 26), E.pos.z + rnd(-26, 26)), vel: V3(rnd(-20, 20), rnd(70, 150), rnd(-20, 20)), life: rnd(0.7, 1.4), size0: z, size1: z * 1.3, c0: [0.88, 1, 1, 0.7], c1: [0.9, 1, 1, 0], tex: 'FX_Bubble', kind: 'sprite' }); } }
   // how high the roofs are over a place: from the surface down, square by square, once each
   roof(x, z) { const i = Math.floor(x / CELL), j = Math.floor(z / CELL), k = i * 100003 + j; let h = this.roofs.get(k); if (h === undefined) { const q = this.g.phys.raycastDown(_b.set((i + 0.5) * CELL, this.top - 60, (j + 0.5) * CELL), this.top + 3000, true); h = q ? q.point.y : this.R.T_.H(x, z); this.roofs.set(k, h); } return h; }
   open(x, z) { const [a, b] = this.g.cellOf(x, z); return this.g.navFree(a, b) && this.roof(x, z) - this.R.T_.H(x, z) < 60; }

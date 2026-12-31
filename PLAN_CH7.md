@@ -42,3 +42,22 @@ Water that sinks or drains (7, 20), a train or wagon through the arena (11, 15),
 
 ## Order
 1. Sea and harbor pieces, 31 with its guns, the first five of the folk. 2. 32 and the Captain. 3. 33. 4. 34 and the Siren. 5. 35 and Old Clatter. Each one goes live when it has passed CHECKLIST.md, with pictures for the player.
+
+## Level 34 in full (written 2026-12-31, before building). Key `stage`, region 6, power 40, mastery 11
+**Place.** A sea cave whose roof has fallen in: night sky, stars and the moon over it, black still water on both sides, rock walls that lean in. The seafolk have built their theatre there out of shells: cream and pink nacre, gold, deep red velvet of anemones, teal tiles, lamps that are alive. It is where the singing in the palace of level 33 came from.
+Three parts, y goes up along the way: **A, the landing and the grand stairs** (y -11200 to -4700, three terraces between water, posters of the Siren, a ticket booth with a queue in front of it); **B, the house** (y -4500 to 3400: half a bowl of four broad terraces falling to the stage, benches at the back edge of each, a middle aisle and two at the sides, boxes on both walls); **C, the stage** (y 3400 to 7600).
+
+**What is new to do**
+1. **Conches.** Horns as big as a cart, each with a fan of gold lines in the floor before it that shows what it reaches. When its mouth glows, shoot it: it blows and throws everything on the fan off its feet, over the edge into the water if there is water. No damage to players, it throws them too (a way to travel). About 14 s until it glows again. A conch that is hit by another one's blast answers a moment later (`next`), a gold ribbon in the floor leads from one to the next; each has its own note, so that a chain plays a tune.
+2. **The audience.** They are sitting there when you come in, backs to you. The music stops, every head turns. The horde of part B is the audience: whoever comes at you has just got up from his seat, and the seat is empty. (Part A the same with the queue at the ticket booth.) Shoot one who is still sitting and he gets up at once.
+3. **The stage is a closed scallop** as high as a tower on the far side of a pit full of black water. Its pearl shot, the front half falls forward over the pit, 4200 long, and is the stage; the back half, the light and the curtain are behind it.
+Way: clear, pearl on the stairs: the doors open. Clear, pearl before the pit: the shell opens. Clear on the stage: curtain, the Siren.
+
+**The Siren** (diva in a gown of fins, two gnomes tall, floats, two big fans in her hands).
+Until 60 %: `notes` (a run of golden notes, each aimed anew), `aria` (draws breath, a lane on the floor, a ribbon of light along it, three times, each aimed anew), `fans` (comes close, three cuts), `bouquet` (the boxes throw urchins tied like bouquets, each on a round spotlight), `waves` (the painted wooden waves of the set roll to the front in three rows: jump), `moon` (the painted moon swings through on its rope along a lane, and back).
+At 60 % one lamp after the other goes out until only she gives light. Two eyes open behind her, teeth. She is the lure on the forehead of an anglerfish that has been part of the scenery all the time; it comes through the backdrop, she hangs from its stalk like a doll.
+Then: `snap` (three bites, a short lane each, aimed anew), `gulp` (draws in everything loose, you too; a conch blown into its mouth ends it), `spit` (what it has swallowed, on marks), `flail` (swings her low through a half circle, twice: jump), `flop` (jumps at you, round mark), `dark` (all light out but hers; it comes and stays over you; when it goes out, get away: the jaws shut there).
+Under 25 %: faster, and she sings notes from the stalk while it bites. **End:** her light swings before its own nose, it looks at it cross-eyed, snaps and swallows it. It glows from inside, hiccups a few notes, goes out. The curtain comes down. She looks out from behind it, bows, and a stage hook pulls her away.
+Not: rings, stagger, damage phases, weak spots that must be hit (she takes more on the stalk, that is all). Fish about 1100 long and 620 high, walks on its fins.
+**Prize:** a hat that is a little theatre: the curtain opens, wooden waves move back and forth, a tiny ship rides on them, the moon hangs on a thread.
+**Enemies:** as in 33, and the Brinewitch.

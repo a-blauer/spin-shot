@@ -1,6 +1,6 @@
 """The sounds of the realms beyond the valley (which have no older version) into the game that keeps the old set: a pack for each script, its places in audio_packs.json, its levels in audio_trim.js.   gob_only.py"""
 import json, re, os, sys, importlib; os.chdir(os.path.dirname(os.path.abspath(__file__))); import kit
-PK = [('s_p_gob', 'pk_gob'), ('s_p_fling', 'pk_fling'), ('s_p_bowl', 'pk_bowl'), ('s_p_granny', 'pk_granny'), ('s_p_king', 'pk_king'), ('s_p_sea', 'pk_sea'), ('s_p_fleet', 'pk_fleet'), ('s_p_reef', 'pk_reef')]
+PK = [('s_p_gob', 'pk_gob'), ('s_p_fling', 'pk_fling'), ('s_p_bowl', 'pk_bowl'), ('s_p_granny', 'pk_granny'), ('s_p_king', 'pk_king'), ('s_p_sea', 'pk_sea'), ('s_p_fleet', 'pk_fleet'), ('s_p_reef', 'pk_reef'), ('s_p_stage', 'pk_stage')]
 W = os.environ.get('WEB', '/home/claude/dmh-web'); M = json.load(open('made.json')); L = json.load(open('levels.json')); P = json.load(open(W + '/src/audio_packs.json')); js = open(W + '/src/audio_trim.js').read(); T, V, O = {}, {}, {}
 ONLY = sys.argv[1:]      # gob_only.py s_p_x: only that one is packed (what has been shipped stays as it is)
 for mod, pk in PK:

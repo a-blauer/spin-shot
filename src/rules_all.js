@@ -25,3 +25,4 @@ import './rules_granny.js';
 import './rules_harbor.js';
  import './rules_fleet.js';
 import './rules_reef.js';
+ import './rules_stage.js'; 

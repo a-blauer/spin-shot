@@ -10,6 +10,7 @@ const WAVE = /* glsl */`
     h += 34.0 * sin(a * 0.00125 + t * 0.62 + 0.6 * sin(b * 0.0005)); h += 22.0 * sin(a * 0.0024 + b * 0.0011 - t * 0.84); float k = 1.0 - far; if (k > 0.0) { h += k * 11.0 * sin(a * 0.0052 - b * 0.0037 + t * 1.25); h += k * 7.0 * sin(-a * 0.0068 + b * 0.0089 + t * 1.6); } return h * amp; }`;
 export class Sea {
   constructor(scene, o = {}) {
+    if (o.y !== undefined) UNI.terrL.value = o.y + 4;   // (NOTES 599) a mark on the ground that reaches out over the water lies on the water, not on the sea bed
     const rocks = (o.rocks || []).slice(0, 16), shore = (o.shore || []).slice(0, 6), pad = (L, n, m) => Array.from({ length: n }, (_, i) => new THREE.Vector4(...(L[i] || []), ...Array(4).fill(m)).set(...[...(L[i] || Array(4).fill(1e7)), 0, 0, 0].slice(0, 4))), C = (h) => new THREE.Color().setHex(h, THREE.NoColorSpace), run = new THREE.Vector2(...(o.run || [1, 0.2])).normalize();
     // rings round the eye, each a little wider than the one before it
     const S = 120, R = [0]; let r = 160; while (r < 420000) { R.push(r); r *= 1.115; } const pos = new Float32Array(R.length * S * 3), ix = []; R.forEach((q, j) => { for (let i = 0; i < S; i++) { const a = (i + (j % 2) * 0.5) / S * Math.PI * 2; pos.set([Math.cos(a) * q, 0, Math.sin(a) * q], (j * S + i) * 3); if (j < R.length - 1) { const n = (i + 1) % S, A = j * S + i, B = j * S + n, D = A + S, E = B + S; if (j % 2) ix.push(A, B, E, A, E, D); else ix.push(A, B, D, B, E, D); } } });
@@ -40,5 +41,5 @@ export class Sea {
   tick(time, cam) { this.u.t.value = time; const q = 40; this.u.eye.value.set(Math.round(cam.position.x / q) * q, Math.round(cam.position.z / q) * q); }
   // how high it stands at a place (the same sums as in the shader)
   h(x, z) { const { x: rx, y: ry } = this.u.run.value, t = this.u.t.value, a = x * rx + z * ry, b = -x * ry + z * rx; return this.u.y0.value + this.u.amp.value * (34 * Math.sin(a * 0.00125 + t * 0.62 + 0.6 * Math.sin(b * 0.0005)) + 22 * Math.sin(a * 0.0024 + b * 0.0011 - t * 0.84) + 11 * Math.sin(a * 0.0052 - b * 0.0037 + t * 1.25) + 7 * Math.sin(-a * 0.0068 + b * 0.0089 + t * 1.6)) + (x - this.u.lean.value.x) * this.u.lean.value.z + (z - this.u.lean.value.y) * this.u.lean.value.w; }
-  off() { this.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); }
+  off() { UNI.terrL.value = -1e9; this.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); }
 }

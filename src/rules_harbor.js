@@ -123,7 +123,7 @@ export class GullHarbor extends Journey {
   // ---- the ship on the hook
   fall(live) { if (this.k > 0) return; this.k = 1; this.go1 = this.t; if (!live) { this.ss = 3; this.sz = 3; this.rope.visible = false; this.over(0); return; } this.ss = 1; this.st = 0; this.sv = 0; this.wv = -1; this.loud('S_WinchRun', this.w(CRANE[0], CRANE[1], 400), 1.6, 1); }
   swing(live) { if (this.k > 1) return; this.k = 2; this.go1 = this.t; if (!live) { this.bt = 99; this.ba = 0; this.bridge.rotation.y = 0; this.over(1); return; } this.bt = 0; this.loud('S_BridgeTurn', this.bridge.position, 1.6, 1); }
-  over(i) { if (this.cross[i]) return; this.cross[i] = true; for (const f of i ? this.shutM : this.shutA) f(); this.T_.slabs[i].on = true; if (!i) for (const s of this.deckS) s.enabled = true; this.g.narrowDirty = true; this.g.flowTimer = 0; }
+  over(i) { if (this.cross[i]) return; this.cross[i] = true; for (const f of i ? this.shutM : this.shutA) f(); this.T_.slabs[i].on = true; this.T_.relay(); if (!i) for (const s of this.deckS) s.enabled = true; this.g.narrowDirty = true; this.g.flowTimer = 0; }
   shipTick(dt) {
     const Q = this.ship, t = this.t; if (this.ss === 0) { const a = 0.020 * Math.sin(t * 0.62), b = 0.016 * Math.sin(t * 0.47 + 1), h = H.HOOK[2] - HANG; Q.position.copy(this.abs(HOOKAT[0] + a * h, HOOKAT[1] + b * h, HANG)); Q.rotation.set(b, 0.03 * Math.sin(t * 0.21), -a); return; }
     this.st += dt; if (this.ss === 1) {      // the winch lets go: a jerk, and down it comes

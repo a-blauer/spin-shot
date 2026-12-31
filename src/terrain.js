@@ -80,6 +80,8 @@ export class Terrain {
   pixels() { if (!this.cv) this.show(); if (!this.dots) this.dots = this.cv.getContext('2d').getImageData(0, 0, this.cv.width, this.cv.height).data; return { px: this.dots, w: this.cv.width, h: this.cv.height, X: this.X, Y: this.Y }; }
   // the heights, for marks laid on the ground (render.js uTerr)
   floor() { if (!this.ht) { const t = (this.ht = new THREE.DataTexture(this.S2 || this.S, this.W, this.ny + 1, THREE.RedFormat, THREE.FloatType)); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; } G.terr.value = this.ht; G.terrB.value.set(this.cx - this.X, this.cy - this.Y, STEP, 1); }
+  // a floor of its own (slabs) has come or gone: the marks have to know of it (decks.js lay does this for bridges)
+  relay() { if (!this.slabs) return; const Q = this.S2 || (this.S2 = new Float32Array(this.S.length)), W = this.W; Q.set(this.S); for (const S of this.slabs) { if (!S.on) continue; const i0 = Math.max(0, Math.floor((S.x0 - this.cx + this.X) / STEP) - 1), i1 = Math.min(this.nx, Math.ceil((S.x1 - this.cx + this.X) / STEP) + 1), j0 = Math.max(0, Math.floor((S.z0 - this.cy + this.Y) / STEP) - 1), j1 = Math.min(this.ny, Math.ceil((S.z1 - this.cy + this.Y) / STEP) + 1); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = this.cx + i * STEP - this.X, z = this.cy + j * STEP - this.Y; if (S.has(x, z, STEP)) Q[j * W + i] = Math.max(Q[j * W + i], S.y(x, z)); } } if (this.ht) { this.ht.dispose(); this.ht = null; this.floor(); } }
   static none() { G.terrB.value.w = 0; }
 }
 

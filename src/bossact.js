@@ -8,6 +8,7 @@ import { Skarn } from './boss_skarn.js';
 import { Granny } from './boss_granny.js';
 import { GRANNY_MOVES, grannyPick, grannyTick, grannyHit } from './boss_granny_ai.js';
  import { Captain } from './boss_captain.js'; import { CAPTAIN_MOVES, captainPick, captainTick, captainHit, captainStand } from './boss_captain_ai.js'; 
+import { Diva } from './boss_siren.js'; import { SIREN_MOVES, sirenPick, sirenTick, sirenHit, sirenStand } from './boss_siren_ai.js';
 import { SKARN_MOVES, skarnPick, skarnTick, skarnHit, skarnWalk } from './boss_skarn_ai.js';
 import * as THREE from 'three';
 import { DATA, frandRange, lin } from './data.js';
@@ -69,7 +70,7 @@ const GK = {
 };
 // what each of them is: its poses (A), how it stands (S), in which of them what it holds is placed from the floor up and not by the
 // trunk (free), its arm from shoulder to elbow to grip, where on the off hand's thing that hand is, and which swings cut the air (from, to)
-const SPEC = {  B_Captain: { make: (B) => new Captain(B) },  B_Granny: { make: (B) => new Granny(B) }, B_Skarn: { make: (B) => new Skarn(B) }, B_Gilt: { make: (B) => new Gilded(B) }, B_Mouldwarp: { make: (B) => new Mouldwarp(B) }, B_Rootworm: { make: (B) => new Rootworm(B) }, B_Gaffer: { make: (B) => new Gaffer(B) }, B_Lamplight: { make: (B) => new Lamplighter(B) }, B_OldToad: { make: (B) => new Toad(B) }, B_GraftStag: { make: (B) => new Stag(B) }, B_HollowKing: KING, B_Gatekeeper: { spr: { tr: [4.4, 0.6, 1.5], hd: [3.6, 0.55, 1.2] }, eye: { yaw: 68, up: 34, down: 34, off: { enter: 0.5, roar: 0.3, stuck: 0.2, vault: 0.7, die: 0 } }, A: GK, arm: [48, 66], hand: [-8, 4, -20], free: (n) => FREE.has(n), swing: { smash: [0.82, 1.06], sweep: [0.72, 1.12], sweepB: [0.66, 1.0], sweep2: [0.3, 0.66], ripR: [0.13, 0.4], ripL: [0.13, 0.4], cast: [0.62, 0.74] }, tip: [146, 36], S: { tr: [3, 0, 0], hd: [0, 0, 0], dr: [-14, 99, 78, 4, 0, 0], ky: [76, 88, 24, -8, 14, 0], rt: [0, 0] } } };
+const SPEC = {  B_Captain: { make: (B) => new Captain(B) }, B_Siren: { make: (B) => new Diva(B) },  B_Granny: { make: (B) => new Granny(B) }, B_Skarn: { make: (B) => new Skarn(B) }, B_Gilt: { make: (B) => new Gilded(B) }, B_Mouldwarp: { make: (B) => new Mouldwarp(B) }, B_Rootworm: { make: (B) => new Rootworm(B) }, B_Gaffer: { make: (B) => new Gaffer(B) }, B_Lamplight: { make: (B) => new Lamplighter(B) }, B_OldToad: { make: (B) => new Toad(B) }, B_GraftStag: { make: (B) => new Stag(B) }, B_HollowKing: KING, B_Gatekeeper: { spr: { tr: [4.4, 0.6, 1.5], hd: [3.6, 0.55, 1.2] }, eye: { yaw: 68, up: 34, down: 34, off: { enter: 0.5, roar: 0.3, stuck: 0.2, vault: 0.7, die: 0 } }, A: GK, arm: [48, 66], hand: [-8, 4, -20], free: (n) => FREE.has(n), swing: { smash: [0.82, 1.06], sweep: [0.72, 1.12], sweepB: [0.66, 1.0], sweep2: [0.3, 0.66], ripR: [0.13, 0.4], ripL: [0.13, 0.4], cast: [0.62, 0.74] }, tip: [146, 36], S: { tr: [3, 0, 0], hd: [0, 0, 0], dr: [-14, 99, 78, 4, 0, 0], ky: [76, 88, 24, -8, 14, 0], rt: [0, 0] } } };
 // with no gate left to hold, the off hand has nothing to do but swing: where the fist goes instead
 const FIST = [-80, 98, 22];
 // (NOTES 451) in these the key's place is given from the floor up, square with the world, whatever the trunk over it is doing: carried
@@ -193,7 +194,7 @@ export const OWN = {
     if (T > 1.95) C.done();
   },
 };
-Object.assign(OWN,  CAPTAIN_MOVES,  GRANNY_MOVES, GATE_MOVES, KING_MOVES, TOAD_MOVES, STAG_MOVES, LAMP_MOVES, GAF_MOVES, WORM_MOVES, MOLE_MOVES, GILT_MOVES, SKARN_MOVES);
+Object.assign(OWN,  CAPTAIN_MOVES, SIREN_MOVES,  GRANNY_MOVES, GATE_MOVES, KING_MOVES, TOAD_MOVES, STAG_MOVES, LAMP_MOVES, GAF_MOVES, WORM_MOVES, MOLE_MOVES, GILT_MOVES, SKARN_MOVES);
 export const OWN_MOVES = Object.keys(OWN);
 export function ownAttack(E, name, dt, C) { if (E.bossStep === 0) { E.bossStep = 1; E.sv = {}; } const f = OWN[name]; if (!f) return false; f(E, dt, C, E.sv); return true; }
 // what it does next, by how far off you are
@@ -201,19 +202,19 @@ export function ownPick(E, dist) {
   const ph = E.phase || 1, L = [], H = E.ownHist || (E.ownHist = []), pick = (n) => { H.unshift(n); H.length = Math.min(H.length, 3); return (E.lastOwn = n); }, add = (n, w) => { if (w > 0 && H[0] !== n) L.push([n, w * (H[1] === n ? 0.35 : H[2] === n ? 0.7 : 1)]); }, kids = E.game.aliveCount ? E.game.aliveCount() : 0;   // (NOTES 451) never the same twice running, and seldom one of the last three
   if (E.ownNext) { const n = E.ownNext; E.ownNext = null; return pick(n); }
   if (E.boss.art === 'Gatekeeper') { const near_ = dist < 520, far = dist > 950, gate = gateLeft(E).plates > 0; add('KeySmash', near_ ? 3 : far ? 0 : 2); add('KeySweep', near_ ? 3 : far ? 0 : 1); add('GateBash', gate && dist < 430 ? 3 : 0); add('GateVault', far ? 3 : near_ ? 0.4 : 1.8); add('KeyThrow', dist > 380 && dist < 1500 ? (near_ ? 1 : 2.6) : 0); add('KeyTurn', near_ ? 0.9 : 2.2); add('GateKnock', kids < 9 && !(E.knockAt > E.game.time) ? 1.8 : 0); if (ph > 1) add('GateHeave', near_ ? 0.8 : 2.6); }
-   if (E.boss.art === 'Eightfinger') captainPick(E, dist, ph, kids, add); 
+   if (E.boss.art === 'Eightfinger') captainPick(E, dist, ph, kids, add); else if (E.boss.art === 'Siren') sirenPick(E, dist, ph, kids, add);
   if (E.boss.art === 'Granny') grannyPick(E, dist, ph, kids, add); else if (E.boss.art === 'Skarn') skarnPick(E, dist, ph, kids, add); else if (E.boss.art === 'HollowKing') kingPick(E, dist, ph, kids, add); else if (E.boss.art === 'OldToad') toadPick(E, dist, ph, kids, add); else if (E.boss.art === 'GraftStag') stagPick(E, dist, ph, kids, add); else if (E.boss.art === 'Lamplighter') lampPick(E, dist, ph, kids, add); else if (E.boss.art === 'Gaffer') gafferPick(E, dist, ph, kids, add); else if (E.boss.art === 'Mouldwarp') molePick(E, dist, ph, kids, add); else if (E.boss.art === 'Gilded') giltPick(E, dist, ph, kids, add); else if (E.boss.art === 'Rootworm') wormPick(E, dist, ph, kids, add);
   if (!L.length) return pick(E.boss.attacks[0]); let r = Math.random() * L.reduce((a, q) => a + q[1], 0); for (const [n, w] of L) if ((r -= w) <= 0) { if (n === 'GateKnock' || n === 'KingCall' || n === 'ToadCroak' || n === 'LampCall' || n === 'GafCall') E.knockAt = E.game.time + 16; return pick(n); } return pick(L[0][0]);
 }
 // how close it wants to be
-export const ownStand = (E) => ({ Gatekeeper: 300, HollowKing: 420, OldToad: 620, GraftStag: 640, Lamplighter: 760, Mouldwarp: 560, Gilded: 520,  Eightfinger: captainStand(E),  Granny: 460, Skarn: 0, Gaffer: 1e5, Rootworm: 1e5 })[E.boss.art] || 260;
+export const ownStand = (E) => ({ Gatekeeper: 300, HollowKing: 420, OldToad: 620, GraftStag: 640, Lamplighter: 760, Mouldwarp: 560, Gilded: 520,  Eightfinger: captainStand(E), Siren: sirenStand(E),  Granny: 460, Skarn: 0, Gaffer: 1e5, Rootworm: 1e5 })[E.boss.art] || 260;
 // how close is too close: he is walked into (the stag is long, and narrow)
-export const ownTouch = (E) => ( E.boss.art === 'Eightfinger' ? 150 :  E.boss.art === 'GraftStag' ? 270 : E.boss.art === 'Lamplighter' ? 150 : E.boss.art === 'Mouldwarp' ? 300 : E.boss.art === 'Gilded' ? 190 : E.boss.art === 'Granny' ? 170 : E.boss.art === 'Gaffer' || E.boss.art === 'Rootworm' || E.boss.art === 'Skarn' ? -1 : 110 * E.bodyScale + 120);
+export const ownTouch = (E) => ( E.boss.art === 'Eightfinger' ? 150 : E.boss.art === 'Siren' ? ((E.phase || 1) > 1 ? 300 : 150) :  E.boss.art === 'GraftStag' ? 270 : E.boss.art === 'Lamplighter' ? 150 : E.boss.art === 'Mouldwarp' ? 300 : E.boss.art === 'Gilded' ? 190 : E.boss.art === 'Granny' ? 170 : E.boss.art === 'Gaffer' || E.boss.art === 'Rootworm' || E.boss.art === 'Skarn' ? -1 : 110 * E.bodyScale + 120);
 // does it stay where it came in until it has finished coming in?
-export const ownWaits = (E) =>  E.boss.art === 'Eightfinger' ||  E.boss.art === 'Granny' || E.boss.art === 'Skarn' || E.boss.art === 'HollowKing' || E.boss.art === 'OldToad' || E.boss.art === 'GraftStag' || E.boss.art === 'Lamplighter' || E.boss.art === 'Gaffer' || E.boss.art === 'Rootworm' || E.boss.art === 'Mouldwarp' || E.boss.art === 'Gilded';
+export const ownWaits = (E) =>  E.boss.art === 'Eightfinger' || E.boss.art === 'Siren' ||  E.boss.art === 'Granny' || E.boss.art === 'Skarn' || E.boss.art === 'HollowKing' || E.boss.art === 'OldToad' || E.boss.art === 'GraftStag' || E.boss.art === 'Lamplighter' || E.boss.art === 'Gaffer' || E.boss.art === 'Rootworm' || E.boss.art === 'Mouldwarp' || E.boss.art === 'Gilded';
 // every frame, on every screen: between moves it only stands, reels or changes
 export function ownTick(E, dt) {
-  trailTick(E, dt);  if (E.boss.art === 'Eightfinger') captainTick(E, dt);  if (E.boss.art === 'Granny') grannyTick(E, dt); else if (E.boss.art === 'Skarn') skarnTick(E, dt); else if (E.boss.art === 'HollowKing') kingGlow(E, dt); else if (E.boss.art === 'OldToad') toadTick(E, dt); else if (E.boss.art === 'GraftStag') stagTick(E, dt); else if (E.boss.art === 'Lamplighter') lampTick(E, dt); else if (E.boss.art === 'Gaffer') gafferTick(E, dt); else if (E.boss.art === 'Mouldwarp') moleTick(E, dt); else if (E.boss.art === 'Gilded') giltTick(E, dt); else if (E.boss.art === 'Rootworm') wormTick(E, dt);
+  trailTick(E, dt);  if (E.boss.art === 'Eightfinger') captainTick(E, dt); if (E.boss.art === 'Siren') sirenTick(E, dt);  if (E.boss.art === 'Granny') grannyTick(E, dt); else if (E.boss.art === 'Skarn') skarnTick(E, dt); else if (E.boss.art === 'HollowKing') kingGlow(E, dt); else if (E.boss.art === 'OldToad') toadTick(E, dt); else if (E.boss.art === 'GraftStag') stagTick(E, dt); else if (E.boss.art === 'Lamplighter') lampTick(E, dt); else if (E.boss.art === 'Gaffer') gafferTick(E, dt); else if (E.boss.art === 'Mouldwarp') moleTick(E, dt); else if (E.boss.art === 'Gilded') giltTick(E, dt); else if (E.boss.art === 'Rootworm') wormTick(E, dt);
   if (E.remote) { if (E.act) { E.act.t += dt * (E.act.v ?? 1); if (E.act.u !== undefined) E.act.u += dt; } return; }   // v: how fast the move is played just now (he holds a blow back, NOTES 533)
   if (E.boss.art === 'Gatekeeper' && E.bossAttack < 0 && E.collides === false) downAgain(E);
   if (E.phaseT > 0) { const rn = E.boss.art === 'Gilded' && E.phase > 2 ? 'bald' : 'roar'; if (E.act?.n !== rn) { E.act = { n: rn, t: 0 }; if (E.phase > 2 && E.boss.mech === 'gate') doorHurt(E, 1e12); } E.act.t += dt; E.aimAt = null; return; }
@@ -235,6 +236,6 @@ export function gateHit(E, dmg, dir, role) {
 }
 // (NOTES 577) one that goes about by itself between two moves
 export const ownWalk = (E, dt, P) => { if (E.boss.art !== 'Skarn') return false; skarnWalk(E, dt, P); return true; };
- export { captainHit }; 
+ export { captainHit, sirenHit };
 export { grannyHit, skarnHit, hollowHit, toadHit, stagHit, lampHit, gafferHit, moleHit, giltHit };
 void DATA; void _q;

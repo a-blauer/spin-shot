@@ -15,7 +15,7 @@ import { LOOKS } from './floorlooks.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), R = Math.random, UP = V3(0, 1, 0), WATER = [0.55, 0.85, 0.95], FOAM = [0.86, 0.97, 1], ZAP = [0.55, 0.95, 1];
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, k), ahead = (y) => V3(Math.sin(y), 0, Math.cos(y));
 // (NOTES 596) the same under water: bubbles, and what lies on the ground stirred up
-export function bubbles(G, at, k = 1, up = 1) { const n = Math.round(11 * Math.min(2.4, k)); for (let i = 0; i < n; i++) { const a = R() * 6.283, s = (60 + 230 * R()) * Math.sqrt(k), z = 7 + 15 * R() * Math.sqrt(k); G.fx.add({ pos: V3(at.x + Math.cos(a) * 24 * k, at.y + 8, at.z + Math.sin(a) * 24 * k), vel: V3(Math.cos(a) * s, (90 + 210 * R()) * up, Math.sin(a) * s), drag: 1.6, gravity: -190, life: 0.8 + 0.9 * R(), size0: z, size1: z * 1.3, c0: [0.88, 1, 1, 0.75], c1: [0.9, 1, 1, 0], tex: 'FX_Ring', kind: 'sprite' }); } }
+export function bubbles(G, at, k = 1, up = 1) { const n = Math.round(11 * Math.min(2.4, k)); for (let i = 0; i < n; i++) { const a = R() * 6.283, s = (60 + 230 * R()) * Math.sqrt(k), z = 7 + 15 * R() * Math.sqrt(k); G.fx.add({ pos: V3(at.x + Math.cos(a) * 24 * k, at.y + 8, at.z + Math.sin(a) * 24 * k), vel: V3(Math.cos(a) * s, (90 + 210 * R()) * up, Math.sin(a) * s), drag: 1.6, gravity: -190, life: 0.8 + 0.9 * R(), size0: z, size1: z * 1.3, c0: [0.88, 1, 1, 0.75], c1: [0.9, 1, 1, 0], tex: 'FX_Bubble', kind: 'sprite' }); } }
 const SANDY = [0.72, 0.63, 0.45];
 // water thrown up: drops and a little foam, the same everywhere in this chapter
 export function splash(G, at, k = 1, col = FOAM) {

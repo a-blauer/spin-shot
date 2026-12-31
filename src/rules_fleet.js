@@ -161,7 +161,7 @@ export class DrownedFleet extends Journey {
   }
   fore(live) { if (this.k > 0) return; this.k = 1; this.go1 = this.t; const M = this.ms.L[FORE]; M.keep = 2; M.bridge = true; this.ms.fell(M, 0, live); }
   // the mast lies: over it one can go
-  over(i, live) { if (this.cross[i]) return; this.cross[i] = true; if (i) return; this.walk.visible = true; this.gate.visible = false; for (const f of this.shutA) f(); this.T_.slabs[0].on = true; this.g.narrowDirty = true; this.g.flowTimer = 0; if (live) { for (const y of [WALK.y0, WALK.y1]) for (const e of [-1, 0, 1]) { const p = this.w(e * 400, y, 40); this.chips(p, 9, [[0.58, 0.44, 0.30], [0.72, 0.58, 0.42], [0.64, 0.25, 0.18]], 900, 44); this.g.fx.dust(p, [0.62, 0.55, 0.44], 320); } } }
+  over(i, live) { if (this.cross[i]) return; this.cross[i] = true; if (i) return; this.walk.visible = true; this.gate.visible = false; for (const f of this.shutA) f(); this.T_.slabs[0].on = true; this.T_.relay(); this.g.narrowDirty = true; this.g.flowTimer = 0; if (live) { for (const y of [WALK.y0, WALK.y1]) for (const e of [-1, 0, 1]) { const p = this.w(e * 400, y, 40); this.chips(p, 9, [[0.58, 0.44, 0.30], [0.72, 0.58, 0.42], [0.64, 0.25, 0.18]], 900, 44); this.g.fx.dust(p, [0.62, 0.55, 0.44], 320); } } }
   ropes(live) { if (this.k > 1) return; this.k = 2; this.go1 = this.t; this.cross[1] = true; this.sw.drop(live); }
   foam(a) { if (!Array.isArray(a)) return; const p = this.abs(clamp(+a[0] || 0, -5e3, 5e3), clamp(+a[1] || 0, -12e3, 12e3), 0); if (p.distanceToSquared(this.g.camera.position) > 2e7) return; (this.boil = this.boil || []).push({ p, t: 0 }); }
 

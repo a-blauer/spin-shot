@@ -2,7 +2,7 @@
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); from kit import *; import json
 OUT = sys.argv[1]; reset(); world('#a08c78', 0.8); R = random.Random(11)
 T = math.radians(50); K = 1 / math.sin(T); W, H = 16.0, 9.0   # picture units across and up; world y = up * K
-L = {26: (2.75, 1.55), 27: (8.1, 1.45), 28: (13.25, 2.0), 29: (10.9, 3.95), 30: (5.2, 4.1), 31: (2.35, 5.58), 32: (6.75, 7.0), 33: (11.05, 6.78)}
+L = {26: (2.75, 1.55), 27: (8.1, 1.45), 28: (13.25, 2.0), 29: (10.9, 3.95), 30: (5.2, 4.1), 31: (2.35, 5.58), 32: (6.75, 7.0), 33: (11.05, 6.78), 34: (14.0, 7.25)}
 P = {n: np.array([x, y * K]) for n, (x, y) in L.items()}
 def cr(p0, p1, p2, p3, t): return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3)
 def curve(A, n=20): A = [np.array([a, b * K]) for a, b in A]; A = [2 * A[0] - A[1]] + A + [2 * A[-1] - A[-2]]; return np.array([cr(*A[i:i + 4], t) for i in range(len(A) - 3) for t in np.linspace(0, 1, n, endpoint=False)] + [A[-2]])
@@ -96,6 +96,9 @@ for i in range(150): a = i / 150 * math.tau; q = .5 + .5 * math.sin(i * 1.7) * m
 ss = .062; sz = 1.86; put('mh_sunk', (x + .05, u * K - .10, sz), 172, s=ss, mat=vmat(.6, 0, True, 1.2, 1.04)); bb = ball(x + .05, u * K - .10, sz, .46, film('#f4ffff', '#c4f4fa', .01, .85, .03, .22), (1, 1, 1), 48); bb.visible_shadow = False; put('mh_chain', (x + .05, u * K - .10, sz - .44), 0, s=ss * 1.9, mat=vmat(.5, 0, True, 1.0, 1.0))
 for q, (a, r_, z_) in enumerate([(.4, .9, .55), (1.9, .95, .75), (3.6, .85, .5), (5.0, .9, .85), (2.7, .5, 1.05), (.9, .4, .95)]): ball(x + math.cos(a) * r_, u * K + math.sin(a) * r_, z_, .035 + .012 * (q % 3), film('#ffffff', '#ffffff', .1, 1), (1, 1, 1), 16)
 sw = lambda nm, a, b, z, rot, s_: put(nm, (x + a, u * K + b, z), rot, s=s_, mat=vmat(.6, 0, True, 1.2, 1.06)); sw('f_FinSwim', -.66, -.52, .62, 74, .20); sw('f_FinSwim', .70, -.40, .74, -66, .19); sw('f_ShaSwim', .12, -.78, .46, 84, .19)
+# the Shell Theatre (NOTES 599): the big shell open, its lower half the stage; and she is singing, on the cord one takes for a rope
+x, u = L[34]; ts = .0292; put('mh_stage', (x, u * K, .06), 180, s=ts, mat=vmat(.6, 0, True, 1.16, 1.04)); tz = .06 + 6.296 * ts + .004; put('f_Siren', (x, u * K - .07, tz), 5, s=.165, mat=vmat(.6, 0, True, 1.24, 1.06))
+for i, (dx, dy, r_) in enumerate([(-.62, -.86, 172), (-.30, -.96, 184), (.34, -.92, 190), (.66, -.84, 166), (-.98, -.62, 140), (1.0, -.60, 216)]): put('f_FinJeer' if i % 2 else 'f_FinRow2', (x + dx, u * K + dy, tz), r_, h=.25, mat=vmat(.6, 0, True, 1.1, 1.02))
 # ---- the goblins' hills
 for nm, x, u, s in [('mr_mesa1', 7.1, 3.05, .085), ('mr_mesa0', 10.72, 2.36, .07), ('mr_mesa2', 9.3, 2.95, .075), ('mr_mesa3', 15.1, 3.2, .08), ('mr_mesa2', 12.85, 4.62, .08), ('mr_butte0', .55, 2.35, .08), ('mr_butte1', 15.4, 3.9, .08), ('mr_butte3', .5, 4.35, .07), ('mr_butte2', 14.4, 4.55, .07), ('mr_butte1', 2.6, 2.75, .06), ('mr_butte0', 11.3, 1.5, .05), ('mr_arch', 3.05, 4.40, .08), ('mr_table', 8.75, 3.85, .08), ('mr_needle', 6.6, 4.05, .07), ('mr_needle', 15.2, 1.2, .07), ('mr_table', 7.0, .5, .05)]: at(nm, x, u, 0, s)
 KEEP = [(x26, y26, 2.75, .95) for x26, y26 in [L[26]]] + [(5.6, .66, .75, .5)] + [(L[27][0], L[27][1], 2.4, .8)] + [(L[28][0], L[28][1] - .7, 1.5, 1.9)] + [(L[29][0], L[29][1] + .1, 1.75, 1.0), (L[29][0], 3.35, 1.7, .4)] + [(L[30][0], L[30][1] + .1, 1.35, 1.2)]   # nothing of the land's own on top of what is told there
@@ -108,7 +111,7 @@ for names, h0, n in [(('mr_boul', 'mr_boul2'), (.12, .3), 46), (('mr_juni', 'mr_
         if any(abs(x - q[0]) < q[2] and -.45 < y / K - q[1] < q[3] for q in KEEP) or dr[i, j] < .30 or dw[i, j] < .34 or off[i, j] > -.36 or min(math.hypot((x - p[0]) / 1.5, y - p[1] - .3) for p in lvl) < 1.0 or any((x - q[0]) ** 2 + (y - q[1]) ** 2 < .06 for q in placed): continue
         placed.append((x, y)); c += 1; at(R.choice(names), x, y / K, R.uniform(0, 360), h=R.uniform(*h0))
 # ---- the sea: stacks of rock out of the water
-for nm, x, u, s in [('mr_butte2', 13.9, 6.1, .045), ('mr_needle', 14.6, 6.5, .06), ('mr_boul', 9.4, 5.9, None), ('mr_boul', 6.1, 6.6, None)]: at(nm, x, u, 30, s or .1, h=None if s else .26, sat=.7, val=.95)
+for nm, x, u, s in [('mr_butte2', 15.55, 6.0, .045), ('mr_needle', 12.35, 5.75, .05), ('mr_boul', 9.4, 5.9, None), ('mr_boul', 6.1, 6.6, None)]: at(nm, x, u, 30, s or .1, h=None if s else .26, sat=.7, val=.95)
 for nm, x, u, s in [('mh_stack0', .75, 7.55, .055), ('mh_stack2', 3.35, 8.15, .05), ('mh_stack1', 1.65, 8.35, .042)]: put(nm, (x, u * K, -.08), 30 * x, s=s, mat=vmat(.6, 0, True, 1.0, 1.0))
 put('mh_buoy', (3.05, 7.15 * K, -.03), 20, s=.12, mat=vmat(.6, 0, True, 1.1, 1.02))
 sun((38, 18, 30), 3.4, '#ffe6bc', 5); area((-6, -6, 14), (8, 6, 0), 10, 900, '#bcd6ff'); area((22, 14, 9), (9, 7, 0), 6, 900, '#ffc070')

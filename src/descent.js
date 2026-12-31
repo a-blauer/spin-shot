@@ -50,7 +50,7 @@ export const REGIONS = [
   { name: 'Under the Hill', strain: 3, dests: ['Copperdeep Mine', 'Glimmer Caves', 'The Old Hold', 'The Catacombs'] },
   { name: 'The Rot', strain: 4, dests: ['Under the Wing', 'The Dragon’s Hoard', 'The Ribs', 'The Skull'] },
   { name: 'The Goblin Hills', strain: 0, dests: ['The Red Road', 'Flingtown', 'The Bowl', 'Granny\u2019s Garden', 'The Big Throne'] },   // (NOTES 569) from here on it is other people's trouble: a region with folk of its own (dest.js cast)
-  { name: 'The Sea', strain: 0, dests: ['Gull Harbor', 'The Drowned Fleet', 'The Sunken City'] },   // (NOTES 584)
+  { name: 'The Sea', strain: 0, dests: ['Gull Harbor', 'The Drowned Fleet', 'The Sunken City', 'The Shell Theater'] },   // (NOTES 584)
 ];
 const BOSS_ROOMS = [2, 4];
 const RAID_DEPTH = 17;   // the raid is fought as deep as two rooms past the last stretch of room 5

@@ -744,7 +744,7 @@ export class Game {
   spawnOne(at = null, plain = false) {
     const type = this.pickEnemyType();
     const fly = DATA.enemies[type].ai === 'Flyer', Ru = this.descent && this.descent.rule;
-    const loc = at || (Ru && Ru.spawnAt(fly)) || this.pickSpawn(fly);
+    const loc = at || (Ru && Ru.spawnAt(fly, type)) || this.pickSpawn(fly);
     if (!loc) return null;
     let elite = false;
     if (this.round >= (this.descent && HORDE ? 2 : 4) && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? Math.min(0.04 + 0.006 * (this.round - 2), 0.14) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites

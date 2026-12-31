@@ -8,6 +8,7 @@ import { WolfGait } from './wolf.js';
 import { TinyGait } from './tiny.js';
 import { GrannyGait } from './granny.js';
 import { CapGait } from './captain.js';
+import { SirGait, MawGait } from './siren.js';
 import { KingGait } from './king.js';
 import { seaStyles, seaGaits, seaStances } from './sea_moves.js';
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, clamp = (x, a, b) => max(a, min(b, x)), mix = (a, b, t) => a + (b - a) * t;
@@ -116,7 +117,7 @@ Object.assign(STYLE, seaStyles(BASE));   // (NOTES 584) the seafolk
 
 // what one of them is in the middle of, told by name (kin.js: S.stance = { n, t }) and laid over all the rest. seat: he sits, his legs do not walk; spin: how far his whole body has
 // turned over (degrees); order: what goes over the wire is the place in ST
-export const ST = ['', 'ride', 'couch', 'lift', 'hurl', 'held', 'flee', 'cast', 'roll', 'cheer', 'toss', 'push', 'sit', 'light', 'wave', 'cower', 'doze', 'puff', 'gulp', 'saw', 'charge', 'aim', 'throw', 'whizz', 'sting', 'shot', 'bite', 'sawb', 'row', 'jeer', 'leap', 'rush', 'bowl', 'slide', 'swim', 'dart', 'coil'];
+export const ST = ['', 'ride', 'couch', 'lift', 'hurl', 'held', 'flee', 'cast', 'roll', 'cheer', 'toss', 'push', 'sit', 'light', 'wave', 'cower', 'doze', 'puff', 'gulp', 'saw', 'charge', 'aim', 'throw', 'whizz', 'sting', 'shot', 'bite', 'sawb', 'row', 'jeer', 'leap', 'rush', 'bowl', 'slide', 'swim', 'dart', 'coil', 'seat', 'peek'];
 export const STANCES = {
   // on a boar: the lance held high as he goes, his free hand on the horn of the saddle
   ride(o, G, t) { G.seat = 1; const b = sin(G.t * 9 + G.k); set(o, AF, -26 + 4 * b, 0, 16, -44, -34); set(o, AB, -34, 22, -6, -34 + 4 * b, 0); o[TR] = 6 + 3 * b; o[TR + 1] = 0; o[TR + 2] = 3 * sin(G.t * 4.5); o[HD] = -4 - 3 * b; o[UP] = 0; o[JAW] = 6 + 5 * abs(b); },
@@ -191,7 +192,7 @@ export class Gait {
   // hip and knee from where the foot is
   feet(o) {
     const L = this.legs_, d = this.duty, sp = this.len, Y = this.S, lift = mix(Y.lift[0], Y.lift[1], this.r) * this.leg, st = o[STEP];
-    if (this.seat) { const b = 5 * sin(this.t * 9 + this.k); o[SPLAY] = this.seat > 1 ? 14 : 36; for (const [n, q] of Object.entries(L)) { q.p = this.seat > 1 ? -84 : -58 + b; q.k = this.seat > 1 ? 62 : 74 - b; q.f = -6; q.oy = q.oz = 0; } return; }
+    if (this.seat) { const b = 5 * sin(this.t * 9 + this.k); o[SPLAY] = this.seat > 1 ? 14 : 36; for (const [n, q] of Object.entries(L)) { q.p = this.seat > 3 ? 8 : this.seat > 1 ? -84 : -58 + b; q.k = this.seat > 3 ? 112 : this.seat > 2 ? 82 : this.seat > 1 ? 62 : 74 - b; q.f = this.seat > 3 ? 34 : -6; q.oy = q.oz = 0; } return; }
     for (const [n, q] of Object.entries(L)) { const sd = n.endsWith('Front') ? 1 : -1, at = sd > 0 ? LF : LB; if (Y.four) { const p = o[TR] * D2R, C = cos(p), S = sin(p); q.oy = q.dy * C - q.dz * S - q.dy; q.oz = q.dy * S + q.dz * C - q.dz; } let u = (this.ph / TAU + (Y.four ? mix(TROT[n], GALLOP[n], this.r) : sd > 0 ? 0 : 0.5)) % 1; if (u < 0) u += 1; let z, y, f;
       if (u < d) { const v = u / d; z = mix(0.5, -0.5, v) * sp; y = 0; f = v < 0.12 ? -16 * (1 - v / 0.12) * this.r : v > 0.72 ? 38 * ((v - 0.72) / 0.28) ** 1.4 : 0; if (v > 0.72) y = 0.10 * this.leg * ((v - 0.72) / 0.28) ** 2 * (0.4 + 0.6 * this.r); }      // it stands; the heel comes up at the end
       else { const v = (u - d) / (1 - d), e = ease(v); z = mix(-0.5, 0.5, e) * sp; y = sin(Math.PI * min(1, v * 0.92 + 0.06)) * lift + 0.10 * this.leg * (1 - v) ** 2 * (0.4 + 0.6 * this.r); f = mix(38, -18 * (0.3 + 0.7 * this.r), ease(v * 1.15)); }
@@ -250,4 +251,4 @@ const ROLE = ['Body', 'Body', 'Body', 'Head', 'Head', 'Ears', 'Ears', 'ArmFront'
 const turned = (F) => { const X = []; for (const [r, b, sd] of LIMBS) { const a = (F.spread[r] || 0) * sd * D2R, q = F.at[r]; if (!a || !q) continue; const m = new THREE.Matrix4().makeRotationZ(-a); m.premultiply(new THREE.Matrix4().makeTranslation(q.p[0], q.p[1], q.p[2])); m.multiply(new THREE.Matrix4().makeTranslation(-q.p[0], -q.p[1], -q.p[2])); X[b] = X[b + 1] = X[b + 2] = m; } return X; };
 export const folkFrame = (n) => { FR.n = n; };
 let SEA = null;
-export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : B.creature === 'King' ? new KingGait(B) : B.creature === 'Captain' ? new CapGait(B) : new ((SEA || (SEA = seaGaits(Gait)))[B.creature] || Gait)(B));
+export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : B.creature === 'King' ? new KingGait(B) : B.creature === 'Captain' ? new CapGait(B) : B.creature === 'Siren' ? new SirGait(B) : B.creature === 'Maw' ? new MawGait(B) : new ((SEA || (SEA = seaGaits(Gait)))[B.creature] || Gait)(B));
