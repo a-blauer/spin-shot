@@ -1,6 +1,7 @@
 # The Brinewitch: older than the harbor. Hair of weed, a crown of red coral, a dress of old nets and sailcloth; on her staff a pearl in a shell that is never dark. She sings the small ones up out of puddles.
 from sea_kit import *
 M = Folk('brinewitch', 178, grain=1.05, seed=67); M.part('Body', (0, 66, -6)); M.part('Head', (0, 116, 8), [[0, 124, 14], [0, 110, 14]]); M.part('Ears', (0, 133, 10))
+M.dye = {'skin': [0x4a988a, 0x5a8aa2, 0x6a9a6a], 'cloth': [0x6a2e4a, 0x2e4a6a, 0x7a3a2e]}
 M.trunk([(2, -9, 33, 28, 0), (20, -9, 27, 23, 0.02), (42, -7, 21, 18, 0.05), (62, -6, 17.4, 14.4, 0.08), (82, -4, 16.8, 13, 0.06), (98, 0, 18.8, 13, 0), (108, 4, 15.6, 11, 0), (114, 7, 9.6, 8, 0)], k=16, col=CL0, mat=CLOTH, ragged=8, fold=0.20, ends=('open', 'round'), tag='robe', lit=0.2); M.sew('robe', ('robe', 'sleeve'), tris=(3800, 1200))
 weedskirt(M, 64, -6, 18.4, 15.6, 40, n=12, cols=(KELPD, KELP, KELPL), wd=0.8); M.belt(65, -6, 19.4, 16.4, 4.4, b=0.10, col=ROPE_, mat=ROPE)
 for i, (x, y, r) in enumerate(((0, 63.5, 6.4), (-9.5, 64, 4.6), (9.5, 64, 4.6))): scallop(M, (x, y, 14.5 - 0.02 * x * x), (x * 0.05, 0.05, 1), r, 'Body', k=6)

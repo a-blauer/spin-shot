@@ -301,7 +301,7 @@ function kindFor(creature) {
       list.push(K); } KINDS.set(creature, list); return list; }
   for (const D of PARTS) { if (D.creature !== creature) continue; const m = Atlas.meta[D.tex]; if (!m || !Atlas.tex[m.atlas]) { list.push(null); continue; }
     const S = sculpt(D, D.role), K = { geo: S.geo, thick: S.thick, tris: S.tris, atlas: m.atlas, n: 0 }; makeMesh(K, 24); list.push(K); }
-  KINDS.set(creature, list); return list;
+  if (list.length) KINDS.set(creature, list); return list;   // (NOTES 586) nobody knows it yet: ask again next time
 }
 let FRAME = 0;   // counts drawn frames: a creature's hit shapes are posed once a frame
 const FRUST = new THREE.Frustum(), _pv = new THREE.Matrix4(), _sph = new THREE.Sphere(), CAMP = new THREE.Vector3();
@@ -374,14 +374,19 @@ const BEASTS = new Set('TimberWolf Lion CinderHound Rat Bullfrog Skitterling Web
 const CAPPED = new Set(['Rotcap', 'Inkcap', 'B_BroodMother', 'Sporeling', 'Puffball', 'Shelfshield']);
 export class Body3D extends Puppet {
   constructor(creature, scale, tint, aura, auraSize) {
-    super(creature, scale, tint, aura, auraSize);
-    this.is3D = true; this.creature = creature; this.facing = 1; this.beast = BEASTS.has(creature) || !!(BLIGHT.get(creature) && BLIGHT.get(creature).beast); this.sculpted = BLIGHT.has(creature); this.leanK = BLIGHT.has(creature) ? BLIGHT.get(creature).lean : 1; this.reachK = BLIGHT.has(creature) ? BLIGHT.get(creature).reach ?? 1 : 1; this.capped = CAPPED.has(creature); this.nod = creature === 'B_MirrorQueen' ? 0.3 : 1; this.deathWay = deathWay(this, creature); this.strainC = strainRGB(0); this.hasLegs = this.parts.some((q) => q.role === 'LegFront' || q.role === 'LegBack');
+    super(creature, scale, tint, aura, auraSize); this.creature = creature; this.yaw3 = Math.random() * 6.283; this.form();
+  }
+  // (NOTES 586) A body can be asked for before the file its creature is in has come (a level makes its boars while it is built, and the goblins' file is read after that). It has nothing to show until then, and takes its shape
+  // with the first tick after. It used to stay without one for good, and because an empty list was remembered for its kind, everything of that kind made later was drawn as a few white discs
+  wake() { this.late = false; this.cut(this.creature); this.form(); }
+  form() {
+    const creature = this.creature, scale = this.baseScale;
+    this.is3D = true; this.facing = 1; this.beast = BEASTS.has(creature) || !!(BLIGHT.get(creature) && BLIGHT.get(creature).beast); this.sculpted = BLIGHT.has(creature); this.leanK = BLIGHT.has(creature) ? BLIGHT.get(creature).lean : 1; this.reachK = BLIGHT.has(creature) ? BLIGHT.get(creature).reach ?? 1 : 1; this.capped = CAPPED.has(creature); this.nod = creature === 'B_MirrorQueen' ? 0.3 : 1; this.deathWay = deathWay(this, creature); this.strainC = strainRGB(0); this.hasLegs = this.parts.some((q) => q.role === 'LegFront' || q.role === 'LegBack');
     this.kind = SCENE && PARTS ? kindFor(creature) : null;
     this.jointed = !!(this.sculpted && this.kind && this.kind.some((K) => K && K.joint));
-    if (!this.kind || !this.kind.some(Boolean)) { this.is3D = false; this.kind = null; return; }   // no art to sculpt from: stay a cut-out
+    if (!this.kind || !this.kind.some(Boolean)) { this.is3D = false; this.kind = null; this.late = !BLIGHT.has(creature); return; }   // no art to sculpt from: stay a cut-out
     const B = this.parts.find((p) => p.role === 'Body') || this.parts[0];
     this.bodyR = Math.max(18, B.size[0] * 0.42) * scale;
-    this.yaw3 = Math.random() * 6.283;
     if (creature === 'B_Barkhide' || creature === 'B_Gatekeeper') this.plates = 4;
     if (isFolk(creature)) { this.folk = true; this.strainC = dyeOf(creature); this.gait = gaitFor(this); }
     this.actor = actorFor(this);   // (NOTES 448) a boss of the chapters moves by its own poses (bossact.js)
@@ -478,6 +483,7 @@ export class Body3D extends Puppet {
     J.vx = J.vx * 0.4 + dx / L * v; J.vz = J.vz * 0.4 + dz / L * v; const n = Math.hypot(J.vx, J.vz); if (n > V) { J.vx *= V / n; J.vz *= V / n; }
   }
   tick(dt, feet, S) {
+    if (this.late && BLIGHT.has(this.creature)) this.wake();
     super.tick(dt, feet, S);
     if (!this.is3D) return;
     if (this.jo) { const J = this.jo, h = Math.min(0.05, dt); J.vx -= (J.x * 420 + J.vx * 20) * h; J.vz -= (J.z * 420 + J.vz * 20) * h; J.x += J.vx * h; J.z += J.vz * h; if (Math.abs(J.x) + Math.abs(J.z) + Math.abs(J.vx) + Math.abs(J.vz) < 0.5) this.jo = null; }

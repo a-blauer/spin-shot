@@ -1,11 +1,12 @@
 # The Pincher: a crab as wide as a door. Six legs in two sets that take turns; one claw he holds before him like a shield, one to pinch with; eyes on stalks that look round it; barnacles, weed and somebody's anchor chain on his back.
 from sea_kit import *
-M = Folk('pincher', 128, grain=1.05, seed=41); M.spread = {'Arm': 0.0, 'Leg': 0.0}
+M = Folk('pincher', 128, grain=1.05, seed=41); M.spread = {'Arm': 0.0, 'Leg': 0.0}; also(M, 'whisker')
+M.dye = {'skin': [0xc8482e, 0xd8662e, 0xb43a3c], 'cloth': [0x7a4a2a]}
 M.part('Body', (0, 56, 0)); M.part('Head', (0, 66, 24), [[0, 70, 30], [0, 58, 30]]); M.part('Ears', (0, 76, 24)); M.part('LegFront', (0, 58, 0), None); M.part('LegBack', (0.01, 58, 0), None)
 SP = lambda q: math.sin(q[0] * 0.13 + 2) * math.sin(q[2] * 0.15 + 1) + 0.35 * math.sin(q[0] * 0.31 + q[2] * 0.22)
 def skin(q, n, t):
     dn = sstep(0.0, -0.6, float(n[1])); c = mixc(M.st(0), sh(M.pale, 1.08), 0.85 * dn); return sh(c, 0.72) if dn < 0.2 and q[1] > 60 and SP(q) > 0.52 else (mixc(c, M.pale, 0.25) if dn < 0.2 and SP(q) < -0.62 else c)
-M.trunk([(40, -2, 27, 17, 0.0), (46, -1, 43, 26, 0.04), (54, 0, 52, 32, 0.08), (62, 0, 54, 33, 0.10), (70, -1, 49, 30, 0.08), (78, -3, 39, 24, 0.04), (84, -5, 26, 16, 0.0), (87, -6, 12, 8, 0.0)], k=22, paint=skin, sq=0.92)
+M.trunk([(37.6, -2, 6, 4, 0.0), (38.6, -2, 17, 11, 0.0), (41, -2, 28, 18, 0.0), (46, -1, 43, 26, 0.04), (54, 0, 52, 32, 0.08), (62, 0, 54, 33, 0.10), (70, -1, 49, 30, 0.08), (78, -3, 39, 24, 0.04), (84, -5, 26, 16, 0.0), (87, -6, 12, 8, 0.0)], k=22, paint=skin, sq=0.92)
 # ridges over the shell, and thorns along its rim
 for x0, z0, x1, z1 in ((0, 26, 0, -26), (-22, 20, -26, -16), (22, 20, 26, -16)): M.strand(M.lay([(lerp(x0, x1, u), 100, lerp(z0, z1, u)) for u in np.linspace(0, 1, 6)], -1.2, (0, 1, 0)), [(2.0, 1.6), (3.6, 2.6), (4.0, 2.8), (3.8, 2.6), (3.2, 2.2), (1.6, 1.2)], 'Body', lambda q, n, t: sh(M.st(0), 0.92), sec=ngon(6), n=9, mat=GSKIN, up=(0, 1, 0), ends=('round', 'round'), rigid=True, tag='ridge')
 for s in (-1, 1):
@@ -14,7 +15,7 @@ for s in (-1, 1):
 M.hull((0, 62, 31), (17, 9.5, 7), 'Head', skin, k=20, jit=0.04, mat=GSKIN, tag='skull', bev=0.08); M.hr = 14
 for s in (-1, 1):
     M.shard([(s * 1.0, 65, 38), (s * 7.6, 64, 36.4), (s * 7.0, 54, 36), (s * 3.4, 50.5, 37), (s * 0.8, 53, 38)], (s * 0.16, -0.10, 1), 2.6, 'Head', sh(M.st(3), 0.96), mat=GSKIN, tag='jaw', dome=1.4, back=True)
-    M.strand([(s * 5, 66, 36), (s * 10, 71, 47), (s * 21, 72, 56), (s * 33, 66, 60)], [1.0, 0.8, 0.55, 0.15], 'Head', sh(M.st(0), 0.72), sec=ngon(4), n=8, mat=HORN, ends=('open', 'point'), bev=0, rigid=True, tag='whisker')
+    M.strand([(s * 5, 66, 36), (s * 10, 71, 47), (s * 21, 72, 56), (s * 33, 66, 60)], [1.0, 0.8, 0.55, 0.15], 'Head', sh(M.st(0), 0.72), sec=ngon(4), n=8, mat=GSKIN, ends=('open', 'point'), bev=0, rigid=True, tag='whisker')
     # an eye on a stalk
     a, b = V(s * 10, 70, 27), V(s * 15.5, 91, 33); M.strand([a - (b - a) * 0.15, lerp(a, b, 0.5) + V(s * 1.0, 0, 1.0), b], [4.2, 3.0, 3.6], 'Ears', skin, sec=ngon(7), n=6, mat=GSKIN, ends=('open', 'round'), rigid=True, tag='ear'); fisheye(M, b + V(0, 4.5, 1), 6.6, (s * 0.25, 0.05, 1), 'Ears', M.st(0), yc=hexc(0xffcf3a), pup=0.40, lid=0.44, slant=0.40, s=s)
 M.earr = (15, 24); M.jnt['Ears'] = [[10, 70, 27], [16, 94, 34]]

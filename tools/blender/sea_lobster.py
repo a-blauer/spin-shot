@@ -1,6 +1,7 @@
 # The Harpooner: a lobster on his hind legs, in his own armour. One claw; on the other arm a ship's swivel gun with a harpoon in it. Feelers longer than he is, a moustache of small legs.
 from sea_kit import *
-M = Folk('harpooner', 186, grain=1.05, seed=61)
+M = Folk('harpooner', 186, grain=1.05, seed=61); also(M, 'limb', 'goatee', 'feeler')
+M.dye = {'skin': [0xa8342a, 0xb84426, 0x8e2e3a], 'cloth': [0x7a4a2a]}
 M.part('Body', (0, 74, -6)); M.part('Head', (0, 134, 6), [[0, 146, 14], [0, 130, 14]]); M.part('Ears', (0, 152, 14)); M.part('Tail', (0, 78, -20), None)
 def skin(q, n, t):
     f = sstep(0.35, 0.90, float(n[2])) * sstep(118, 92, float(q[1])); c = mixc(M.st(0), sh(M.pale, 1.0), 0.65 * f); w = math.sin(q[0] * 0.21 + 1) * math.sin(q[1] * 0.17) + 0.5 * math.sin(q[2] * 0.27 + q[1] * 0.1); return sh(c, 0.76) if w > 0.62 else c
@@ -10,7 +11,7 @@ for i in range(4): y = 66 + 8.6 * i; w, d = 19.8 + 0.9 * i, 16.6 + 0.4 * i; M.st
 M.strand(M.lay([(0, 134, 9), (0, 124, 9), (0, 114, 9), (0, 104, 9)], -1.0), [(2.4, 1.8), (3.8, 2.8), (3.8, 2.8), (2.0, 1.4)], 'Body', skin, sec=ngon(6), n=8, mat=GSKIN, up=(0, 0, 1), ends=('round', 'round'), rigid=True, tag='keel')
 for s in (-1, 1):
     for i, (y, L) in enumerate(((134, 9), (125, 8), (115, 6.5))): b = V(s * (24.5 + 1.2 * i), y, -2); d = unit(V(s, 0.55, -0.1)); M.strand([b - d * 4, b + d * L * 0.5, b + d * L + V(0, 1.5, 0)], [(4.4, 4.0), (2.4, 2.2), (0.25, 0.25)], 'Body', lambda q, n, t, b=b: mixc(M.st(0), NEEDLE[0], 0.8 * sstep(2, 8, float(np.linalg.norm(V(q) - b)))), sec=ngon(6), n=4, mat=GSKIN, up=(0, 1, 0), ends=('open', 'round'), rigid=True, tag='thorn')
-    for i in range(3): a = V(s * 15, 92 - 11 * i, 9); M.strand([a, a + V(s * 5, -5, 8), a + V(s * 3.4, -13, 11), a + V(s * 0.6, -18, 9)], [(2.0, 1.7), (1.9, 1.6), (1.5, 1.2), (0.3, 0.3)], 'Body', sh(M.st(2), 0.92), sec=H5, n=8, mat=HORN, ends=('round', 'point'), bev=0, rigid=True, tag='limb')
+    for i in range(3): a = V(s * 15, 92 - 11 * i, 9); M.strand([a, a + V(s * 5, -5, 8), a + V(s * 3.4, -13, 11), a + V(s * 0.6, -18, 9)], [(2.0, 1.7), (1.9, 1.6), (1.5, 1.2), (0.3, 0.3)], 'Body', sh(M.st(2), 0.92), sec=H5, n=8, mat=GSKIN, ends=('round', 'point'), bev=0, rigid=True, tag='limb')
 # ---- the tail: rings, and a fan of five plates
 TP = [(0, 78, -20), (0, 68, -33), (0, 54, -43), (0, 40, -48), (0, 28, -50)]
 M.strand(TP, [(15.5, 13.5), (14.0, 11.5), (12.4, 9.8), (10.6, 8.2), (8.0, 6.0)], 'Tail', skin, sec=ngon(10), n=9, mat=GSKIN, up=(0, 1, 0.5), ends=('round', 'round'), tag='tail', lit=0.3)
@@ -23,20 +24,20 @@ M.strand([(0, 156, 12), (0, 160, 25), (0, 164.5, 40)], [(9.0, 6.6), (5.6, 4.2), 
 for s in (-1, 1):
     for i in range(3): b = V(s * (6.6 - 1.5 * i), 160.5 + 1.2 * i, 19 + 6 * i); M.strand([b, b + V(s * 3.2, 3.6, 3.4)], [(1.5, 1.5), (0.2, 0.2)], 'Head', NEEDLE[0], sec=ngon(5), n=3, mat=BONE, up=(0, 0, 1), ends=('open', 'point'), bev=0, rigid=True, tag='nail_')
     a, b = V(s * 8.5, 152, 22), V(s * 14.5, 157, 31); M.strand([a - (b - a) * 0.3, lerp(a, b, 0.5), b], [3.6, 2.9, 3.6], 'Head', skin, sec=ngon(7), n=5, mat=GSKIN, ends=('open', 'round'), rigid=True, tag='skull'); fisheye(M, b + V(s * 0.8, 1.2, 1.4), 5.4, (s * 0.55, 0.10, 0.85), 'Head', M.st(0), yc=hexc(0xffd24a), pup=0.40, lid=0.42, slant=0.5, s=s)
-    M.strand([(s * 5, 148, 27), (s * 13, 154, 40), (s * 30, 172, 46), (s * 52, 184, 26), (s * 66, 176, -8), (s * 72, 150, -38)], [2.6, 2.0, 1.6, 1.2, 0.8, 0.2], 'Ears', lambda q, n, t: mixc(M.st(0), sh(M.st(0), 0.62), 0.5 + 0.5 * math.sin(q[0] * 0.5)), sec=ngon(5), n=26, mat=HORN, ends=('round', 'point'), bev=0, rigid=True, tag='feeler')
-    for i in range(4): a = V(s * (1.8 + 2.4 * i), 143.5 + 0.8 * i, 27 - 1.6 * i); M.strand([a, a + V(s * (1.5 + 1.2 * i), -5, 5), a + V(s * (2.0 + 1.6 * i), -14 + 1.5 * i, 5), a + V(s * (0.6 + 1.6 * i), -21 + 2 * i, 3)], [(2.0, 1.7), (2.1, 1.7), (1.6, 1.3), (0.3, 0.3)], 'Head', sh(M.st(3), 0.95 + 0.06 * (i % 2)), sec=H5, n=8, mat=HORN, ends=('round', 'point'), bev=0, rigid=True, tag='goatee')
+    M.strand([(s * 5, 148, 27), (s * 13, 154, 40), (s * 30, 172, 46), (s * 52, 184, 26), (s * 66, 176, -8), (s * 72, 150, -38)], [2.6, 2.0, 1.6, 1.2, 0.8, 0.2], 'Ears', lambda q, n, t: mixc(M.st(0), sh(M.st(0), 0.62), 0.5 + 0.5 * math.sin(q[0] * 0.5)), sec=ngon(5), n=26, mat=GSKIN, ends=('round', 'point'), bev=0, rigid=True, tag='feeler')
+    for i in range(4): a = V(s * (1.8 + 2.4 * i), 143.5 + 0.8 * i, 27 - 1.6 * i); M.strand([a, a + V(s * (1.5 + 1.2 * i), -5, 5), a + V(s * (2.0 + 1.6 * i), -14 + 1.5 * i, 5), a + V(s * (0.6 + 1.6 * i), -21 + 2 * i, 3)], [(2.0, 1.7), (2.1, 1.7), (1.6, 1.3), (0.3, 0.3)], 'Head', sh(M.st(3), 0.95 + 0.06 * (i % 2)), sec=H5, n=8, mat=GSKIN, ends=('round', 'point'), bev=0, rigid=True, tag='goatee')
 M.hull((0, 142, 20), (7.5, 5.0, 8), 'Head', skin, k=16, mat=GSKIN, tag='jaw', bev=0.08); M.earr = (10, 50); M.jnt['Ears'] = [[12, 152, 36], [50, 180, 26]]
 # ---- legs in plates
-for s in (-1, 1): M.leg(s, (11, 68, -6), (17.5, 41, 8), (15, 11, -5), 8.6, foot=(35, 18, 11), toes=3, turn=0.24, pad=(sh(M.st(0), 0.96), 1.25))
+for s in (-1, 1): M.leg(s, (11, 68, -6), (17.5, 41, 8), (15, 11, -5), 8.6, foot=(35, 18, 11), toes=3, turn=0.24)
 # ---- the claw, and the gun
 claw(M, skin, -1, 'ArmBack', (27, 124, 0), (46, 98, -4), (44, 84, 18), 8.4, 21, (-0.10, -0.10, 1.0)); M.boneof = {'ArmBack': clawbones(M, 'ArmBack')}
 a, e, w = M.arm(1, (27, 124, 0), (47, 99, -10), (45, 88, 16), 8.4, hand='fist', haft=(0, 1, 0.1), hs=1.0, aim=(-0.02, -0.04, 1.0)); f = unit(V(-0.03, -0.02, 1.0)); u = flat(V(0, 1, 0), f); x = cross(u, f); g0 = w + f * 2 + u * 2.5; M.hold()
-M.lathe([(0, -7), (4.0, -8), (7.4, -5), (8.8, 2), (8.4, 9), (9.3, 9.6), (9.3, 12.4), (8.0, 13), (7.0, 30), (7.8, 30.8), (7.8, 33.0), (6.9, 33.6), (6.5, 43), (8.6, 45), (8.8, 48.4), (6.4, 48.6), (5.4, 46), (5.2, 34)], g0, 'ArmFront', hexc(0xc0863c), axis=tuple(f), ahead=tuple(u), seg=14, mat=BRASS, tag='gun', crease=22)
+M.lathe([(0.05, 33.6), (5.0, 34), (5.4, 46), (6.4, 48.6), (8.8, 48.4), (8.6, 45), (6.5, 43), (6.9, 33.6), (7.8, 33.0), (7.8, 30.8), (7.0, 30), (8.0, 13), (9.3, 12.4), (9.3, 9.6), (8.4, 9), (8.8, 2), (7.4, -5), (4.0, -8), (0, -7)], g0, 'ArmFront', hexc(0xc0863c), axis=tuple(f), ahead=tuple(u), seg=14, mat=BRASS, tag='gun', crease=22)
 for t in (4, 21): q = g0 + f * t; M.strand([q + (x * math.cos(a) + u * math.sin(a)) * (9.6 if t < 9 else 8.4) for a in [i / 10 * TAU for i in range(10)]], (0.9, 2.0), 'ArmFront', ROPE_, sec=BLOCK, n=13, close=True, up=lambda p_, t_, q=q: unit(V(p_) - q), mat=ROPE, bev=0, rigid=True, tag='band')
-h0 = g0 + f * 36; h1 = g0 + f * 71; pole(M, h0, h1, 1.9, 'ArmFront', IROND, mat=IRON, k=6, tag='harpoon'); M.strand([h1 - f * 3, h1 + f * 3, h1 + f * 12], [(2.8, 1.8), (5.0, 1.6), (0.2, 0.2)], 'ArmFront', IRONL, sec=[(0, 1, 1), (90, 1, 1), (180, 1, 1), (270, 1, 1)], n=5, mat=IRON, up=tuple(u), ends=('round', 'point'), bev=0.05, rigid=True, tag='blade')
-for sg in (-1, 1): o = h1 + f * 4 + x * sg * 4.2; M.strand([o, o + x * sg * 4.6 - f * 7.5], [(1.4, 1.1), (0.15, 0.15)], 'ArmFront', IRONL, sec=ngon(4), n=2, mat=IRON, up=tuple(u), ends=('open', 'point'), bev=0, rigid=True, tag='nail_')
+M.part('Prop', tuple(float(q) for q in g0 + f * 36), None); h0 = g0 + f * 36; h1 = g0 + f * 71; pole(M, h0, h1, 1.9, 'Prop', IROND, mat=IRON, k=6, tag='harpoon'); M.strand([h1 - f * 3, h1 + f * 3, h1 + f * 12], [(2.8, 1.8), (5.0, 1.6), (0.2, 0.2)], 'Prop', IRONL, sec=[(0, 1, 1), (90, 1, 1), (180, 1, 1), (270, 1, 1)], n=5, mat=IRON, up=tuple(u), ends=('round', 'point'), bev=0.05, rigid=True, tag='blade')
+for sg in (-1, 1): o = h1 + f * 4 + x * sg * 4.2; M.strand([o, o + x * sg * 4.6 - f * 7.5], [(1.4, 1.1), (0.15, 0.15)], 'Prop', IRONL, sec=ngon(4), n=2, mat=IRON, up=tuple(u), ends=('open', 'point'), bev=0, rigid=True, tag='nail_')
 q = g0 + f * 0.5 + u * 8.5; M.strand([q, q + u * 4 - f * 1, q + u * 6.5 - f * 4], (0.8, 0.8), 'ArmFront', ROPE_, sec=H5, n=5, mat=ROPE, bev=0, rigid=True, tag='fuse'); i0 = len(M.P); M.hull(q + u * 7 - f * 4.4, (1.6, 1.6, 1.6), 'ArmFront', hexc(0xffb84a), k=8, mat=PLAIN, tag='spark', bev=0, lit=1.0); M.glow.update(range(i0, len(M.P))); M.let()
 # ---- a leather belt across him with two spare harpoons on his back
 M.strand(M.lay([(-22, 132, 9), (-13, 122, 9), (-3, 112, 9), (8, 101, 9), (17, 90, 9)], 0.8), (2.6, 0.9), 'Body', LEA, sec=[(10, 1, 1), (90, 0.8, 0), (170, 1, 1), (270, 0.6, 0)], n=11, mat=LEATHER, up=(0, 0.2, 1), ends=('round', 'round'), rigid=True, tag='strap', bev=0.08)
 for i, x0 in enumerate((-9, 3)): a, b = V(x0 + 7, 84, -30 - 2 * i), V(x0 - 14, 160 + 5 * i, -26 - 2 * i); pole(M, a, b, 1.6, 'Body', IROND, mat=IRON, k=6, tag='harpoon'); d = unit(b - a); M.strand([b - d * 2, b + d * 3, b + d * 11], [(2.4, 1.5), (4.4, 1.4), (0.2, 0.2)], 'Body', IRONL, sec=[(0, 1, 1), (90, 1, 1), (180, 1, 1), (270, 1, 1)], n=5, mat=IRON, up=(0, 0, 1), ends=('round', 'point'), bev=0.05, rigid=True, tag='blade')
-M.write('Harpooner', 186)
+M.write('Harpooner', 186, kids={'Prop': 'ArmFront'})

@@ -53,7 +53,7 @@ export const SIG = {
   },
   Copperhead: {
     name: 'Venom', short: 'Hits poison enemies, and the poison stacks. Poisoned enemies explode when they die. Elemental Damage makes the poison stronger.',
-    text: 'Each hit adds poison worth 40% of the hit over 3 s, up to 80% with Elemental Damage. The poison stacks. When a poisoned enemy dies, it explodes and passes half of its poison to nearby enemies.',
+    text: 'Each hit adds poison worth 40% of the hit over 3 s, up to 80% with Elemental Damage. The poison stacks. When a poisoned enemy dies, it explodes and passes half of its poison to nearby enemies. Poison passed on like this doesn’t stack and doesn’t spread again.',
     play: 'Hit several enemies and keep moving while the poison does its work. More bullets mean more poison. Crits don’t affect it.', fav: ['Serrated', 'Split Barrel', 'Extended Mag'], aff: { Multishot: 1.5, MagSize: 1.5 }, proc: { Bleed: 2 },
     post(p, E, C, g, h) { if (h.killed) return; const G = p.game; E.applyBleed(h.dealt * 0.4 * (1 + Math.min(1, Math.max(0, p.stat('ElementDamage')))) * (this.venomK || 1), false, 1); E.sgVenom = G.time + 3.2; if (G.time > (E.sgVfx || 0)) { E.sgVfx = G.time + 0.5; G.fx.puff(h.at, [0.45, 0.9, 0.3], 26, 0.4); } },
   },
@@ -473,10 +473,11 @@ export function sigDeath(p, E, head) {
   const L = E.sgLast;
   if (!E.sgKilled && L && T - L.t < 1.5 && L.C.sig && L.C.sig.kill) { E.sgKilled = true; L.C.sig.kill(p, E, L.C, L.C.g, { head: !!head, at, killed: true, dealt: 0, crit: false, dir: null }); }
   E.sgLast = null;
-  if (E.sgVenom > T && E.bleedDps > 0) {                                  // Copperhead: the poison moves on
-    const total = E.bleedDps * Math.max(0.5, E.bleedT) * 0.5;
+  const ven = E.sgVenom > T ? (E.bleeds || []).filter((b) => b[2] === 1) : [];   // Copperhead: the poison moves on. (NOTES 587) Only what bullets put there (1): what has jumped here (2) stays. All of it used to go on to everybody near, again and again, and a crowd was gone from one kill
+  if (ven.length) {
+    const total = ven.reduce((a, b) => a + b[0], 0) * Math.max(0.5, ...ven.map((b) => b[1])) * 0.5;
     G.fx.puff(at.clone().add(V3(0, 50, 0)), [0.45, 0.9, 0.3], 120, 0.7); G.fx.ring(E.feet(), 380, [0.45, 0.9, 0.3], 0.35);
-    for (const O of near(G, at, 380, E)) { O.applyBleed(total, false, 1); O.sgVenom = T + 3.2; }
+    for (const O of near(G, at, 380, E)) { const B = O.bleeds || [], i = B.findIndex((b) => b[2] === 2); if (i >= 0) { if (B[i][0] * B[i][1] >= total) continue; B.splice(i, 1); } O.applyBleed(total, true, 2); }   // one dose of this at a time, the stronger one
   }
   if (E.sgWild > T && E.burnT > 0) {                                      // Dragon's Breath: the fire moves on
     const dmg = E.sgWildD || 100, dps = E.burnDps;

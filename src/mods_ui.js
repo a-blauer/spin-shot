@@ -189,8 +189,9 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     const why = open ? P.text : `${P.text} ${!lv30 ? `Get this gun to level ${GUN_MAX}` : ''}${!lv30 && P.at > ml ? ' and reach' : !lv30 ? '' : 'Reach'}${P.at > ml ? ` mastery level ${P.at}` : ''} to use this look.`
     return `<div class="skbar"><p><b class="gkf">${esc(P.name)}</b><span>${esc(why)}</span></p><div>${L.map((k) => { const ok = k.id === '' || Meta.skinOpen(g, k.id); return `<button class="${k.id === on ? 'on' : ''} ${k.id === see ? 'see' : ''} ${ok ? '' : 'shut'}" data-skin="${k.id}" title="${esc(k.name)}">${sw3(k.sw)}${ok ? '' : ukLock('#fff3d6')}</button>`; }).join('')}<button class="skx" data-skopen="0" title="Close">&times;</button></div></div>`; };
   // (NOTES 443) your loadout's slots on the gun's picture: click one and this gun goes in it (a gun already in another slot changes places)
-  const loRow = (g) => { if (skOpen) return ''; const L = Meta.loadout(), n = Meta.loadoutSize(), at = L.indexOf(g); if (n === 1 && g === Meta.gunNow('Intervention')) return '';
-    return `<div class="lorow"><span>${at >= 0 ? 'In your loadout' : 'Add to your loadout'}</span><div>${Array.from({ length: n }, (_, i) => `<button class="${i === at ? 'on' : ''}" data-lo="${i}" title="${i === at ? `Slot ${i + 1}` : L[i] ? `Put ${esc(g)} in slot ${i + 1} (replaces ${esc(L[i])})` : `Put ${esc(g)} in slot ${i + 1}`}"><em>${i + 1}</em>${L[i] ? pic(L[i]) : '<b>+</b>'}</button>`).join('')}</div></div>`; };
+  const fixed = () => (Meta.loadoutSize() === 1 ? Meta.gunNow('Intervention') : '');   // (NOTES 585) the Sniper's second gun is always the Intervention: it is shown, with a lock, and a click looks at it
+  const loRow = (g) => { if (skOpen) return ''; const L = Meta.loadout(), n = Meta.loadoutSize(), at = L.indexOf(g), fix = fixed(), its = !!fix && g === fix;
+    return `<div class="lorow"><span>${at >= 0 || its ? 'In your loadout' : 'Add to your loadout'}</span><div>${Array.from({ length: n }, (_, i) => `<button class="${i === at ? 'on' : ''}" ${its ? `data-gun="${esc(L[i] || g)}"` : `data-lo="${i}"`} title="${its ? esc(L[i] || '') : i === at ? `Slot ${i + 1}` : L[i] ? `Put ${esc(g)} in slot ${i + 1} (replaces ${esc(L[i])})` : `Put ${esc(g)} in slot ${i + 1}`}"><em>${i + 1}</em>${L[i] ? pic(L[i]) : '<b>+</b>'}</button>`).join('')}${fix ? `<button class="fix${its ? ' on' : ''}" data-gun="${esc(fix)}" title="The Sniper always carries the Intervention. This slot can’t be changed."><em>${n + 1}</em>${pic(fix)}<i>${ukLock('#fff3d6')}</i></button>` : ''}</div></div>`; };
   const sw3 = (c) => `<i class="sk3" style="background:conic-gradient(from 210deg, ${c[0]} 0 45%, ${c[1]} 0 75%, ${c[2]} 0)"></i>`;
   function render() {
     // (NOTES 217, 410) '@spells': the mage's spell mods. Character mods are gone; jewelry does that now
@@ -208,11 +209,11 @@ export function makeModBench({ onOpen, onClose, sound, thumb, sheet }) {
     h += `<div class="rack gkwood"><div class="rtabs"><button class="${me ? '' : 'on'}" data-gun="${esc((Meta.loadout() || G)[0])}">Guns</button>${Meta.classOpen('mage') ? `<button class="${me ? 'on' : ''}" data-gun="@spells">Spells</button>` : ''}</div><div class="rlist">`;
     if (me) {   // (NOTES 269) every unlocked class, each with its own character and spell mods
     h += `<h3>The Mage's spells</h3><div class="it on" data-gun="@spells" tabindex="0" style="--c:${K.hex}"><div class="pic">${clsArt(K.id, 44)}</div><div><b>${esc(K.name)}</b><small>Class level ${CL.level}  -  ${fitted.length}/${cap} spell mods</small></div></div>`;
-    } else { const LO = Meta.loadout(), GS = LO.filter((g) => G.includes(g)).concat(G.filter((g) => !LO.includes(g)));   // what you carry first
+    } else { const fix = fixed(), LO = [...new Set(Meta.loadout().concat(fix || []))].filter((g) => G.includes(g)), GS = LO.concat(G.filter((g) => !LO.includes(g)));   // what you carry first
     for (const g of GS) {
       if (g === GS[0]) h += '<h3>In your loadout</h3>'; else if (GS.indexOf(g) === LO.length) h += '<h3>Your other guns</h3>';
       const w = DATA.weapons.find((q) => q.name === g), J = Meta.gunLevelInfo(g), n = Meta.modsOn(g).length + Meta.hybridsOf(g).length;   // hybrids hold slots (NOTES 301, 313)
-      h += `<div class="it${g === gun ? ' on' : ''}${J.span ? '' : ' top'}" data-gun="${esc(g)}" tabindex="0" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><div class="pic">${pic(g)}</div><div><b>${esc(g)}</b><small>Level ${J.level}, ${n}/${Meta.gunSlots(g)} mods</small><div class="xb"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></div></div></div>`;
+      h += `<div class="it${g === gun ? ' on' : ''}${J.span ? '' : ' top'}" data-gun="${esc(g)}" tabindex="0" style="--c:${(w && RARITY_HEX[w.rarity]) || '#f2e8d5'}"><div class="pic">${pic(g)}${g === fix ? `<i class="fx" title="The Sniper always carries it">${ukLock('#fff3d6')}</i>` : ''}</div><div><b>${esc(g)}</b><small>Level ${J.level}, ${n}/${Meta.gunSlots(g)} mods</small><div class="xb"><i style="width:${J.span ? (100 * J.into / J.span).toFixed(1) : 100}%"></i></div></div></div>`;
     }
     }
     h += '</div>';

@@ -19,11 +19,19 @@ const interpTo = (cur, tgt, dt, speed) => cur + (tgt - cur) * Math.min(1, dt * s
 
 export class Puppet {
   constructor(creature, scale, tint, aura, auraSize) {
-    this.parts = [];
     this.baseScale = scale;
     this.tint = tint.slice();
     this.aura = aura; this.auraSize = auraSize;
-    let top = 0;
+    this.cut(creature);
+    this.facing = Math.random() < 0.5 ? -1 : 1; this.time = 0; this.walk = Math.random() * 6;
+    this.hurtT = 0; this.flashT = 0; this.windup = 0; this.lunge = 0; this.bodyRot = this.offX = this.offZ = 0; this.sqX = this.sqZ = 1;   // (NOTES 455) something killed before it was first drawn has a place too
+    this.dying = false; this.deathT = 0; this.deathDir = 1;
+    this.visible = true;
+    this.state = null;
+  }
+  // its parts, and how tall they make it (once more when they arrive after it has been made: Body3D.wake)
+  cut(creature) {
+    const scale = this.baseScale; this.parts = []; let top = 0;
     for (const D of PARTS) {
       if (D.creature !== creature) continue;
       this.parts.push({ role: D.role, spr: sprite(D.tex), tex: D.tex, rest: [D.pivot[0], D.pivot[1]], rz: D.pivot[2] || 0, layer: D.layer, off: D.offset, size: D.size, phase: Math.random() * 6, visible: true, sculpted: !!D.sculpted });
@@ -33,11 +41,6 @@ export class Puppet {
     { const m = this.parts[0] && Atlas.meta[this.parts[0].tex]; this.atlas = m ? m.atlas : ''; }
     this.heightCm = Math.max(40, top) * scale;
     { const Hd = this.parts.find((q) => q.role === 'Head'); this.headFrac = Hd && top > 0 ? Math.min(0.9, Math.max(0.45, (Hd.rest[1] + Hd.off[1] - Hd.size[1] * 0.42) / top)) : 0.74; }   // where the head starts, as a fraction of the height: read off the art
-    this.facing = Math.random() < 0.5 ? -1 : 1; this.time = 0; this.walk = Math.random() * 6;
-    this.hurtT = 0; this.flashT = 0; this.windup = 0; this.lunge = 0; this.bodyRot = this.offX = this.offZ = 0; this.sqX = this.sqZ = 1;   // (NOTES 455) something killed before it was first drawn has a place too
-    this.dying = false; this.deathT = 0; this.deathDir = 1;
-    this.visible = true;
-    this.state = null;
   }
   setTint(t) { this.tint = t.slice(); }
   // modifier looks: each one tints the cut-out and adds its own gear or effect in draw()

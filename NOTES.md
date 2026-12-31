@@ -5325,3 +5325,19 @@ A psiloshard only drops from a kill, any kill, 1 in 15,000 (`mods.js shardChance
 - Prop (x, y, z) lies at three's (x, z, y): +y of a prop is three's +z, NOT -z (the train ran on the wrong side of the mountain at first).
 - Look at them: `wsheet.py` with a LIST of looks; in first person `LOOK='{"gloves":"magmag"}' GUN=1 play.sh KEY OUT SCRIPT` (script: `vm.clear(); vm.build()` first).
 - Bake the wardrobe's little pictures after every change: `tools/bake_cos.py DIST hat,back,outfit,shoulder,gloves`.
+
+## 585. The map of levels 26 and up is easy to find; the Sniper's second gun is on the mod screen (user, 12-30 16:11)
+- "There was a popup for me to go to the goblin chapter but the map doesnt show any levels after 25". The levels were on a second sheet behind a small dark sign ("Other Realms") on the lower edge of the map. Now: two big buttons, "Levels 1–25 / The Valley" and "Levels 26–30 / Goblin Hills", above the map, or beside it when the window is very wide (container query on `.gmap`, 24/10). The one you are on is red. While level 26 has not been cleared the other one glows softly.
+- The visitor's button picks level 26 before it opens the map, and the first time the map is opened with 25 levels cleared it opens on the new sheet by itself (`tipSeen('board2')`), for everybody who has already closed the popup.
+- A level that is shut says first what mastery level it needs, above its description, and leaves out the rule's line: at 720 lines that box was below the edge of the card.
+- "it looks like the second gun slot isnt showing in the mod screen" ... "the sniper should still show on that screen though- just not able to be swapped": the Sniper's Intervention stands in the loadout row as slot 2 and in the rack under "In your loadout", with a lock; a click looks at it (its mods), it can't be changed (`fixed()` in mods_ui.js).
+- The page "29 new unlocks" stayed standing behind the next page if you clicked another tab: `hubGo` closes it.
+
+## 586. White boars: a body made before its file was there (user, 12-30 16:16, with a picture)
+- Level 26 makes its 24 boars while it is built; the goblins' file is read right after that. `kindFor('Boar')` found nothing, remembered the empty list, and every boar made later in that session was drawn from the flat stand-in parts: big white discs. The 24 for riding had no body at all.
+- `Body3D` now takes its shape when its file arrives (`late`, `wake()`; `Puppet.cut`, `Body3D.form`), and an empty list is not remembered.
+- Why no test saw it: every picture I took of these levels had the files loaded ahead by the test page, and once one goblin level had been loaded the fault was gone. **New test `cold.py DIST OUT KEY`: a fresh page, through the board's own Play button and the loading screen, then every creature of the level close up. Every new level is looked at with it (CHECKLIST 39).**
+
+## 587. The Copperhead's poison no longer wipes the screen (user, 12-30 16:18; "yes" 16:28)
+- A poisoned enemy that died gave half of its poison to EVERY enemy within 3.8 m. Those died of it and gave half of theirs to everybody again. Measured with 30 enemies in a crowd: 3 of them shot dead, all 30 dead three seconds later.
+- Now only poison from bullets is passed on (kind 1 in `E.bleeds`); what has been passed on (kind 2) is not, an enemy holds one such dose at a time (the stronger), and Hemorrhage no longer multiplies it a second time. 3 shot: 3 dead, 12 shot: 12 dead, and those around them have lost up to a third of their health per dose. (`/tmp/w34/poison.py`, now tests/review/poison.py)

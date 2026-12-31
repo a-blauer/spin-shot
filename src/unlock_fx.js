@@ -7,7 +7,7 @@ const KEEP = {
   forge: { pic: 'pennywhistle', kick: 'New in town', name: 'Pennywhistle', title: 'opened his jewelry shop', text: 'He sells rings and earrings for spores. The selection changes after every level.', go: 'gunshop', btn: 'Visit the Jeweler', glow: '#6ad0a8' },
   lectern: { pic: 'inkcap', kick: 'New in town', name: 'Mother Inkcap', title: 'opened the Lectern', text: 'She evolves guns that have reached level 30 and combines two mods into one.', go: 'lectern', btn: 'Visit the Lectern', glow: '#e8c860' },
   // (NOTES 569) beyond the valley: somebody comes to ask for help
-  dwarves: { pic: 'brokk', kick: 'A visitor in town', name: 'Brokk of the Red Hills', title: 'needs your help', text: 'You’re a legend now, and the dwarves have heard about you. Goblins have taken their road and their bridge, and the dwarves can’t get them out. Level 26 needs mastery level 3.', go: 'gate', btn: 'Look at the map', glow: '#f0803c' },
+  dwarves: { pic: 'brokk', kick: 'A visitor in town', name: 'Brokk of the Red Hills', title: 'needs your help', text: 'You’re a legend now, and the dwarves have heard about you. Goblins have taken their road and their bridge, and the dwarves can’t get them out. That’s level 26. You need mastery level 3 for it: three guns at level 30.', go: 'gate', btn: 'Look at the map', glow: '#f0803c' },
 };
 let el = null;
 export function unlockShowing() { return !!el; }

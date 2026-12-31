@@ -1,6 +1,7 @@
 # The Sharkman: a hammerhead that walks. Tall, lean, faster than he looks; in his fist the saw of a sawfish as long as he is wide. Torn sailor's trousers, a belt he took off somebody.
 from sea_kit import *
 M = Folk('shark', 208, grain=1.05, seed=59)
+M.dye = {'skin': [0x6a8aa2, 0x7c8e9c, 0x567a8c], 'cloth': [0xa04a2e, 0x7a5a2e, 0x4a5a7a]}
 M.part('Body', (0, 92, -6)); M.part('Head', (0, 154, 8), [[0, 164, 14], [0, 148, 12]]); M.part('Ears', (0, 168, 8)); M.part('Tail', (0, 94, -22), None)
 G0 = lambda q, n: sstep(0.18, 0.62, float(n[2]) - 0.35 * abs(float(n[0])) - 0.5 * float(n[1]))      # white below and in front, a clean line between
 def skin(q, n, t): return mixc(M.st(0), sh(M.pale, 1.12), 0.92 * G0(q, n))

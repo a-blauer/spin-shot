@@ -1,6 +1,7 @@
 # The Puffer: a ball of spines on two short legs, always cross. When he is near enough he blows himself up. Two teeth like a beak, eyes that look past each other, a sailor's cap that has long been too small.
 from sea_kit import *
 M = Folk('puffer', 118, grain=1.0, seed=37)
+M.dye = {'skin': [0xd4a83e, 0xc88a44, 0x9aa046], 'cloth': [0xb8462e, 0xc8742e]}
 M.part('Body', (0, 40, 0)); M.part('Head', (0, 70, 0), [[0, 80, 4], [0, 64, 6]]); M.part('Ears', (0, 62, 2)); M.part('Tail', (0, 56, -38), None)
 C, RX, RY, RZ = V(0, 62, 0), 41, 38, 43
 def skin(q, n, t):
@@ -12,10 +13,10 @@ M.trunk(RG, k=18, paint=skin)
 p = lambda x, y, z: V(x * RX, C[1] + y * RY, z * RZ); M.hr = 24; M.hp = p; col = M.st(0)
 M.strand([p(0, -0.10, 0.72), p(0, -0.14, 0.98), p(0, -0.15, 1.13)], [(19, 15), (17, 13), (13, 9)], 'Head', skin, sec=ngon(12), n=6, mat=GSKIN, up=(0, 1, 0), ends=('open', 'round'), rigid=True, tag='skull', bev=0.08)
 L_ = mixc(col, hexc(0xb06a58), 0.55)
-for s_, t_, y in ((1, 'lip', 0.02), (-1, 'lip2', -0.33)): M.strand([p(-0.34, -0.15, 1.10), p(-0.22, y, 1.16), p(0, y + 0.03 * s_, 1.20), p(0.22, y, 1.16), p(0.34, -0.15, 1.10)], [(2.6, 2.6), (4.2, 4.4), (4.6, 4.8), (4.2, 4.4), (2.6, 2.6)], 'Head', L_, sec=ngon(7), n=11, mat=GSKIN, up=(0, 0, 1), ends=('round', 'round'), rigid=True, tag=t_)
-M.hull(p(0, -0.15, 1.10), (11, 5.4, 4.0), 'Head', MAW, k=14, mat=PLAIN, tag='maw', lit=0.4, bev=0.02)
+for s_, t_, y in ((1, 'lip', 0.09), (-1, 'lip2', -0.41)): M.strand([p(-0.34, -0.15, 1.10), p(-0.22, y, 1.16), p(0, y + 0.03 * s_, 1.20), p(0.22, y, 1.16), p(0.34, -0.15, 1.10)], [(2.6, 2.6), (4.2, 4.4), (4.6, 4.8), (4.2, 4.4), (2.6, 2.6)], 'Head', L_, sec=ngon(7), n=11, mat=GSKIN, up=(0, 0, 1), ends=('round', 'round'), rigid=True, tag=t_)
+M.hull(p(0, -0.16, 1.12), (11.5, 7.6, 4.6), 'Head', MAW, k=14, mat=PLAIN, tag='maw', lit=0.4, bev=0.02)
 for s in (-1, 1):
-    M.shard([p(s * 0.015, -0.02, 1.17), p(s * 0.17, -0.03, 1.15), p(s * 0.15, -0.21, 1.17), p(s * 0.02, -0.24, 1.18)], (s * 0.12, 0, 1), 2.4, 'Head', NEEDLE[0], mat=BONE, tag='tooth', dome=0.6, back=True); M.shard([p(s * 0.015, -0.30, 1.14), p(s * 0.14, -0.29, 1.12), p(s * 0.12, -0.16, 1.14), p(s * 0.02, -0.14, 1.15)], (s * 0.12, 0, 1), 2.2, 'Head', NEEDLE[1], mat=BONE, tag='tusk', dome=0.5, back=True)
+    M.shard([p(s * 0.015, 0.05, 1.22), p(s * 0.18, 0.04, 1.19), p(s * 0.16, -0.16, 1.21), p(s * 0.02, -0.19, 1.23)], (s * 0.12, 0, 1), 2.4, 'Head', NEEDLE[0], mat=BONE, tag='tooth', dome=0.6, back=True); M.shard([p(s * 0.015, -0.37, 1.20), p(s * 0.15, -0.36, 1.17), p(s * 0.13, -0.21, 1.19), p(s * 0.02, -0.19, 1.21)], (s * 0.12, 0, 1), 2.2, 'Head', NEEDLE[1], mat=BONE, tag='tusk', dome=0.5, back=True)
     fisheye(M, p(s * 0.60, 0.34, 0.72), 9.4, (s * 0.66, 0.16, 0.74), 'Head', col, yc=hexc(0xf4c23a), pup=0.42, lid=0.46, slant=0.55, s=s)
     # his fins: too small for anything, always going
     B = [p(s * 0.95, 0.12 - 0.13 * i, 0.10 - 0.03 * i) for i in range(4)]; fin(M, B, [B[i] + unit(V(s * 1.0, 0.7 - 0.42 * i, -0.45)) * (17 - 1.4 * abs(i - 1)) for i in range(4)], 'Ears', CL0, out=(0.2 * s, 0, 1), sr=0.9, T=1.4, sag=(0, -1, -3), spots=0.5)

@@ -1,6 +1,7 @@
 # The Finling: the seafolk's many. A small fish that has got up on two legs: jaws full of needles, eyes that never shut, a spear made of a swordfish's bill, a skirt of weed, a shell on one shoulder.
 from sea_kit import *
 M = Folk('finling', 132, grain=1.0, seed=31)
+M.dye = {'skin': [0x3c8c84, 0x4a9464, 0x3c74a0, 0x5488a8], 'cloth': [0xc8502e, 0xd8862c, 0xa83a4a]}
 M.part('Body', (0, 48, -5)); M.part('Head', (0, 84, 3), [[0, 96, 4], [0, 82, 4]]); M.part('Ears', (0, 99, 0)); M.part('Tail', (0, 45, -15), None)
 def skin(q, n, t):
     front = sstep(-0.05, 0.75, float(n[2]) - 0.25 * abs(float(n[0]))); c = mixc(M.st(0), sh(M.pale, 1.06), 0.85 * front); return sh(c, 0.74) if front < 0.25 and math.sin(q[1] * 0.42 + 0.5 * math.sin(q[0] * 0.3)) > 0.5 else c
@@ -21,9 +22,9 @@ for s in (-1, 1):
     a, k, b = M.leg(s, (9, 45, -5), (14.5, 27, 7), (12, 9, -5), 6.0, foot=(25, 18, 7), toes=3, turn=0.30); L = 'LegFront' if s > 0 else 'LegBack'
     fin(M, [(s * 13.5, 20, -3), (s * 13, 15, -5.5), (s * 12.5, 11, -7)], [(s * 17, 23, -11), (s * 17, 15.5, -14.5), (s * 15.5, 8.5, -14)], L, CL0, sr=0.6, T=0.9, out=(1, 0, 0.2))
 # ---- arms: the spear in the one, the other open
-a, e, w = M.arm(1, (17.5, 80, 2), (28, 60, -8), (29, 41, 9), 4.9, hand='fist', haft=(0.04, 0.42, 0.90), hs=1.30, aim=(0, -0.62, 0.78)); c, hx, sd, rh = M.grip; M.hold(); bonespear(M, c, hx, 'ArmFront', 38, 40); M.let()
+a, e, w = M.arm(1, (17.5, 80, 2), (28, 60, -8), (29, 41, 9), 4.9, hand='fist', haft=(0.04, 0.42, 0.90), hs=1.30, aim=(0, -0.62, 0.78)); c, hx, sd, rh = M.grip; M.hold(); M.part('Prop', tuple(float(q) for q in c), None); bonespear(M, c, hx, 'Prop', 38, 40); M.let()
 fin(M, [(30, 63, -10), (30, 57, -8), (30, 51, -5)], [(36, 68, -19), (37, 58, -19), (35, 49, -14)], 'ArmFront', CL0, sr=0.6, T=0.9, out=(1, 0, 0.3))
 M.arm(-1, (17.5, 80, 2), (28.5, 61, -8), (31, 42, 8), 4.8, hand='paw', hs=1.30, aim=(0.10, -0.72, 0.70), curl=(-0.30, -0.25, 0.55))
 fin(M, [(-30.5, 64, -10), (-30.5, 58, -8), (-31, 52, -5)], [(-36.5, 69, -19), (-37.5, 59, -19), (-36, 50, -14)], 'ArmBack', CL0, sr=0.6, T=0.9, out=(-1, 0, 0.3))
 scallop(M, (-22, 89, 1), (-0.66, 0.74, 0.12), 10.0, 'Body', up=(0.75, 0.66, 0), k=8, dome=0.50)
-M.write('Finling', 132)
+M.write('Finling', 132, kids={'Prop': 'ArmFront'})
