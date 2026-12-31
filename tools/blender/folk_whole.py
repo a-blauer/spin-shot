@@ -11,7 +11,7 @@ from scipy.spatial import ConvexHull
 from scipy import sparse
 BONES = ['Root', 'Hip', 'Chest', 'Head', 'Jaw', 'EarF', 'EarB', 'ArmF1', 'ArmF2', 'ArmF3', 'ArmB1', 'ArmB2', 'ArmB3', 'LegF1', 'LegF2', 'LegF3', 'LegB1', 'LegB2', 'LegB3', 'Tail', 'Prop', 'Rag', 'Cape']; BI = {b: i for i, b in enumerate(BONES)}
 # how far the hollow beside a solid is filled, against the rest of a body: fingers stay fingers
-SOFT = {'finger': 0.006, 'thumb': 0.012, 'toe': 0.035, 'palm': 0.45, 'lid': 0.22, 'bag': 0.25, 'lip': 0.35, 'nose': 0.55, 'brow': 0.60, 'ear': 0.55, 'jaw': 0.55, 'cheek': 1.0, 'wart': 0.5, 'horn': 0.3, 'rib': 0.4, 'chest': 0.5, 'mane': 0.05, 'fur': 0.08, 'tuft': 0.06, 'knee': 0.8, 'tail_': 0.3, 'fin': 0.05,
+SOFT = {'lidf': 0.70, 'bagf': 0.70, 'mound': 1.0, 'rim': 0.60, 'finger': 0.006, 'thumb': 0.012, 'toe': 0.035, 'palm': 0.45, 'lid': 0.22, 'bag': 0.25, 'lip': 0.35, 'nose': 0.55, 'brow': 0.60, 'ear': 0.55, 'jaw': 0.55, 'cheek': 1.0, 'wart': 0.5, 'horn': 0.3, 'rib': 0.4, 'chest': 0.5, 'mane': 0.05, 'fur': 0.08, 'tuft': 0.06, 'knee': 0.8, 'tail_': 0.3, 'fin': 0.05,
         'cavity': 0.0, 'nostril_': 0.0, 'socket_': 0.0, 'lip_l': 0.40, 'fold': 0.55, 'crease': 0.30, 'brow': 0.85, 'jaw': 0.80}
 unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
 

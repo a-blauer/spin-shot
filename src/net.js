@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { Enemy } from './enemies.js';
 import { Meta } from './meta.js';
 import { PeerLobby } from './peernet.js';
-import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld, heldMuzzle, compactCharacter, dropCharacter } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, unposeHeld, heldMuzzle, compactCharacter, compactSteps, dropCharacter } from './character.js';
 import { parseLook } from './cosmetics.js';
 import { gunSound } from './gunsound.js';
 import { gunFeel } from './guns.js';
@@ -17,6 +17,7 @@ import { sigOf } from './signatures.js';
 import { FX_MIRROR, fxUnpack } from './fx.js';
 import { dropPlates } from './bossact.js';
 import { MkMirror } from './netmesh.js';
+import { soon } from './soon.js';
 import { ghostArm, ghostPack, PACK } from './backarms.js';
 import { dressTurret, turretType } from './turret.js';
 import { pack as packSigns, unpack as unpackSigns } from './signs.js';
@@ -25,6 +26,7 @@ const THROWN = new Set(['Orb', 'Card', 'Rocket', 'Missile', 'Grenade', 'Dynamite
 const num = (v, lo = -1e6, hi = 1e6) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
 const cleanName = (s) => String(s || 'Player').replace(/[^\w .\-']/g, '').slice(0, 16) || 'Player';
 
+const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z, Math.max(0, Math.abs(a.y - b.y) - 130));      // (NOTES 591) from one who is down to one who gets him up: a step or a crate between them does not count
 class Ghost {
   constructor(net, peer) {
     this.net = net; this.peer = peer; this.pos = new THREE.Vector3(0, -99999, 0); this.to = new THREE.Vector3(); this.vel = new THREE.Vector3();
@@ -32,9 +34,18 @@ class Ghost {
   }
   receiveDamage(amount, src, melee, slow = 0, slowT = 0, silent = false, name = '') { if (this.net.role === 'host' && !this.dead) { let n = name || ''; try { if (!n && src) n = src.who || (src.recapName ? (melee ? src.recapName().replace(' (shot)', '') : src.recapName()) : ''); } catch (e) { n = ''; } this.net.emit('d', { to: this.peer, a: Math.round(amount), m: melee ? 1 : 0, s: slow, t: slowT, n: String(n).slice(0, 60) }); } }   // (NOTES 362) the recap name goes too
   applyKnockback() {}
-  build(scene, lookStr) {
-    this.drop(scene);
-    const g = new THREE.Group(), ch = compactCharacter(buildCharacter(parseLook(lookStr), this.inTown ? { hands: ['half', 'half'] } : {})); g.add(ch); this.char = ch;   // (NOTES 510) in town the hands are empty, so they hang open
+  build(scene, lookStr) { this.put(scene, lookStr, compactCharacter(buildCharacter(parseLook(lookStr), this.inTown ? { hands: ['half', 'half'] } : {}))); }
+  // (NOTES 591) the same, a few milliseconds of it in each picture; till it is done he wears what he wore. It was built at one go for every click he made in his wardrobe, and everybody else's game stood still for it
+  want(g, town) {
+    const look = this.wantSkin, key = look + '|' + this.name + '|' + (town ? 1 : 0), now = performance.now(); if (this.group && this.group.parent !== g.scene) g.scene.add(this.group);
+    if (this.has === key && this.group) { if (this.job) { this.job.off = true; this.job = null; } this.newKey = key; return; }
+    if (this.newKey !== key) { this.newKey = key; this.newAt = now; }
+    if (this.job && this.job.key === key) return; if (this.group && now - this.newAt < 700) return;      /* he is still choosing */
+    if (this.job) this.job.off = true; const me = this, steps = function* () { const c = buildCharacter(parseLook(look), town ? { hands: ['half', 'half'] } : {}); yield; return yield* compactSteps(c); };
+    this.job = soon(steps(), (ch) => { me.job = null; if (me.gone || !me.net.game) { dropCharacter(ch); return; } me.inTown = town; me.put(me.net.game.scene, look, ch); me.has = key; }, () => { me.job = null; me.has = key; }); this.job.key = key;
+  }
+  put(scene, lookStr, ch) {
+    this.drop(scene); const g = new THREE.Group(); g.add(ch); this.char = ch;   // (NOTES 510) in town the hands are empty, so they hang open
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
     x.font = '700 40px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.fillStyle = 'rgba(20,12,18,0.7)'; x.fillRect(0, 8, 256, 48); x.fillStyle = '#ffcd5a'; x.fillText(this.name, 128, 46);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, fog: false })); sp.scale.set(150, 38, 1); sp.position.set(0, 225, 0); sp.renderOrder = 999; g.add(sp);
@@ -105,11 +116,11 @@ export const Net = {
     for (const o of this.offs) try { o(); } catch (e) { /* gone */ }
     this.offs = [];
     if (this.room) this.room.leave().catch(() => {});
-    for (const G of this.ghosts.values()) if (G.group && this.game) G.drop(this.game.scene);
+    for (const G of this.ghosts.values()) { G.gone = true; if (G.job) { G.job.off = true; G.job = null; } if (G.group && this.game) G.drop(this.game.scene); }
     this.ghosts.clear(); this.stale.clear(); clearInterval(this.hbT); this.hbT = null; this.room = null; this.role = 'solo'; this.hits.clear();
   },
   emit(topic, data) { if (this.room) this.room.emit(topic, data).catch(() => {}); },
-  attach(game) { this.rejoining = null; this.game = game; game.net = this; this.chests = []; for (const G of this.ghosts.values()) G.group = null; },
+  attach(game) { this.rejoining = null; this.game = game; game.net = this; this.chests = []; for (const G of this.ghosts.values()) { G.group = null; G.has = ''; if (G.job) { G.job.off = true; G.job = null; } if (G.wantSkin) G.want(game, !!(game.village && game.village.on)); } },      /* (NOTES 591) dressed behind the loading screen, so that he stands there when it goes */
   wire() {
     // (NOTES 296) a heartbeat that runs outside the game loop too (menus, a hidden tab), so a player whose tab is gone
     // (closed, crashed, rejoined under a new id) is noticed even when the room keeps listing them
@@ -179,7 +190,7 @@ export const Net = {
     for (const [peer, G] of this.ghosts) if (!here.has(peer)) this.dropGhost(peer, G);
   },
   dropGhost(peer, G, quiet) {
-    if (G.group && this.game) G.drop(this.game.scene);
+    G.gone = true; if (G.job) { G.job.off = true; G.job = null; } if (G.group && this.game) G.drop(this.game.scene);
     this.ghosts.delete(peer);
     if (this.game && !quiet) this.game.hud.toast(`${G.name} left`, '#ff9a4d');
     if (this.game && this.game.descent && this.game.descent.rdy) this.game.descent.rdy.delete(peer);
@@ -232,7 +243,7 @@ export const Net = {
     const P = g.player;
     for (const G of this.ghosts.values()) {
       if (!G.fresh) continue;
-      const town = !!(g.village && g.village.on); if (!G.group || G.skin !== G.wantSkin || G.builtName !== G.name || !!G.inTown !== town) { G.inTown = town; G.build(g.scene, G.wantSkin); }
+      const town = !!(g.village && g.village.on); G.want(g, town); if (!G.group) { G.pos.copy(G.to); continue; }   // (NOTES 591)
       if (!town && G.gunFor !== G.wdef + ':' + (G.wskin || '')) G.fitGun(g); if (G.pairT) G.pairShow(g);
       if (!town && G.wl && (G.wlT = (G.wlT || 0) - dt) <= 0) { G.wlT = 0.35; const k = G.wl.find((q) => !G.guns || !G.guns.has(q)); if (k) G.gunModel(g, k); }   // (NOTES 590) his other guns are made ahead, one at a time
       const prev = G.pos.clone(); G.pos.lerp(G.to, Math.min(1, dt * 12)); const st = g.seatFor ? g.seatFor(G) : null; if (st) { G.pos.copy(st); prev.copy(st); } G.seated = !!st;   /* (NOTES 511) sitting on something that carries it: where that is on this screen */ G.vel.copy(G.pos).sub(prev).divideScalar(Math.max(dt, 1e-3));
@@ -247,11 +258,11 @@ export const Net = {
     }
     // getting a teammate up: stand by them
     this.reviveTarget = null; this.rvPeer = '';
-    if (!P.dead) { let bd = 260; for (const G of this.ghosts.values()) { if (!G.down || !G.fresh) continue; const d = G.pos.distanceTo(P.pos); if (d < bd) { bd = d; this.reviveTarget = G; } } if (this.reviveTarget) this.rvPeer = this.reviveTarget.peer; }   /* (NOTES 214) it was hold F: a phone or a pad has no F to hold, so there a teammate could not be got up at all. Now standing beside them does it. */
+    if (!P.dead) { let bd = 260; for (const G of this.ghosts.values()) { if (!G.down || !G.fresh) continue; const d = apart(G.pos, P.pos); if (d < bd) { bd = d; this.reviveTarget = G; } } if (this.reviveTarget) this.rvPeer = this.reviveTarget.peer; }   /* (NOTES 214) it was hold F: a phone or a pad has no F to hold, so there a teammate could not be got up at all. Now standing beside them does it. */
     // (NOTES 214) dead for good with a teammate still up: you watch through a camera behind one of them; fire or jump moves to the next
     { const live = P.dead && !P.downed && g.phase !== 'GameOver' && !g.victory ? [...this.ghosts.values()].filter((G) => G.fresh && !G.dead) : [];
       if (!live.length) this.spec = null; else { if (P.input && (P.input.firePressed || P.input.jump || P.input.next)) this.specI = (this.specI | 0) + 1; this.spec = live[(this.specI | 0) % live.length]; } }
-    if (P.downed) { let by = null; for (const G of this.ghosts.values()) if (!G.dead && G.fresh && G.rv === this.me && G.pos.distanceTo(P.pos) < 300) by = G; P.tickDowned(this.away ? 0 : dt,   /* you don't bleed out waiting for the host */ !!by, by ? by.name : ''); }
+    if (P.downed) { let by = null; for (const G of this.ghosts.values()) if (!G.dead && G.fresh && G.rv === this.me && apart(G.pos, P.pos) < 300) by = G; P.tickDowned(this.away ? 0 : dt,   /* you don't bleed out waiting for the host */ !!by, by ? by.name : ''); }
     if (P.input && P.input.ping && !P.dead && !P.inMenu()) g.ping();
     this.tp -= dt;
     if (this.tp <= 0) {

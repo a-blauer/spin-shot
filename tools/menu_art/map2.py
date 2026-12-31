@@ -2,7 +2,7 @@
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); from kit import *; import json
 OUT = sys.argv[1]; reset(); world('#a08c78', 0.8); R = random.Random(11)
 T = math.radians(50); K = 1 / math.sin(T); W, H = 16.0, 9.0   # picture units across and up; world y = up * K
-L = {26: (2.75, 1.55), 27: (8.1, 1.45), 28: (13.25, 2.0), 29: (10.9, 3.95), 30: (5.2, 4.1)}
+L = {26: (2.75, 1.55), 27: (8.1, 1.45), 28: (13.25, 2.0), 29: (10.9, 3.95), 30: (5.2, 4.1), 31: (2.35, 5.58)}
 P = {n: np.array([x, y * K]) for n, (x, y) in L.items()}
 def cr(p0, p1, p2, p3, t): return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3)
 def curve(A, n=20): A = [np.array([a, b * K]) for a, b in A]; A = [2 * A[0] - A[1]] + A + [2 * A[-1] - A[-2]]; return np.array([cr(*A[i:i + 4], t) for i in range(len(A) - 3) for t in np.linspace(0, 1, n, endpoint=False)] + [A[-2]])
@@ -65,6 +65,13 @@ x, u = L[29]; at('mr_garden', x, u, 0, .1); at('f_Granny', x - .74, u - .84, 14,
 x, u = L[30]; ta = 9; at('mr_throne', x, u + .06, ta, .1)
 def hall(nm, dx, dy, rot, h, z, **k): a = math.radians(ta); X0, Y0 = x, (u + .06) * K; put(nm, (X0 + dx * math.cos(a) - dy * math.sin(a), Y0 + dx * math.sin(a) + dy * math.cos(a), zat(X0, Y0) - .02 + z), rot + ta, h=h, mat=vmat(.6, 0, True, 1.1, 1.02), **k)
 hall('f_King', 0, -.10, 8, 1.18, .715); [hall('f_KingGold', e * .632, .545, e * -62, .62, .77) for e in (-1, 1)]; [hall(nm, dx, dy, r_, .21, .712) for nm, dx, dy, r_ in (('f_Nipper', -.46, -.52, -24), ('f_Slinger', -.62, -.26, -60), ('f_Basher', .44, -.56, 24), ('f_Nipper', .60, -.28, 60))]
+# Gull Harbor (NOTES 584): the quay, the ship on its hook, the lighthouse out on the breakwater; and three boats full of seafolk coming in
+x, u = L[31]; put('mh_harbor', (x, u * K, -.03), 0, s=.125, mat=vmat(.6, 0, True, 1.12, 1.04))
+def rowboat(bx, bu, rot, s=.10, crew=5):
+    put('mh_boat', (bx, bu * K, -.03), rot, s=s, mat=vmat(.6, 0, True, 1.1, 1.02)); a = math.radians(rot)
+    for i, (sx, sy) in enumerate([(-46, 106), (46, 106), (-46, 0), (46, 0), (0, -150)][:crew]):
+        q = s / 100; px, py = sx * q, -sy * q; put('f_FinJeer' if i == 4 else 'f_FinRow' if i < 2 else 'f_FinRow2', (bx + px * math.cos(a) - py * math.sin(a), bu * K + px * math.sin(a) + py * math.cos(a), .0), rot, h=.17 if i < 4 else .22, mat=vmat(.6, 0, True, 1.1, 1.02))
+rowboat(x + 1.02, u + 1.22, 204); rowboat(x - .02, u + 1.42, 174); rowboat(x + 2.0, u + .86, 238)
 # ---- the goblins' hills
 for nm, x, u, s in [('mr_mesa1', 7.1, 3.05, .085), ('mr_mesa0', 10.72, 2.36, .07), ('mr_mesa2', 9.3, 2.95, .075), ('mr_mesa3', 15.1, 3.2, .08), ('mr_mesa2', 12.85, 4.62, .08), ('mr_butte0', .55, 2.35, .08), ('mr_butte1', 15.4, 3.9, .08), ('mr_butte3', .5, 4.35, .07), ('mr_butte2', 14.4, 4.55, .07), ('mr_butte1', 2.6, 2.75, .06), ('mr_butte0', 11.3, 1.5, .05), ('mr_arch', 3.05, 4.40, .08), ('mr_table', 8.75, 3.85, .08), ('mr_needle', 6.6, 4.05, .07), ('mr_needle', 15.2, 1.2, .07), ('mr_table', 7.0, .5, .05)]: at(nm, x, u, 0, s)
 KEEP = [(x26, y26, 2.75, .95) for x26, y26 in [L[26]]] + [(5.6, .66, .75, .5)] + [(L[27][0], L[27][1], 2.4, .8)] + [(L[28][0], L[28][1] - .7, 1.5, 1.9)] + [(L[29][0], L[29][1] + .1, 1.75, 1.0), (L[29][0], 3.35, 1.7, .4)] + [(L[30][0], L[30][1] + .1, 1.35, 1.2)]   # nothing of the land's own on top of what is told there
@@ -77,7 +84,9 @@ for names, h0, n in [(('mr_boul', 'mr_boul2'), (.12, .3), 46), (('mr_juni', 'mr_
         if any(abs(x - q[0]) < q[2] and -.45 < y / K - q[1] < q[3] for q in KEEP) or dr[i, j] < .30 or dw[i, j] < .34 or off[i, j] > -.36 or min(math.hypot((x - p[0]) / 1.5, y - p[1] - .3) for p in lvl) < 1.0 or any((x - q[0]) ** 2 + (y - q[1]) ** 2 < .06 for q in placed): continue
         placed.append((x, y)); c += 1; at(R.choice(names), x, y / K, R.uniform(0, 360), h=R.uniform(*h0))
 # ---- the sea: stacks of rock out of the water
-for nm, x, u, s in [('mr_butte2', 13.9, 6.1, .045), ('mr_needle', 14.6, 6.5, .06), ('mr_butte0', 1.4, 7.9, .05), ('mr_needle', 2.3, 7.4, .045), ('mr_boul', 9.4, 5.9, None), ('mr_boul2', 3.2, 6.0, None), ('mr_boul', 6.1, 6.6, None)]: at(nm, x, u, 30, s or .1, h=None if s else .26, sat=.7, val=.95)
+for nm, x, u, s in [('mr_butte2', 13.9, 6.1, .045), ('mr_needle', 14.6, 6.5, .06), ('mr_boul', 9.4, 5.9, None), ('mr_boul', 6.1, 6.6, None)]: at(nm, x, u, 30, s or .1, h=None if s else .26, sat=.7, val=.95)
+for nm, x, u, s in [('mh_stack0', .75, 7.55, .055), ('mh_stack2', 3.35, 8.15, .05), ('mh_stack1', 1.65, 8.35, .042)]: put(nm, (x, u * K, -.08), 30 * x, s=s, mat=vmat(.6, 0, True, 1.0, 1.0))
+put('mh_buoy', (3.05, 7.15 * K, -.03), 20, s=.12, mat=vmat(.6, 0, True, 1.1, 1.02))
 sun((38, 18, 30), 3.4, '#ffe6bc', 5); area((-6, -6, 14), (8, 6, 0), 10, 900, '#bcd6ff'); area((22, 14, 9), (9, 7, 0), 6, 900, '#ffc070')
 cx, cy = W / 2, H * K / 2; D = 30; cy += 0.16; cam = camera((cx, cy - math.cos(T) * D, math.sin(T) * D), (cx, cy, 0), ortho=W + 1.2)
 bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 1920, 1080; bpy.context.view_layer.update()

@@ -453,6 +453,7 @@ export class Player {
     }
     if (this.benchJob && this.benchJob.t > 0) { this.benchJob.t -= dt; if (this.benchJob.t <= 0) { this.toast('Workbench upgrade ready  -  claim it at the bench', '#ff8cff'); this.play('S_Upgrade', 0.5, 1.3); } }
     if (this.dead) {
+      if (this.downed) this.bodyFall(dt);
       this.updateCamera(dt);
       return;
     }
@@ -1027,6 +1028,26 @@ export class Player {
     if (this.grappling) this.endGrapple(false);
     if (this.wallRunning) this.endWallRun();
     this.launch(imp, true, true);
+  }
+  // (NOTES 591) down in the air: he used to hang there, out of reach of everybody (the user: "my body was floating and my friends couldnt revive me"). He falls like anything
+  // else, with whatever he lay on if that goes too, and comes to rest where somebody can stand next to him: off a roof, out of a gap or out of the void to the nearest open ground
+  bodyFall(dt) {
+    const G = this.game, B = this.downB || (this.downB = { air: 0, rest: 0, y0: this.pos.y, to: null }); dt = Math.min(dt, 0.05);
+    if (B.to) { B.t = Math.min(1, B.t + dt / 0.6); const k = B.t * B.t * (3 - 2 * B.t); this.pos.lerpVectors(B.from, B.to, k); this.pos.y += Math.sin(Math.PI * k) * 130; this.vel.set(0, 0, 0); if (B.t >= 1) { this.pos.copy(B.to); B.to = null; B.air = B.rest = 0; B.moved = true; G.fx.dust(V3(this.pos.x, this.pos.y - 84, this.pos.z), lin(0.6, 0.55, 0.45), 60); } return; }
+    this.vel.y = Math.max(-2600, this.vel.y - 2300 * dt); const f = Math.exp(-dt * (this.grounded ? 9 : 1.2)); this.vel.x *= f; this.vel.z *= f; const vy = this.vel.y;
+    const r = G.phys.moveCapsule(this.pos, this.vel, dt, RADIUS, HALF, { stepHeight: 0, wasGrounded: false }); if (G.fence) G.fence(this); let on = r.grounded;
+    if (G.wade) { const w = G.wade(this.pos.x, this.pos.z); if (w !== null && this.pos.y - HALF < w + 2) { this.pos.y = Math.max(this.pos.y, w + HALF); on = true; } }
+    if (on) { if (!this.grounded && vy < -500) { this.play('S_Land', 0.8, 0.8); G.fx.dust(V3(this.pos.x, this.pos.y - 84, this.pos.z), lin(0.6, 0.55, 0.45), 60); } this.vel.y = Math.min(0, this.vel.y); B.air = 0; B.rest += dt; } else { B.air += dt; B.rest = 0; } this.grounded = on;
+    const D = G.descent, A = D && D.level && D.A ? D.A() : null, s0 = this.safeAt, S = s0 && A && A.c && Math.abs(s0.x - A.c[0]) < A.hx + 100 && Math.abs(s0.z - A.c[1]) < A.hy + 100 ? s0 : null; if (!D || !D.level) { if (this.pos.y < -3000) { this.pos.copy(G.playerSpawn).add(V3(0, 40, 0)); this.vel.set(0, 0, 0); } return; }
+    const lost = B.air > 2.2 || (S && this.pos.y < Math.min(S.y, B.y0) - 1300 && !on); if (!lost && (B.rest < 0.25 || B.ok)) { if (!on) B.ok = false; return; }
+    // can anybody get to him here? open ground within an arm's length of him, and about as high
+    const free = (x, z) => { const [ix, iy] = G.cellOf(x, z); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (!G.navFree(ix + a, iy + b)) return null; const h = G.phys.raycastDown(V3(x, Math.max(this.pos.y, G.zoneZ(x, z) + HALF) + 60, z), 1500, true); return h && h.normal.y > 0.6 ? h.point.y : null; };
+    const near = (r0, r1, dy) => { for (let q = r0; q <= r1; q += 90) for (let k = 0, n = Math.max(1, Math.round(q / 40)); k < n; k++) { const a = k / n * Math.PI * 2, x = this.pos.x + Math.cos(a) * q, z = this.pos.z + Math.sin(a) * q, y = free(x, z); if (y !== null && Math.abs(y + HALF - this.pos.y) < dy) return V3(x, y + HALF + 1, z); } return null; };
+    if (!lost && near(0, 180, 170)) { B.ok = true; return; } if (B.moved) { B.ok = true; return; }
+    // the last open ground he stood on; if that is gone as well (a deck that fell), beside the nearest of his friends
+    const mate = G.net.alivePositions().slice().sort((a, b) => a.distanceToSquared(this.pos) - b.distanceToSquared(this.pos))[0], home = () => { const Z = D.S(), x = Z.spawn[0], z = Z.spawn[1]; return V3(x, (A && A.terrain ? A.terrain.H(x, z) : 0) + HALF + 4, z); };
+    const to = (lost ? null : near(180, 1300, 2400)) || (S && !(lost && B.lost) ? S.clone().add(V3(0, 2, 0)) : mate ? mate.clone().add(V3(40, 6, 0)) : home()); if (lost) B.lost = true; this.vel.set(0, 0, 0); if (lost || to.distanceTo(this.pos) > 2600) { this.pos.copy(to); B.air = B.rest = 0; B.moved = true; G.fx.dust(V3(to.x, to.y - 84, to.z), lin(0.6, 0.55, 0.45), 80); return; }
+    B.from = this.pos.clone(); B.to = to; B.t = 0;
   }
   // down and waiting: a teammate holding E beside you fills the bar in three seconds; the clock stops while they work
   tickDowned(dt, helped, by) {
@@ -1792,7 +1813,7 @@ export class Player {
       if (this.grappling) this.endGrapple(false);
       // with a teammate still standing you go down instead: they have thirty seconds to get you up
       this.downed = G.net.active && G.net.alivePositions().length > 0;
-      if (this.downed) { this.bleed = 30; this.reviveP = 0; this.vel.set(0, 0, 0); G.fx.dust(V3(this.pos.x, this.pos.y - 80, this.pos.z), lin(0.6, 0.2, 0.15), 60); }
+      if (this.downed) { this.bleed = 30; this.reviveP = 0; this.downB = null; this.vel.set(this.vel.x * 0.35, Math.min(0, this.vel.y), this.vel.z * 0.35); G.fx.dust(V3(this.pos.x, this.pos.y - 80, this.pos.z), lin(0.6, 0.2, 0.15), 60); }
       else G.fx.gibs(this.pos, hexRGB(0xB0603A), 1, 16);
       G.vm.hidden = true;
       this.addShake(2);

@@ -5382,3 +5382,26 @@ Measured with two games joined, both through the loading screen (`tests/review/c
 - **Bosses** (`bossCut`): the Chopper Gunner dealt 48,900 damage a second if every round hit, so one flight was nearly all of the King's 495,000: now 12% of that. The owl 35%, the golden revolver (Fan, High Noon) 45%, Tesla Coil and turret 50%: they aim by themselves.
 - **Kills a minute on level 28, before / now**: Bomber 422 / 312, Gunslinger 358 / 284, Brawler 345 / 299, Engineer 322 / 300, Mage 309 / 272, Gunner 275 / 255, Sniper 286 / 278 with one shot in five at the head and 326 with every second one. Guns alone: about 180.
 - At max level the XP balls' three dead buttons are gone (`xpb_ui.js`): they pushed the class's own text out of its panel.
+
+## 591. Co-op and Highbough: four reports of an evening with friends (user 2026-12-30 22:17 and 22:29)
+- **"I noticed there was lag when a joiner is doing something in their menu"**: a teammate's look comes with his presence ten times a second, and every other string of it had his whole figure built again at once on
+  everybody else's screen (`Ghost.build`): 165-380 ms here for each click, two thirds of it the coarser copies (`lodGeo`), a quarter the shading of the corners. New `soon.js`: work as a generator, a few milliseconds of it in
+  each picture (`soonTick(3)` in `frame()`, 9 behind a loading screen). `coarseSteps`, `lodSteps`, `shadeSteps`, `compactSteps` are the old functions with places to let go; `coarse`, `lodGeo`, `compactCharacter` run them at one
+  go as before. `Ghost.want(g, town)`: 0.7 s after his last change the new figure is made beside the old one and swapped in when it is done; `Net.attach` starts it behind the loading screen. The lobby's line of players does the
+  same. Measured (`tests/review/menu_live.py`, two games running by themselves, one clicking through his wardrobe): before, a picture of 180-380 ms at every click; now none over 20 ms while he clicks, one of 57 ms at the end.
+  Whatever new is made for another player from now on goes through `soon`.
+- **"many times when joiners or myself died in the air and my body was floating and my friends couldnt revive me"**: a player who was down was not moved at all (`if (this.dead) { updateCamera; return; }`). `Player.bodyFall`: he
+  falls, lands, floats on water, falls again if the floor goes; when he has come to rest where nobody can get to him (a roof, a gap) he is carried to the nearest open ground within 13 m, and out of the void to the last open
+  ground he stood on, or, if that is gone, beside the nearest teammate. Reviving counts the way across the floor; up to 130 of height does not count (`apart` in net.js). `tests/review/down_air.py KEY`: goes down in the air, on roofs,
+  over gaps and the void on both machines, and is got up again.
+- **"elements on the bridges on the map highbough glitched and became giant pillars of fire"**: marks and burning ground are laid along the terrain in the shader (`lay()` in fxmat.js): every corner went up or down by the
+  difference of heights to the middle. Past the edge of a deck the wood is 27 m further down, so a fire there was drawn up the whole way to the deck beside it. `lay()` now follows slopes and steps only: over a cell with a jump of
+  more than 2.6 in it, or more than 1.2 of the way there plus 90, it stays flat. Applies to every level. And what burns on a deck goes when the deck falls.
+- **"jumping on the roof in highbough triggered the owl to pick you up"**: the owl came for whoever was 330 below the last floor he stood on; the roof was that floor. It now looks whether there is a deck, a bridge or the hill under
+  him (`Bough.under`).
+
+## 592. A page to review the jewelry (user 2026-12-30 22:29)
+- "please make me an artifact where i can review all jewelery and easily add notes to revise and balance": "Jewelry review", artifact slug `dc6c872a-1d47-4c86-a8cb-eddf916f5708` (private). `tools/jewelpage`: `data.mjs` writes
+  `pieces.json` out of `src/jewels.js` (bundle it with esbuild, run it), `index.html` is the page, `jewels.webp` the game's own sheet; `save.py` tests saving, coming back and copying against a stand-in for the database.
+- **Reading what he wrote:** `db_list` on that slug, collection `notes`: a document for each piece, by its id (`g_drops`, `g_levels`, `g_wear`, `g_shop` for the rules), `{ name, note, tags: [Good, Too weak, Too strong, Boring,
+  Rework, Remove], nums: { STAT: [at level 1, at level 20] }, at }`. The numbers are what he typed, as text. The second is the value at level 20, which is **1.25 times** the third number in `J(…)`.

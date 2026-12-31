@@ -9,7 +9,7 @@ import { MELEE, rollMelee } from './melee.js';
 import { FEAT } from './data.js';
 import { DATA, MUTATORS, setMutators, mutators, mutXp, DIFFS, RARITY_HEX, RAR_ORDER, RAR_INK, gunMl, difficulty, setDifficulty, zombieCount, maxAlive, zombieHealth, setHorde, ENEMY_CREATURES } from './data.js';
 import { preloadGunSounds } from './gunsound.js';
-import { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, poseArm, holdBar, compactCharacter, dropCharacter } from './character.js';
+import { buildCharacter, animateCharacter, fitHeld, poseHeld, poseShow, poseArm, holdBar, compactCharacter, compactSteps, dropCharacter } from './character.js';
 import { loadJewels, fingerPlan } from './jewels3d.js';
 import { levelJewels, jewelPic, JEWEL, jewelLines, TIERS } from './jewels.js';
 import { jewelSigns } from './jewel_signs.js';
@@ -18,6 +18,7 @@ import { gunsLeft, gunsAll, gunsShut } from './gun_drops.js';
 import { XPB, BIND_FROM, gunDamage, GUN_DMG, modOf, dropPool, SLOT_AT, slotCap, KEY_AT, modCostOf, GUN_MAX, GUN_XP } from './mods.js';
 import { COSMETICS, DEFAULT_LOOK, SLOTS, SLOT_NAMES, needText, PAGES, SHAPES, bodyStatLines, DEFAULT_SHAPE, FACE_PRESETS, parseLook } from './cosmetics.js';
 import { Net } from './net.js';
+import { run, soon, soonTick } from './soon.js';
 import { makeVillageUI } from './village_ui.js';
 import { makeAbilityPreview } from './ability_preview.js';
 import { morph } from './morph.js';
@@ -701,7 +702,8 @@ function cosThumbs(root = locker) {
 const gunFor = (name = Meta.loadout()[0]) => { const def = DATA.weapons.findIndex((w) => w.name === name); try { return def < 0 || !game ? null : game.vm.constructor.displayModel(game, def, 0); } catch (e) { return null; } };
 function holdMine(ch, name, M = gunFor(name)) { if (M) try { fitHeld(ch, M); } catch (e) { /* no gun, then */ } }
 // a gnome at ease with a gun: a pistol is held in one hand, and the other hangs open (NOTES 510)
-function atEase(look, name) { const M = gunFor(name), h = M && M.userData.hold, ch = compactCharacter(buildCharacter(look, h && h.pistol && !h.twin ? { hands: [null, 'rest'] } : {}), true); holdMine(ch, name, M); return ch; }
+function* atEaseSteps(look, name) { const M = gunFor(name), h = M && M.userData.hold, c = buildCharacter(look, h && h.pistol && !h.twin ? { hands: [null, 'rest'] } : {}); yield; const ch = yield* compactSteps(c, true); holdMine(ch, name, M); return ch; }
+function atEase(look, name) { return run(atEaseSteps(look, name)); }
 const TUCK = ['neck', 'outfit', 'waist', 'legs', 'gloves'];   // pages where a long beard would hang over the piece: it is drawn short there (left off for the neck), and the page says so
 // (NOTES 478) what each page of the wardrobe looks at: [the middle of the picture, how much of the gnome is in it, which way he
 // is turned, how far above it the camera stands, how far out to his side the piece is and how far in front (NOTES 488: a pet and
@@ -1334,7 +1336,10 @@ function tickLineup(dt) {
   const n = list.length, gap = 170, fresh = lineCv !== cv || lineN !== n; lineCv = cv; lineN = n;
   list.forEach((p, i) => {
     const look = p.look || Meta.lookStr(), C = lineChars[i];
-    if (!C || C.look !== look) { if (C) dropCharacter(C.ch); /* (NOTES 553) and its shapes with it: they were left on the card at each change of clothes */ const ch = atEase(parseLook(look), p.me ? undefined : 'Lawman'); lineScene.add(ch); lineChars[i] = { ch, look }; lineW = 1; }
+    if (C && C.look !== look && !p.me) {   // (NOTES 591) a friend at his wardrobe: when he has settled on something, and a bit of it in each picture
+      if (C.next !== look) { C.next = look; C.nextAt = performance.now(); if (C.job) { C.job.off = true; C.job = null; } }
+      if (!C.job && performance.now() - C.nextAt > 700) { const J = C.job = soon(atEaseSteps(parseLook(look), 'Lawman'), (ch) => { if (lineChars[i] !== C) { dropCharacter(ch); return; } dropCharacter(C.ch); lineScene.add(ch); C.ch = ch; C.look = look; C.job = null; C.next = null; lineW = 1; }, () => { C.look = look; C.job = null; }); void J; }
+    } else if (!C || C.look !== look) { if (C) { if (C.job) C.job.off = true; dropCharacter(C.ch); } /* (NOTES 553) and its shapes with it: they were left on the card at each change of clothes */ const ch = atEase(parseLook(look), p.me ? undefined : 'Lawman'); lineScene.add(ch); lineChars[i] = { ch, look }; lineW = 1; }
     const ch = lineChars[i].ch; ch.position.set((i - (n - 1) / 2) * gap, 0, 0); ch.visible = true; lineChars[i].name = p.name; lineChars[i].me = p.me;
   });
   for (let i = n; i < lineChars.length; i++) if (lineChars[i]) lineChars[i].ch.visible = false;
@@ -1751,6 +1756,7 @@ window.__vui = vui; window.__setPaused = setPaused; window.__titleScene = () => 
 let last = performance.now(), fpsAcc = 0, fpsN = 0, villT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  soonTick(holdOn ? 9 : 3);   // (NOTES 591) work that has time: a bit of it in each picture
   if (holdOn) { last = now; return; }   // (NOTES 534) a level behind its loading screen: neither run nor drawn, and no reason to turn the graphics down
   // (NOTES 542) never a step backwards. The browser's time for a picture is when it was begun, which can lie before the moment the loading screen went: the Behemoths' springs then counted their own steps down from less than none and never came to the end, and the page stood still for good
   const since = Math.max(0.001, (now - last) / 1000); let dt = Math.min(0.05, since);
@@ -1804,7 +1810,7 @@ boot().catch((e) => { console.error(e); status('Failed to load: ' + e.message); 
 window.__setMode = (m) => { if (TEST) mode = m; };
 window.__setHorde = (v) => setHorde(v);
 window.__readInput = () => (TEST ? readInput() : null);   // tests: what the keys held right now come to (the hold-Q check, NOTES 196)
-window.__sim = (n, inp = {}, dt = 1 / 60) => {
+window.__sim = (n, inp = {}, dt = 1 / 60) => { if (!window.__soonSlow) soonTick(1e9);   /* (a test that holds the clock wants its teammates dressed at once) */
   const base = { fwd: 0, right: 0, sprint: false, slideHeld: false, fire: false, aim: false, lookX: 0, lookY: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
   const t0 = performance.now();
   for (let i = 0; i < n; i++) {

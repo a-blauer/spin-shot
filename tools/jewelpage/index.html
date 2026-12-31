@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jewelry review</title>
+<meta name="claude:search" content="Every ring and earring in the game Gnomes with Guns on one page: picture, what it gives at level 1 and at level 20, how rare it is and what it costs. Type new numbers over the old ones, mark a piece as too weak, too strong, boring or to be removed, and write notes. Notes are saved. Also: jewelry list, ring balance sheet, item balancing, game design notes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@700;800&family=Nunito+Sans:opsz,wght@6..12,500;6..12,700;6..12,800&display=swap">
+<style>
+/* A jewelry box lined with garnet velvet: every piece lies in it. Brass is yours: whatever you typed, picked or changed. */
+:root{color-scheme:light dark;--bg:light-dark(#e9e3df,#160e0f);--card:light-dark(#fdfbf9,#241819);--well:light-dark(#f2edea,#1b1213);--ink:light-dark(#22120f,#f6ebe4);--soft:light-dark(#6a544e,#bfa79e);--line:light-dark(#d5c8c2,#463134);--felt:#6a1a26;--felt2:#3c0d15;--brass:light-dark(#875b00,#edbd52);--onbrass:light-dark(#fff8e6,#241803);--brassbg:light-dark(#f7e6b6,#45330f);--top:#4a111b;--ontop:#fbeee6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bitter,Georgia,serif;font-weight:800;line-height:1.12;margin:0;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.in{max-width:1880px;margin-inline:auto;padding-inline:max(16px,2.6vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:linear-gradient(#5a1520,#3f0e17);color:var(--ontop);padding-block:clamp(22px,3vw,40px)}
+header .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(18px,3vw,56px);align-items:center}
+header h1{font-size:clamp(34px,4.4vw,52px);line-height:1.05}header p{margin:12px 0 0;max-width:52ch;font-size:17px}
+.box{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;padding:14px;border-radius:14px;background:radial-gradient(circle at 50% 30%,#7d2230,#3a0c14);box-shadow:inset 0 5px 18px rgb(0 0 0/.6),0 0 0 8px #3a2113,0 0 0 9px #6d4a2a,0 14px 30px rgb(0 0 0/.35)}
+.box a{aspect-ratio:1;display:grid;place-items:center;border-radius:9px}.box a:hover{background:rgb(255 255 255/.12)}.box a.mine{box-shadow:inset 0 0 0 2px #edbd52}
+.box i{width:96%;aspect-ratio:1;background:url(jewels.webp) 0 0/800% 800%}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row+.row{margin-top:8px}
+#find{flex:1 1 200px;max-width:360px;height:44px;padding:0 14px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.chip,.btn{flex:none;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#state{font-weight:700;font-size:15px;color:var(--soft)}
+main{padding-bottom:90px}
+section{padding-top:clamp(28px,3.4vw,46px)}
+section>h2{font-size:clamp(24px,2.6vw,32px)}section>p{margin:6px 0 0;color:var(--soft);max-width:75ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,540px),1fr));gap:16px;margin-top:18px}
+article{background:var(--card);border-radius:12px;padding:16px;display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px 18px;align-content:start;content-visibility:auto;contain-intrinsic-size:auto 420px}
+article.mine{box-shadow:0 0 0 2px var(--brass)}
+.tray{align-self:start;display:grid;gap:10px;justify-items:center}
+.felt{width:132px;height:132px;border-radius:10px;background:radial-gradient(circle at 50% 42%,var(--felt),var(--felt2));box-shadow:inset 0 3px 10px rgb(0 0 0/.55),inset 0 -1px 0 rgb(255 255 255/.10);display:grid;place-items:center}
+.felt i{width:122px;height:122px;background:url(jewels.webp) 0 0/800% 800%}
+.signs .jsg{--h:26px}
+article h3{font-size:21px}
+.what{margin:3px 0 0;color:var(--soft);font-size:15px}
+.rule{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.rule li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:10px}.rule b{color:var(--soft);font-weight:700}
+table{border-collapse:collapse;width:100%;margin-top:10px}
+th{font-weight:700;color:var(--soft);font-size:14px;text-align:left;padding:0 6px 4px 0}th+th{width:104px;padding:0 0 4px 15px}
+td{padding:4px 6px 4px 0;vertical-align:middle;line-height:1.3}td+td{padding-right:0;padding-left:6px}
+td small{display:block;color:var(--soft);font-size:14px}
+.num{position:relative;display:block}
+.num input{width:100%;height:40px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--well);font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+.num input::placeholder{color:var(--ink);opacity:1}
+.num.new input{background:var(--brassbg);border-color:var(--brass)}
+.num s{display:none;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}.num.new s{display:block}
+.same{font-weight:700;padding-left:9px}
+.say{grid-column:1/-1;display:grid;gap:10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags button{min-height:40px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:transparent;font-weight:700;font-size:15px}
+.tags button[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:var(--onbrass)}
+textarea{width:100%;min-height:76px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--well);font-size:16px;line-height:1.45;resize:vertical;field-sizing:content}
+.how{grid-template-columns:minmax(0,1fr);contain-intrinsic-size:auto 260px}.how p{margin:8px 0 0;max-width:62ch}
+#none,#load{padding:60px 0;color:var(--soft);font-weight:700}
+@media (max-width:900px){header .in{grid-template-columns:minmax(0,1fr)}.box{grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;padding:10px;margin-inline:8px}}
+@media (max-width:560px){article{grid-template-columns:92px minmax(0,1fr);padding:14px;gap:12px 14px}.felt{width:92px;height:92px}.felt i{width:86px;height:86px}.wide{grid-column:1/-1}.tray{grid-row:1}th+th{width:88px}.tags button,.num input{min-height:44px}html{scroll-padding-top:164px}}
+@media (min-width:561px){article:not(.how){grid-template-rows:auto 1fr auto}.tray{grid-row:1/span 2}.top,.wide{grid-column:2}}
+</style>
+<style id="signs">.jsr { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; justify-content: center; } .jsg { --h: 24px; display: inline-flex; align-items: center; gap: 1px; height: var(--h); padding: 0 calc(var(--h) * .18); border-radius: calc(var(--h) * .32); background: var(--c); color: #fff6df; box-shadow: inset 0 calc(var(--h) * -.1) 0 rgba(0,0,0,.22), 0 0 0 1.5px rgba(24,14,5,.8); vertical-align: middle; flex: none; } .jsg svg { width: calc(var(--h) * .72); height: calc(var(--h) * .72); display: block; flex: none; } .jsg svg.ar { width: calc(var(--h) * .26); height: calc(var(--h) * .4); opacity: .85; }</style>
+</head>
+<body>
+<header><div class="in"><div><h1>Jewelry review</h1><p>All 61 rings and earrings, with what each one gives at level 1 and at level 20. Type over a number to change it, pick what’s wrong with a piece, or write a note.</p><p>Everything saves by itself, and I can read it here. Pick a piece in the box to go to it.</p></div><nav class="box" id="box" aria-label="Go to a piece"></nav></div></header>
+<div class="tools"><div class="in"><div class="row"><input id="find" type="search" placeholder="Find a piece or an effect" aria-label="Find a piece or an effect"><button class="btn" id="copy">Copy my notes</button><span id="state" role="status"></span></div><div class="row"><div class="chips" id="chips" role="group" aria-label="Which pieces to show"></div></div></div></div>
+<main class="in"><p id="load">Loading the jewelry…</p></main>
+<script>
+const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)], esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]), main = $('main');
+const TIER = ['Plain', 'Fine', 'Charmed', 'Grand', 'Royal'], TAGS = ['Good', 'Too weak', 'Too strong', 'Boring', 'Rework', 'Remove'];
+const SEC = [['r0', 'Plain rings', 'One thing each. These drop the most.', (p) => p.kind === 'ring' && p.f === 1 && p.tier === 0], ['r1', 'Fine rings', 'Two things, a little less of each.', (p) => p.kind === 'ring' && p.f === 1 && p.tier === 1], ['r2', 'Charmed rings', 'A little health and one special effect.', (p) => p.kind === 'ring' && p.f === 1 && p.tier === 2], ['big', 'Big rings', 'Grand rings take two fingers, royal rings take three.', (p) => p.kind === 'ring' && p.f > 1], ['ear', 'Earrings', 'You can wear one, and a second from class level 8.', (p) => p.kind === 'earring']];
+const HOW = [['g_drops', 'Drops', 'About two levels in three give you a piece, and never more than 2 in one level. A boss drops one 33% of the time, a champion 4%, an elite 0.26%, any other enemy 0.02%. Each level has 2 pieces that drop 5 times as often there. You never get the same piece twice.'], ['g_levels', 'Leveling', 'Every piece drops at level 1 and goes up to level 20. It gets XP from your kills while you wear it. Level 2 takes 250 XP, each level after that takes 32% more, and level 20 takes 151,860 XP in total. Special effects get better at levels 8 and 15.'], ['g_wear', 'How many you can wear', '2 rings at class level 1, one more every second class level, 8 at class level 13. Earrings: 1, and a second at class level 8.'], ['g_shop', 'Shop', 'The Jeweler sells 6 pieces you don’t own, new ones after every level. Prices go from 480 spores for a plain ring to 9,750 for a royal earring.']];
+const CHIPS = [['all', 'All'], ['mine', 'With my notes'], ['health', 'Health'], ['defense', 'Defense'], ['damage', 'Damage'], ['ammo', 'Ammo and guns'], ['spells', 'Spells'], ['moving', 'Movement'], ['ring', 'Rings'], ['earring', 'Earrings']];
+let P = [], by = {}, show = 'all';
+// one of the numbers as it is read and typed: '%' 0.2 is 20; 'h' the gun not in hand reloads after 3.5 - x seconds
+const val = (n, x) => (n.u === '%' ? x * 100 : n.u === 'h' ? 3.5 - x : x), fmt = (n, x) => { const v = val(n, x), r = n.u === '+' ? Math.round(v) : n.u === 's' || n.u === 'x' || n.u === 'h' || n.u === '+1' ? +v.toFixed(n.u === 's' ? 2 : 1) : +v.toFixed(v < 10 ? 1 : 0); return r + (n.u === '%' ? '%' : n.u === 's' || n.u === 'h' ? ' s' : n.u === 'x' ? '×' : ''); };
+const odds = (x) => '1 in ' + Math.max(1, Math.round(1 / x)).toLocaleString('en-US');
+const cell = (p, n, i) => { const was = fmt(n, i ? n.b : n.a), l = i ? 20 : 1; return `<span class="num"><input inputmode="decimal" autocomplete="off" data-n="${n.k}" data-i="${i}" placeholder="${was}" aria-label="${esc(p.name)}: ${esc(n.t)} at level ${l}, now ${was}"><s>was ${was}</s></span>`; };
+const line = (p, n) => `<tr><td>${esc(n.t)}${n.n ? `<small>${esc(n.n)}</small>` : ''}</td>${n.u === '=' ? `<td class="same">${n.a === 1 && /^Extra/.test(n.t) ? '+1' : 'Yes'}</td><td class="same">${n.a === 1 && /^Extra/.test(n.t) ? '+1' : 'Yes'}</td>` : `<td>${cell(p, n, 0)}</td><td>${cell(p, n, 1)}</td>`}</tr>`;
+const talk = (id, what) => `<div class="say"><div class="tags" role="group" aria-label="What about ${esc(what)}?">${TAGS.map((t) => `<button data-t="${t}" aria-pressed="false">${t}</button>`).join('')}</div><textarea placeholder="Notes" aria-label="Notes on ${esc(what)}"></textarea></div>`;
+const at = (p) => `background-position:${100 * p.pic[0] / 7}% ${100 * p.pic[1] / 7}%`;
+const card = (p) => `<article id="${p.id.replace('_', '-')}" data-id="${p.id}"><div class="tray"><span class="felt"><i role="img" aria-label="${esc(p.name)}" style="${at(p)}"></i></span><span class="signs">${p.signs}</span></div>
+<div class="top"><h3>${esc(p.name)}</h3><p class="what">${TIER[p.tier]} ${p.kind}${p.f > 1 ? `, takes ${p.f} fingers` : ''}${p.min > 1 ? `, drops from level ${p.min}` : ''}. ${odds(p.low)} of what drops, ${odds(p.boss)} from bosses. ${p.price.toLocaleString('en-US')} spores in the shop.</p></div>
+<div class="wide">${p.rule ? `<ul class="rule">${p.rule.map((r, i) => `<li><b>${p.rule.length > 1 ? 'Level ' + [1, 8, 15][i] : 'Effect'}</b><span>${esc(r)}</span></li>`).join('')}</ul>` : p.quiet ? `<ul class="rule"><li><b>Effect</b><span>${esc(p.quiet)}</span></li></ul>` : ''}
+<table><thead><tr><th scope="col">Gives</th><th scope="col">Level 1</th><th scope="col">Level 20</th></tr></thead><tbody>${p.nums.map((n) => line(p, n)).join('')}</tbody></table></div>${talk(p.id, p.name)}</article>`;
+function draw() {
+  $('#load').remove(); main.innerHTML = `<section id="how"><h2>How jewelry works</h2><div class="grid">${HOW.map(([id, t, u]) => `<article class="how" data-id="${id}"><div><h3>${t}</h3><p>${u}</p></div>${talk(id, t)}</article>`).join('')}</div></section>` + SEC.map(([k, t, u, f]) => `<section id="${k}"><h2>${t}</h2><p>${u}</p><div class="grid">${P.filter(f).map(card).join('')}</div></section>`).join('') + '<p id="none" hidden>Nothing matches that.</p>';
+  $('#box').innerHTML = P.map((p) => `<a href="#${p.id.replace('_', '-')}" data-go="${p.id}" title="${esc(p.name)}" aria-label="${esc(p.name)}"><i style="${at(p)}"></i></a>`).join('');
+  $('#chips').innerHTML = CHIPS.map(([k, t]) => `<button class="chip" data-c="${k}" aria-pressed="${k === 'all'}">${t}</button>`).join('');
+}
+
+// ---- the notes: one document for each piece, { note, tags, nums: { stat: [at level 1, at level 20] } }, kept in the page's database so that Claude can read them, and in this browser too
+const KEY = 'gnome-jewelry-notes'; let N = {}, db = null, heard = false, state = ''; const dirty = new Set(), busy = {}, wait = {};
+try { N = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { N = {}; }
+const empty = (q) => !q || (!(q.note || '').trim() && !(q.tags || []).length && !Object.values(q.nums || {}).some((v) => v && (v[0] || v[1])));
+const clean = (d) => { const q = { note: '', tags: [], nums: {} }; if (d && typeof d === 'object') { if (typeof d.note === 'string') q.note = d.note.slice(0, 6000); if (Array.isArray(d.tags)) q.tags = d.tags.filter((t) => TAGS.includes(t)); if (d.nums && typeof d.nums === 'object') for (const k of Object.keys(d.nums)) { const v = d.nums[k]; if (Array.isArray(v)) q.nums[k] = [0, 1].map((i) => (typeof v[i] === 'string' ? v[i].slice(0, 20) : '')); } } return q; };
+function paint(id) {      // what is on the page of one piece; a field that is being typed in is left alone
+  const a = $(`[data-id="${id}"]`); if (!a) return; const q = clean(N[id]), T = $('textarea', a); if (document.activeElement !== T && T.value !== q.note) T.value = q.note;
+  for (const b of $$('.tags button', a)) b.setAttribute('aria-pressed', String(q.tags.includes(b.dataset.t))); for (const i of $$('.num input', a)) { const v = (q.nums[i.dataset.n] || [])[+i.dataset.i] || ''; if (document.activeElement !== i && i.value !== v) i.value = v; i.parentNode.classList.toggle('new', !!i.value.trim()); } mark(id, a, q);
+}
+function mark(id, a, q) { const m = !empty(q), l = $(`[data-go="${id}"]`); a.classList.toggle('mine', m); if (l) l.classList.toggle('mine', m); }
+function tell() { const n = Object.keys(N).filter((k) => !empty(N[k])).length; $('#state').textContent = (n ? `${n} with notes` : 'No notes yet') + state; }
+function read(a) { const id = a.dataset.id, q = { note: $('textarea', a).value, tags: $$('.tags [aria-pressed=true]', a).map((b) => b.dataset.t), nums: {} }; for (const i of $$('.num input', a)) { const v = i.value.trim(); i.parentNode.classList.toggle('new', !!v); if (v) { (q.nums[i.dataset.n] ||= ['', ''])[+i.dataset.i] = v; } } N[id] = q; mark(id, a, q); dirty.add(id); try { localStorage.setItem(KEY, JSON.stringify(N)); } catch (e) { /* no room, or not allowed */ } state = db ? '. Saving…' : state; tell(); clearTimeout(wait[id]); wait[id] = setTimeout(save, 700); }
+async function save() {
+  if (!db || !heard) return;
+  for (const id of [...dirty]) { if (busy[id]) continue; busy[id] = true; dirty.delete(id); const q = clean(N[id]); try { await db.doc('notes/' + id).set({ name: by[id] ? by[id].name : id, ...q, at: new Date().toISOString() }); state = dirty.size ? '. Saving…' : '. Saved'; } catch (e) { dirty.add(id); state = '. Not saved yet: use “Copy my notes”'; } busy[id] = false; tell(); }
+}
+async function link() {
+  try { db = await window.claude?.use?.('db'); } catch (e) { db = null; } if (!db) { state = Object.keys(N).length ? '. Kept in this browser only' : ''; tell(); return; }
+  db.collection('notes').onSnapshot((snap) => { if (snap.metadata.fromCache) return; const seen = new Set(); for (const d of snap.docs) { seen.add(d.id); if (dirty.has(d.id) || busy[d.id]) continue; N[d.id] = clean(d.data()); paint(d.id); } if (!heard) { heard = true; for (const k of Object.keys(N)) if (!seen.has(k) && !empty(N[k])) dirty.add(k); } save(); tell(); }, () => { db = null; state = '. Not saved yet: use “Copy my notes”'; tell(); });
+}
+const words = (p) => (p.words_ ||= [p.name, TIER[p.tier], p.kind, ...p.words, ...p.first, ...(p.rule || []), p.quiet, ...p.nums.map((n) => n.t)].join(' ').toLowerCase());
+function sift() {
+  const q = $('#find').value.trim().toLowerCase(); let any = 0; for (const a of $$('article')) { const id = a.dataset.id, p = by[id], hit = p ? (!q || words(p).includes(q)) && (show === 'all' || (show === 'mine' ? !empty(N[id]) : show === p.kind || p.g.includes(show))) : (!q && show === 'all') || (show === 'mine' && !empty(N[id]) && (!q || a.textContent.toLowerCase().includes(q))); a.hidden = !hit; any += hit; }
+  for (const s of $$('section')) s.hidden = !$$('article', s).some((a) => !a.hidden); $('#none').hidden = any > 0; if (!any) $('#none').textContent = show === 'mine' && !q ? 'You haven’t written any notes yet.' : 'Nothing matches that.';
+}
+main.addEventListener('input', (e) => { const a = e.target.closest('article'); if (a) read(a); });
+main.addEventListener('click', (e) => { const b = e.target.closest('.tags button'); if (!b) return; b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); read(b.closest('article')); });
+$('#find').addEventListener('input', sift);
+$('#chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; show = b.dataset.c; for (const c of $$('.chip')) c.setAttribute('aria-pressed', String(c === b)); sift(); });
+$('#copy').addEventListener('click', async (e) => {
+  const b = e.currentTarget, L = []; for (const id of [...HOW.map((h) => h[0]), ...P.map((p) => p.id)]) { const q = N[id]; if (empty(q)) continue; const p = by[id], c = clean(q); L.push([(p ? p.name : HOW.find((h) => h[0] === id)[1]) + (c.tags.length ? ': ' + c.tags.join(', ').toLowerCase() : ''), ...(p ? p.nums.filter((n) => c.nums[n.k]).map((n) => { const v = c.nums[n.k]; return `  ${n.t}: ${[0, 1].filter((i) => v[i]).map((i) => `level ${i ? 20 : 1} ${fmt(n, i ? n.b : n.a)} → ${v[i]}`).join(', ')}`; }) : []), ...(c.note.trim() ? ['  ' + c.note.trim().replace(/\n/g, '\n  ')] : [])].join('\n')); }
+  try { await navigator.clipboard.writeText(L.join('\n') || 'No notes yet.'); b.textContent = 'Copied'; } catch (x) { b.textContent = 'Couldn’t copy'; } setTimeout(() => { b.textContent = 'Copy my notes'; }, 1600);
+});
+$('#box').addEventListener('click', (e) => { const l = e.target.closest('a'); if (l && $(`[data-id="${l.dataset.go}"]`).hidden) { $('#find').value = ''; show = 'all'; for (const c of $$('.chip')) c.setAttribute('aria-pressed', String(c.dataset.c === 'all')); sift(); } });
+addEventListener('beforeunload', () => { save(); });
+fetch('pieces.json').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => { P = d; for (const p of P) by[p.id] = p; draw(); for (const a of $$('article')) paint(a.dataset.id); tell(); link(); }).catch(() => { const l = $('#load'); if (l) l.textContent = 'The jewelry didn’t load. Reload the page to try again.'; });
+</script>
+</body>
+</html>

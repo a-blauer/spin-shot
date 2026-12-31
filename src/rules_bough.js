@@ -192,12 +192,15 @@ export class Bough extends Journey {
     if (L.s > L.L - 210) { this.ride = null; Q.vel.copy(L.d).multiplyScalar(820); Q.vel.y = 240; Q.launchedT = 0.08; Q.airJumps = 0; }
     return true;
   }
+  // is there a deck, a bridge or the hill under him, no further down than one falls anyway?
+  under(x, z, f) { for (const S of this.K.L) if (S.on && S.has(x, z, 0)) { const y = S.y(x, z); if (y < f + 30 && y > f - 1500) return true; } const h = this.g.phys.raycastDown(V3(x, f + 40, z), 900, false); return !!h && h.normal.y > 0.5 && this.place(h.point) !== null; }
   drop1(Q) { const L = this.ride; if (this.lift) return true; if (!L) return false; this.ride = null; Q.vel.copy(L.d).multiplyScalar(this.rv * 0.62); Q.vel.y = 560; Q.launchedT = 0.08; Q.airJumps = 0; Q.timeSinceJump = 0; return true; }
   watch(dt) {
     const g = this.g, Q = g.player, inGame = this.on || this.D.cleared; if (Q.dead) { this.lift = null; this.ride = null; return; }
     const k = this.place(Q.pos), f = Q.pos.y - HALF; if (Q.grounded && k !== null) { this.lastK = k; this.lastZ = f; } if (this.lift || this.ride) return;
     // over the edge
-    const z0 = this.lastZ ?? this.gh(0, Y(-8700)); if (f < z0 - 330 && !Q.grounded) { this.fetch(Q, true); return; }
+    // (NOTES 591) only if there is nothing under you: off a roof you come down on the deck it stands on, and need nobody (the user: "jumping on the roof triggered the owl to pick you up")
+    const z0 = this.lastZ ?? this.gh(0, Y(-8700)); if (f < z0 - 330 && !Q.grounded && !this.under(Q.pos.x, Q.pos.z, f)) { this.fetch(Q, true); return; }
     // left behind on the hill, or on nothing
     if (inGame && k !== null && k < 0 && this.dk[0].st > 1) { this.lone = (this.lone || 0) + dt; if (this.lone > 1.1) { this.lone = 0; this.fetch(Q, false); return; } } else this.lone = 0;
     // a bar to jump for
@@ -252,7 +255,8 @@ export class Bough extends Journey {
   }
   let(B) { if (B.st) return; B.st = 1; B.t = 0; }
   falling(D, quiet = false) {
-    if (D.st > 1) return; const g = this.g, i = D.i; D.st = 2; D.t = 0; D.v = 60; D.y = D.G.position.y; D.tw = 0; D.sg = D.ax < 0 ? -1 : 1; this.going = -1; this.ng = Math.max(this.ng, i + 1); while (D.ropes.some((r) => r.cut < 0)) this.part(D, true);
+    if (D.st > 1) return; const g = this.g, i = D.i; for (const H of g.hazards.list) if (D.S.has(H.pos.x, H.pos.z, 30) && Math.abs(H.pos.y - D.S.y(H.pos.x, H.pos.z)) < 90) { H.damage = 0; H.age = 99; }      /* (NOTES 591) what burned on it goes with it: it used to stay in the air */
+    D.st = 2; D.t = 0; D.v = 60; D.y = D.G.position.y; D.tw = 0; D.sg = D.ax < 0 ? -1 : 1; this.going = -1; this.ng = Math.max(this.ng, i + 1); while (D.ropes.some((r) => r.cut < 0)) this.part(D, true);
     this.K.turn(D.S, false); for (const b of D.D.bodies) b.on = false; for (const B of this.br) { if (B.q.to === i) this.K.turn(B.S, false); if (B.i === [1, 2, 4, 5][i] || (i === 1 && B.i === 3)) { this.K.turn(B.S, false); if (B.st < 3) { B.st = 3; B.t = 0; B.v = 0; } } }
     if (quiet) { D.st = 3; D.G.visible = false; for (const q of D.lamps) q.q.p.y = -1e6; for (const r of D.ropes) { r.gone = true; this.rp.hide(r.i); if (r.low >= 0) this.rp.hide(r.low); } } else { g.audio.play('S_Explosion', 0.8, 0.55); g.audio.play('S_Slam', 1, 0.5); g.audio.play('S_Groan1', 0.8, 0.32); g.shakeAt(g.player.pos, 1000); for (let k = 0; k < 26; k++) { const p = V3(rnd(D.S.x0, D.S.x1), 0, rnd(D.S.z0, D.S.z1)); p.y = D.S.y(p.x, p.z); this.chips(p, 5, WOOD, 700, 30); g.fx.dust(p, [0.5, 0.43, 0.34], 240); } }
     // whoever is on it goes with it, and what lies on it comes with you

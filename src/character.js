@@ -1,6 +1,7 @@
 // Third-person player characters: chunky flat-shaded figures built from primitives in the game's palette, assembled
 // from the cosmetic pieces in cosmetics.js. Origin at the feet, facing +Z, about 180 units tall.
-import { lodGeo, lodPick } from './lod.js';
+import { lodSteps, lodPick } from './lod.js';
+import { run } from './soon.js';
 import * as THREE from 'three';
 import { toonMaterial } from './render.js';
 import { cosItem, shapeOf } from './cosmetics.js';
@@ -1466,23 +1467,23 @@ const cmats = new Map();
 function cmat(side) { if (!cmats.has(side)) { const m = toonMaterial({ rim: true, vcol: true, cloth: true }); m.side = side; cmats.set(side, m); } return cmats.get(side); }
 // (NOTES 369) light that does not reach: the gnome as it stands is marked into a grid of cells, blurred near and wide, and each
 // corner looks out along its own face: under the hat, behind the beard, between the arm and the coat it is darker and warmer
-function shadeCorners(root) {
+function* shadeSteps(root) {      /* (NOTES 591) in steps, as all that makes a figure: soon.js */
   root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), M = new THREE.Matrix4(), v = new THREE.Vector3(), L = [], all = [], R = root.userData.rig || {}, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   const go = (o) => { if (!o.visible || o === R.gun || (R.held && o === R.held.holder)) return; if (o.isMesh && o.geometry.attributes.position && !o.material.transparent) { all.push(o); if (o.userData.compact) L.push(o); } for (const c of o.children) go(c); }; go(root); if (!L.length) return;
-  const P = all.map((m) => { const p = m.geometry.attributes.position, a = new Float32Array(p.count * 3); M.multiplyMatrices(inv, m.matrixWorld); const e = M.elements; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), j = i * 3; for (let k = 0; k < 3; k++) { const q = (a[j + k] = e[k] * x + e[4 + k] * y + e[8 + k] * z + e[12 + k]); if (q < lo[k]) lo[k] = q; if (q > hi[k]) hi[k] = q; } } return a; });
+  const P = []; for (const m of all) { yield; const p = m.geometry.attributes.position, a = new Float32Array(p.count * 3); M.multiplyMatrices(inv, m.matrixWorld); const e = M.elements; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), j = i * 3; for (let k = 0; k < 3; k++) { const q = (a[j + k] = e[k] * x + e[4 + k] * y + e[8 + k] * z + e[12 + k]); if (q < lo[k]) lo[k] = q; if (q > hi[k]) hi[k] = q; } } P.push(a); }
   const C = 3.2, pad = 4, n = [0, 1, 2].map((k) => Math.min(110, Math.ceil((hi[k] - lo[k]) / C) + pad * 2 + 1)), [nx, ny, nz] = n, o = lo.map((q) => q - pad * C), g = new Float32Array(nx * ny * nz), ic = 1 / C;
-  for (let q = 0; q < P.length; q++) { const a = P[q], G = all[q].geometry, I = G.index ? G.index.array : null, F = G.userData.lod ? G.userData.lod[0][2] : I ? I.length : a.length / 3; const put = (x, y, z) => { const i = ((x - o[0]) * ic) | 0, j = ((y - o[1]) * ic) | 0, k = ((z - o[2]) * ic) | 0; if (i < nx && j < ny && k < nz && i >= 0 && j >= 0 && k >= 0) g[i + nx * (j + ny * k)] = 1; };
+  for (let q = 0; q < P.length; q++) { yield; const a = P[q], G = all[q].geometry, I = G.index ? G.index.array : null, F = G.userData.lod ? G.userData.lod[0][2] : I ? I.length : a.length / 3; const put = (x, y, z) => { const i = ((x - o[0]) * ic) | 0, j = ((y - o[1]) * ic) | 0, k = ((z - o[2]) * ic) | 0; if (i < nx && j < ny && k < nz && i >= 0 && j >= 0 && k >= 0) g[i + nx * (j + ny * k)] = 1; };
     for (let i = 0; i < a.length; i += 3) put(a[i], a[i + 1], a[i + 2]);
-    for (let i = 0; i + 2 < F; i += 3) { const A = (I ? I[i] : i) * 3, B = (I ? I[i + 1] : i + 1) * 3, D = (I ? I[i + 2] : i + 2) * 3, l = Math.max(Math.abs(a[A] - a[B]) + Math.abs(a[A + 1] - a[B + 1]) + Math.abs(a[A + 2] - a[B + 2]), Math.abs(a[A] - a[D]) + Math.abs(a[A + 1] - a[D + 1]) + Math.abs(a[A + 2] - a[D + 2])); if (l < C * 1.2) continue; const m = Math.min(40, Math.ceil(l * ic)); for (let s = 0; s <= m; s++) for (let t = 0; s + t <= m; t++) { const e = s / m, f = t / m; put(a[A] + (a[B] - a[A]) * e + (a[D] - a[A]) * f, a[A + 1] + (a[B + 1] - a[A + 1]) * e + (a[D + 1] - a[A + 1]) * f, a[A + 2] + (a[B + 2] - a[A + 2]) * e + (a[D + 2] - a[A + 2]) * f); } } }
+    for (let i = 0; i + 2 < F; i += 3) { if (i % 12288 === 0 && i) yield; const A = (I ? I[i] : i) * 3, B = (I ? I[i + 1] : i + 1) * 3, D = (I ? I[i + 2] : i + 2) * 3, l = Math.max(Math.abs(a[A] - a[B]) + Math.abs(a[A + 1] - a[B + 1]) + Math.abs(a[A + 2] - a[B + 2]), Math.abs(a[A] - a[D]) + Math.abs(a[A + 1] - a[D + 1]) + Math.abs(a[A + 2] - a[D + 2])); if (l < C * 1.2) continue; const m = Math.min(40, Math.ceil(l * ic)); for (let s = 0; s <= m; s++) for (let t = 0; s + t <= m; t++) { const e = s / m, f = t / m; put(a[A] + (a[B] - a[A]) * e + (a[D] - a[A]) * f, a[A + 1] + (a[B + 1] - a[A + 1]) * e + (a[D + 1] - a[A + 1]) * f, a[A + 2] + (a[B + 2] - a[A + 2]) * e + (a[D + 2] - a[A + 2]) * f); } } }
   const line = new Float32Array(120), blur = (src, r) => { const b = src.slice(), w = 1 / (2 * r + 1); for (const [c, st, n1, s1, n2, s2] of [[nx, 1, ny, nx, nz, nx * ny], [ny, nx, nx, 1, nz, nx * ny], [nz, nx * ny, nx, 1, ny, nx]]) for (let y = 0; y < n2; y++) for (let x = 0; x < n1; x++) { const o0 = x * s1 + y * s2; for (let i = 0; i < c; i++) line[i] = b[o0 + i * st]; let sum = 0; for (let i = 0; i <= r && i < c; i++) sum += line[i]; for (let i = 0; i < c; i++) { b[o0 + i * st] = sum * w; if (i + r + 1 < c) sum += line[i + r + 1]; if (i - r >= 0) sum -= line[i - r]; } } return b; };
-  const near = blur(blur(g, 1), 1), wide = blur(blur(near, 2), 2), at = (f, x, y, z) => { x = (x - o[0]) * ic - 0.5; y = (y - o[1]) * ic - 0.5; z = (z - o[2]) * ic - 0.5; const i = x | 0, j = y | 0, k = z | 0; if (i < 0 || j < 0 || k < 0 || i + 1 >= nx || j + 1 >= ny || k + 1 >= nz) return 0; const u = x - i, w = y - j, t = z - k, b = i + nx * (j + ny * k), c = nx * ny; return (f[b] * (1 - u) + f[b + 1] * u) * (1 - w) * (1 - t) + (f[b + nx] * (1 - u) + f[b + nx + 1] * u) * w * (1 - t) + (f[b + c] * (1 - u) + f[b + c + 1] * u) * (1 - w) * t + (f[b + c + nx] * (1 - u) + f[b + c + nx + 1] * u) * w * t; };
+  yield; const n1 = blur(g, 1); yield; const near = blur(n1, 1); yield; const w1 = blur(near, 2); yield; const wide = blur(w1, 2); yield; const at = (f, x, y, z) => { x = (x - o[0]) * ic - 0.5; y = (y - o[1]) * ic - 0.5; z = (z - o[2]) * ic - 0.5; const i = x | 0, j = y | 0, k = z | 0; if (i < 0 || j < 0 || k < 0 || i + 1 >= nx || j + 1 >= ny || k + 1 >= nz) return 0; const u = x - i, w = y - j, t = z - k, b = i + nx * (j + ny * k), c = nx * ny; return (f[b] * (1 - u) + f[b + 1] * u) * (1 - w) * (1 - t) + (f[b + nx] * (1 - u) + f[b + nx + 1] * u) * w * (1 - t) + (f[b + c] * (1 - u) + f[b + c + 1] * u) * (1 - w) * t + (f[b + c + nx] * (1 - u) + f[b + c + nx + 1] * u) * w * t; };
   const ss = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
   for (const m of L) { const a = P[all.indexOf(m)], N = m.geometry.attributes.normal, K = m.geometry.attributes.color.array; M.multiplyMatrices(inv, m.matrixWorld); const e = M.elements;
-    for (let i = 0; i < N.count; i++) { const j = i * 3, x = N.getX(i), y = N.getY(i), z = N.getZ(i), qx = e[0] * x + e[4] * y + e[8] * z, qy = e[1] * x + e[5] * y + e[9] * z, qz = e[2] * x + e[6] * y + e[10] * z, l = 1 / (Math.hypot(qx, qy, qz) || 1), d1 = C * 1.9 * l, d2 = C * 5 * l;
+    for (let i = 0; i < N.count; i++) { if (!(i & 2047)) yield; const j = i * 3, x = N.getX(i), y = N.getY(i), z = N.getZ(i), qx = e[0] * x + e[4] * y + e[8] * z, qy = e[1] * x + e[5] * y + e[9] * z, qz = e[2] * x + e[6] * y + e[10] * z, l = 1 / (Math.hypot(qx, qy, qz) || 1), d1 = C * 1.9 * l, d2 = C * 5 * l;
       const s = (1 - 0.58 * ss(0.12, 0.5, at(near, a[j] + qx * d1, a[j + 1] + qy * d1, a[j + 2] + qz * d1))) * (1 - 0.45 * ss(0.05, 0.3, at(wide, a[j] + qx * d2, a[j + 1] + qy * d2, a[j + 2] + qz * d2)));
       K[j] *= 0.5 + 0.5 * s; K[j + 1] *= 0.42 + 0.58 * s; K[j + 2] *= 0.44 + 0.56 * s; } m.geometry.attributes.color.needsUpdate = true; }
 }
-export function compactCharacter(root, plain = false) {   // plain: no coarser copies made (what comes next makes its own, NOTES 415)
+export function* compactSteps(root, plain = false) {   // plain: no coarser copies made (what comes next makes its own, NOTES 415)
   const T0 = performance.now();
   const R = root.userData.rig || {}, keep = new Set(Object.values(R).flatMap((o) => (Array.isArray(o) ? o : [o])).filter((o) => o && o.isMesh)), groups = [];
   root.traverse((o) => { if (!o.isMesh && o.children.some((c) => c.isMesh)) groups.push(o); });
@@ -1494,6 +1495,7 @@ export function compactCharacter(root, plain = false) {   // plain: no coarser c
       if (!groups.includes(up)) groups.push(up); } }
   const v = new THREE.Vector3(), nm = new THREE.Matrix3(); let before = 0, after = 0;
   for (const g of groups) {
+    yield;
     const buckets = new Map(), glows = new Map();
     for (const m of g.children) {
       if (!m.isMesh) continue; before++;
@@ -1515,10 +1517,10 @@ export function compactCharacter(root, plain = false) {   // plain: no coarser c
       let nv = 0, ni = 0; for (const m of L) { const G0 = m.geometry; nv += G0.attributes.position.count; ni += G0.index ? G0.index.count : G0.attributes.position.count; }
       const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
       for (const m of L) {
-        if (!m.userData.baked) m.updateMatrix(); const G0 = m.geometry, P = G0.attributes.position, N = G0.attributes.normal, K = M3col(m), CA = m.material.vertexColors ? G0.attributes.color : null, flip = m.matrix.determinant() < 0;
+        yield; if (!m.userData.baked) m.updateMatrix(); const G0 = m.geometry, P = G0.attributes.position, N = G0.attributes.normal, K = M3col(m), CA = m.material.vertexColors ? G0.attributes.color : null, flip = m.matrix.determinant() < 0;
         nm.getNormalMatrix(m.matrix);
         for (let i = 0; i < P.count; i++) {
-          v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); pos[(vo + i) * 3] = v.x; pos[(vo + i) * 3 + 1] = v.y; pos[(vo + i) * 3 + 2] = v.z;
+          if (!(i & 4095) && i) yield; v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); pos[(vo + i) * 3] = v.x; pos[(vo + i) * 3 + 1] = v.y; pos[(vo + i) * 3 + 2] = v.z;
           v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[(vo + i) * 3] = v.x; nor[(vo + i) * 3 + 1] = v.y; nor[(vo + i) * 3 + 2] = v.z;
           col[(vo + i) * 3] = K.r * (CA ? CA.getX(i) : 1); col[(vo + i) * 3 + 1] = K.g * (CA ? CA.getY(i) : 1); col[(vo + i) * 3 + 2] = K.b * (CA ? CA.getZ(i) : 1);
         }
@@ -1527,17 +1529,18 @@ export function compactCharacter(root, plain = false) {   // plain: no coarser c
         vo += P.count;
       }
       const geo2 = new THREE.BufferGeometry(); geo2.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo2.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo2.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo2.setIndex(new THREE.BufferAttribute(idx, 1));
-      const mesh = new THREE.Mesh(geo2, cmat(side)); mesh.userData.compact = true; if (ni > 1500 && !plain) { lodGeo(geo2, L.some((m) => m.geometry.userData.fine) ? FINE_LOD : GNOME_LOD, true); mesh.onBeforeRender = lodPick; } mesh.renderOrder = L[0].renderOrder; mesh.frustumCulled = L[0].frustumCulled;
+      const mesh = new THREE.Mesh(geo2, cmat(side)); mesh.userData.compact = true; if (ni > 1500 && !plain) { yield* lodSteps(geo2, L.some((m) => m.geometry.userData.fine) ? FINE_LOD : GNOME_LOD); mesh.onBeforeRender = lodPick; } mesh.renderOrder = L[0].renderOrder; mesh.frustumCulled = L[0].frustumCulled;
       for (const m of L) g.remove(m); g.add(mesh);
     }
   }
   root.traverse((o) => { if (!o.isMesh || o.userData.compact) return; const M = o.material, u = M && M.uniforms; if (!u || !u.uColor || u.map || (u.uGlow && u.uGlow.value > 0) || M.transparent || !(M.defines && M.defines.LX_RIM) || M.defines.LX_CLOTH) return;   // what stays on its own (the rig moves it) still gets the cloth
     const k = 'k' + u.uColor.value.getHexString() + M.side + (M.vertexColors ? 'v' : ''); if (!cmats.has(k)) { const m = toonMaterial({ rim: true, vcol: !!M.vertexColors, cloth: true }); m.side = M.side; m.uniforms.uColor.value.copy(u.uColor.value); cmats.set(k, m); } o.material = cmats.get(k); });
-  const T1 = performance.now(); try { shadeCorners(root); } catch (e) { /* as it was */ }
+  const T1 = performance.now(); try { yield* shadeSteps(root); } catch (e) { /* as it was */ }
   root.traverse((o) => { if (o.isMesh) after++; });
   root.userData.compact = [before, after]; if (typeof window !== 'undefined') { window.__compactMs = (window.__compactMs || 0) + performance.now() - T0; window.__shadeMs = (window.__shadeMs || 0) + performance.now() - T1; }
   return root;
 }
+export function compactCharacter(root, plain = false) { return run(compactSteps(root, plain)); }
 function M3col(m) { return m.material.uniforms.uColor.value; }
 // a figure that is not needed any more gives back what the graphics card keeps for it (NOTES 537: the wardrobe left one behind with every click)
 export function dropCharacter(root) { if (!root) return; root.removeFromParent(); root.traverse((o) => { if (o.isMesh && (o.userData.compact || o.userData.ownGeo)) o.geometry.dispose(); }); }
