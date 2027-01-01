@@ -22,9 +22,10 @@ import { HiveMind } from './hivemind.js';
 import { Leviathan } from './leviathan.js';
 import { Pipsqueak } from './pipsqueak.js';
 import { OldClatter } from './oldclatter.js';
+import { LordMarrow } from './lordmarrow.js';
 import { GraftSisters } from './graftsisters.js';
 import { Keepbreaker } from './keepbreaker.js';
-const FIGHTS = { keep: Keepbreaker, mold: MotherMold, hive: HiveMind, levi: Leviathan, sisters: GraftSisters, pip: Pipsqueak, clatter: OldClatter };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
+const FIGHTS = { keep: Keepbreaker, mold: MotherMold, hive: HiveMind, levi: Leviathan, sisters: GraftSisters, pip: Pipsqueak, clatter: OldClatter, marrow: LordMarrow };   // a Behemoth level's fight, by the level's `behemoth` (NOTES 228, 230)
 import { buildPrize } from './town.js';
 import { Sector, SECTORS } from './sector.js';
 import { Beats } from './beats.js';

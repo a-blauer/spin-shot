@@ -33,7 +33,7 @@ import { shapeId, World, geoLook } from './world.js';
 import { MAPS } from './maps.js';
 import { setParts } from './puppet.js';
 import { loadBlight, loadBlightBoss } from './blight.js';
-import { loadFolk } from './folk.js';
+import { loadFolk, folkAhead, folkIn } from './folk.js';
 import { folkOf } from './descent.js';
 import { Body3D, bodies3dInit, bodies3dBegin, bodies3dEnd, bodyAhead } from './body3d.js';
 import { SunShadow } from './shadow.js';
@@ -1284,7 +1284,7 @@ async function loadLevel() {
     curtain.set(0.22); await paint(); const idle = { fwd: 0, right: 0, sprint: false, slideHeld: false, fire: false, aim: false, lookX: 0, lookY: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
     { const L = folkOf(G.descent); if (L.length) { await Promise.all(L.map(loadFolk)); if (my !== loadN) return; } }      // (NOTES 569) the folk who live here, a file for each lot of them
     { const D = G.descent, Q = [...((D.rule && D.rule.soonQ) || []), ...((D.raid && D.raid.soonQ) || [])], R = new Set(Object.values(D.roster || {}).flat().filter((i) => i >= 0)); for (const o of [D.rule, D.raid]) if (o && o.soonQ) o.soonQ.length = 0;   // (NOTES 542) what else would be made while you play: the level's own gnomes, and each sort of creature that comes here
-      for (const i of R) Q.push(() => bodyAhead(ENEMY_CREATURES[i])); let tq = performance.now(); for (const f of Q) { try { f(); } catch (e) { console.warn('ahead', e); } if (performance.now() - tq > 50) { await paint(); if (my !== loadN) return; tq = performance.now(); } } }
+      for (const i of R) Q.push(() => bodyAhead(ENEMY_CREATURES[i])); for (const n of folkIn(folkOf(G.descent))) Q.push(() => folkAhead(n)); let tq = performance.now(); for (const f of Q) { try { f(); } catch (e) { console.warn('ahead', e); } if (performance.now() - tq > 50) { await paint(); if (my !== loadN) return; tq = performance.now(); } } }
     { const t1 = performance.now(); while (rigsBusy() && performance.now() - t1 < 20000) { await new Promise((q) => setTimeout(q, 40)); if (my !== loadN) return; } }   // (NOTES 550) every body the level has asked for
     if (G.env) G.env.at = true; for (let i = 0; i < 3; i++) G.step(1 / 60, { ...idle, choice: [0, 0, 0, 0] });
     try { P.handsReady(); } catch (e) { console.warn('hands', e); } await paint(); if (my !== loadN) return;   // (NOTES 590) the hands on every gun you carry, here and not at the first swap

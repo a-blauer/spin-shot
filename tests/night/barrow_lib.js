@@ -1,0 +1,5 @@
+const c=A.c, F=D.raid; const v=(l,x,y,z,ax,ay,az)=>shot(l,[c[0]+x,z,c[1]+y,c[0]+ax,az,c[1]+ay]);
+let me=[0,-300], lk=null; const hold=()=>{P.pos.set(c[0]+me[0],95,c[1]+me[1]);P.vel.set(0,0,0);P.health=P.maxHealth;const t=lk||[0,2900,500];const dx=c[0]+t[0]-P.pos.x,dz=c[1]+t[1]-P.pos.z;P.yaw=Math.atan2(-dx,-dz);P.pitch=Math.atan2(t[2]-150,Math.hypot(dx,dz));};
+const awake=async()=>{ D.bossT=0.01; await sim(8.2,hold); F.next=()=>{}; F.mv.length=0; for(const m of F.marks)m.age=99; };
+const act=async(n)=>{ const E0=F.bossE(); E0.health=E0.maxHealth*(n===1?0.95:n===2?0.62:0.33); F.act=n; if(n===3&&!globalThis.__open){F.caged=1;F.flat();F.heart.on=1;} F.hour=F.hourW=n===3?0.2:0; await sim(0.3,hold); };
+const go=async(k,p,ts,at,cam,lab='')=>{ F.stop(); F.mv.length=0; for(const m of F.marks)m.age=99; me=at; await sim(0.5,hold); F.cast(k,p); let t=0; for(const q of ts){ await sim(q-t,hold); t=q; const z=typeof cam==='function'?cam():cam; if(z) await v(lab+k+' '+q,...z); else await shot(lab+k+' '+q); } };

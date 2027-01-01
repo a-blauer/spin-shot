@@ -1,0 +1,1 @@
+await awake(); const E0=F.bossE(); E0.health=E0.maxHealth*0.5; await sim(0.2,hold); const a=[F.act,F.caged]; E0.takeHit(1e12,P.pos,V(0,0,1),false); let t=0; for(const q of [1,2.5,4,6,8.5,12]){ await sim(q-t,hold); t=q; await shot('early end '+q+' caged '+F.caged.toFixed(2)); } return JSON.stringify([...a,F.ph,F.caged,F.heart.on,F.ring.filter(r=>r.st==='down').length]);

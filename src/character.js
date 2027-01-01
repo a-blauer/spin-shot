@@ -18,7 +18,7 @@ import { OUTFITS as RO, ARMS } from './regalia.js';
 import { JEWEL } from './jewels.js';
 import { OUTFITS as MO, SLEEVES as MS_, HATS as MH, SHOULDERS as MSH, WAISTS as MW, BACKS as MB } from './mastery_cos.js';   // (NOTES 433)
 import { HATS as CH, BACKS as CB, SHOULDERS as CSH, WAISTS as CW, NECKS as CN, bootExtra } from './challenge_cos.js';   // (NOTES 481) what challenges give
-import { BACKS as PB, WAISTS as PW, NECKS as PN, OUTFITS as PO, SLEEVES as PS_, CUFFS as PC } from './prizes_cos.js';   // (NOTES 608) what the levels from 31 on give besides a hat
+import { BACKS as PB, WAISTS as PW, NECKS as PN, OUTFITS as PO, SLEEVES as PS_, CUFFS as PC, graveFire, fireTint } from './prizes_cos.js';   // (NOTES 608) what the levels from 31 on give besides a hat
 import { HATS as LH, BACKS as LB, SHOULDERS as LSH, WAISTS as LW, OUTFITS as LO, SLEEVES as LS_ } from './legend_cos.js';   // (NOTES 583) the highest of what mastery levels give
 import { chisel, Locks, SEC } from './carved.js';   // (NOTES 510)
 import { JointHand, castHandParts, WRIST } from './casthand.js';
@@ -825,6 +825,7 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
       short: { L: 27 * bl, W: [[0, 21.5], [0.45, 24], [1, 17]], T: [[0, 8], [0.5, 10], [1, 8]], N: 7, hem: (u) => 1 - 0.24 * u * u, A: 0.26, S: 0.2 },
       wizard: { L: cap(88 * bl, 1), W: [[0, 20.5], [0.2, 23], [0.5, 16], [0.8, 8], [1, 2.4]], T: [[0, 10], [0.3, 11.5], [0.7, 8], [1, 3]], N: 5, hem: (u) => 1 - 0.14 * u * u, A: 0.3, S: 0.07 },
       curly: { L: 46 * bl, W: [[0, 22], [0.3, 28.5], [0.7, 26], [1, 16]], T: [[0, 11], [0.3, 15], [1, 12]], N: 9, hem: (u) => 1 - 0.16 * u * u, A: 0.56, S: 0.14, curly: true },
+      grave: { L: cap(58 * bl, 1), W: [[0, 21], [0.2, 25], [0.5, 23], [0.8, 14.5], [1, 5]], T: [[0, 9], [0.3, 11], [0.8, 8], [1, 4]], N: 7, hem: (u) => 1 - 0.36 * u * u, A: 0.3, S: 0.17, fire: true },
       braid: { L: 22 * bl, W: [[0, 21], [0.5, 23.5], [1, 15]], T: [[0, 9], [1, 8]], N: 7, hem: (u) => 1 - 0.22 * u * u, A: 0.28, S: 0.16 },
       twin: { L: 20 * bl, W: [[0, 21], [0.5, 23.5], [1, 16]], T: [[0, 9], [1, 8]], N: 7, hem: (u) => 1 - 0.2 * u * u, A: 0.28, S: 0.16 },
     }[BE];
@@ -845,8 +846,8 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
         return [x, y, z, n.x, n.y, n.z, T * 0.82, 0.62 + 0.12 * sstep(0.7, 0, v)];
       };
       const key = 'beard' + JSON.stringify([BE, Math.round(bl * 20), Math.round(bw * 20), Math.round(HF * 4), Math.round(WX * 20), Math.round(WZ * 20), Math.round(HS * 40), st === 'poncho' ? 1 : 0, Math.round(room)]);
-      hairShell(bg, BCm, key, 44, 18, F); const at = sheetOf(F, 0.92), all = roundSheet(at, 2.4 + 2.2 * Math.max(0, SV.beardW));   // what is under them
-      hairPiece(bg, key, (B) => { const c1 = CC(BCm);
+      if (P.fire) { shell(bg, 0x1fb556, key, 44, 18, F); bg.children[bg.children.length - 1].material = mat(0x1fb556, 0.55); } else hairShell(bg, BCm, key, 44, 18, F); const at = sheetOf(F, 0.92), all = roundSheet(at, 2.4 + 2.2 * Math.max(0, SV.beardW));   // what is under them
+      if (P.fire) { const k = 'lkfire' + key; if (!geo.has(k)) { const B = new Locks(fireTint); graveFire(B, all, P.L); geo.set(k, B.geo()); } bg.add(new THREE.Mesh(geo.get(k), matG(0.62))); } else hairPiece(bg, key, (B) => { const c1 = CC(BCm);
         if (P.curly) {   // curls: each a hook, one row turned the other way from the next
 const len = P.L * 0.94, R = Math.max(3, Math.round(len / 8.4)); let id = 0; for (let r = R - 1; r >= 0; r--) { const v = 0.04 + (r + 0.1) / R * 0.94, arc = all.len(v), n = Math.max(4, Math.round(arc / 10.4)), q = 9.2 / (arc / 2), dv = 11.5 / len; for (let k = 0; k < n; k++) { const j = id++, u = -0.98 + 1.96 * (k + 0.5 + (r % 2 ? 0.25 : -0.25)) / n, sg = (k + r) % 2 ? 1 : -1, z = 0.92 + 0.26 * Math.abs(Math.sin(j * 4.7)); const p = (a, b) => [Math.max(-1, Math.min(1, u + a * q * sg * z)), Math.max(0, Math.min(1.08, v + b * dv * z))]; B.on(all, [p(0.18, -0.55), p(-0.34, -0.30), p(-0.50, 0.26), p(-0.10, 0.66), p(0.40, 0.44), p(0.42, 0.02), p(0.08, -0.12), p(-0.10, 0.14), p(0.10, 0.28)], 3.3 * z, 3.4 * z, SEC.thin, c1, { M: 20, lift: 2.4, root: 0.8, v: [v, v + dv] }); } }
           return; }

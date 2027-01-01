@@ -93,7 +93,7 @@ Thin, very tall hood made of wax that has run and set; each finger a candle; a b
 **Prize:** a small gargoyle for the shoulder (slot with the longest time without a prize: 31).
 **Not to repeat:** nobody fights for you (36), no standing still (37), no second side (38), no lights out (34), no flames that follow as in 24, no bells (20).
 
-## Level 40 in full. Key `barrow`, name "The Giant's Grave", region 7, power 47, Behemoth Lord Marrow (alone with him)
+## Level 40 in full. Key `barrow`, name "The Giant's Grave", region 7, power 47, Behemoth Lord Marrow (alone with him) (built, NOTES 612)
 (Planned 2027-01-01. The first plan, a giant to the waist, then a spider, then a cage, is out: with Tallow's hands in 39 and a crab in 35 half of it had been seen. What stays: the cage, the sun, the king in the crown.)
 **The idea: the hill IS the giant.** He lies asleep on his back under a blanket of turf, and you are standing on his chest. The two dark hollows at the far end are his eyes, the row of crooked gravestones between them and you are his teeth. He snores. The cult has put the crown on his forehead and kneels on his chest, humming, until he wakes up. He is in a bad mood when he does.
 **Place.** A long hill under a huge red moon, a storm far off, no rain. The field is his chest: 4,600 across, 4,800 long, flat, open, standing stones along its edge. Ahead (north) the face, behind it the moon; left and right his arms come out of the ground; behind you his belly, his knees, his feet with ten toes out of the turf, and the cathedral with the hole in its wall.

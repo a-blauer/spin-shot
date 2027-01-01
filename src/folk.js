@@ -61,21 +61,21 @@ export function folkMaterial() {
     uniforms: { ...LXU, uBook: Book.u, sunDir: UNI.sunDir, litTint: UNI.litTint, shadowTint: UNI.shadowTint, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint, uGrade: UNI.grade, uRnd: UNI.rnd, uSurf: UNI.surf },
     vertexShader: /* glsl */`
       attribute vec3 color; attribute vec4 aW; attribute vec4 aTex; ${BONE_GLSL}
-      varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vK; varying vec4 vTint; varying vec3 vRaw; varying vec4 vStat; varying vec4 vT; varying vec4 vGh;
+      varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vK; varying vec4 vTint; varying vec3 vRaw; varying vec4 vStat; varying vec4 vT; varying vec4 vGh; varying float vNr;
       void main() {
         int s = mine(); mat3x4 M = bones(s); s += ${NB * 3}; vec4 p = vec4(position, 1.0); vW = vec3(dot(M[0], p), dot(M[1], p), dot(M[2], p)); vN = normalize(vec3(dot(M[0].xyz, normal), dot(M[1].xyz, normal), dot(M[2].xyz, normal)));
         float kd = floor(aW.y / 40.0 + 0.5); vK = kd; vRaw = color; vCol = color + (kd == 1.0 || kd > 3.5 ? bk(s + 1).rgb : kd == 2.0 ? bk(s + 2).rgb : vec3(0.0)) * (aW.x / 255.0);      // kd: 0 as it is painted, 1 skin, 2 cloth, 3 lit by itself, 4 skin that is one whole surface, 5 hide that is, 6 wax
-        vTint = bk(s); vStat = bk(s + 3); vGh = vec4(position, bk(s + 1).a); vT = kd > 3.5 ? vec4(aTex.xyz * 0.03125, aTex.w * 0.01) : vec4(aTex.xy * 0.03125, aTex.z, aTex.w * 0.01);
+        vTint = bk(s); vStat = bk(s + 3); vNr = bk(s + 2).a; vGh = vec4(position, bk(s + 1).a); vT = kd > 3.5 ? vec4(aTex.xyz * 0.03125, aTex.w * 0.01) : vec4(aTex.xy * 0.03125, aTex.z, aTex.w * 0.01);
         gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
       }`,
     fragmentShader: /* glsl */`
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 fogColor; uniform vec4 fogParams; uniform vec3 spriteTint; uniform vec4 uGrade;
       ${LX_GLSL}
       uniform highp sampler3D uRnd; float svn(vec3 x) { vec3 i = floor(x), f = x - i; return texture(uRnd, (i + f * f * (3.0 - 2.0 * f) + 0.5) * 0.015625).r; }
-      varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vK; varying vec4 vTint; varying vec3 vRaw; varying vec4 vStat; varying vec4 vT; varying vec4 vGh; uniform vec4 uSurf;
+      varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vK; varying vec4 vTint; varying vec3 vRaw; varying vec4 vStat; varying vec4 vT; varying vec4 vGh; varying float vNr; uniform vec4 uSurf;
       void main() {
         float dist = distance(vW, cameraPosition);
-        if (dist < 32.0) { float keep = smoothstep(12.0, 32.0, dist); vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float th = (q.x * 4.0 + mod(q.y * 2.0 + q.x * 3.0, 4.0) + 0.5) / 16.0; if (keep < fract(th + q.y * 0.25)) discard; }   // right up against the eye it thins out
+        if (dist < max(32.0, vNr)) { float keep = vNr > 0.5 ? mix(0.14, 1.0, smoothstep(vNr * 0.35, vNr, dist)) : smoothstep(12.0, 32.0, dist);   /* (NOTES 612) vNr: a giant's hand that comes down round you thins out from farther away, so that it doesn't put your lights out */ vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float th = (q.x * 4.0 + mod(q.y * 2.0 + q.x * 3.0, 4.0) + 0.5) / 16.0; if (keep < fract(th + q.y * 0.25)) discard; }   // right up against the eye it thins out
         float gEdge = 0.0; if (vGh.w > 0.5) {   // (NOTES 609) a ghost: below the knee it comes apart into wisps that drift up through it; and all of it does when it comes or goes
           float up = floor(vGh.w), here = fract(vGh.w), k = max(1.0 - smoothstep(0.0, 1.0, vGh.y / up), 1.0 - here * 1.002), w = svn(vec3(vGh.x * 0.085, vGh.y * 0.040 - uSurf.w * 0.55, vGh.z * 0.085)) * 0.66 + svn(vec3(vGh.x * 0.21, vGh.y * 0.10 - uSurf.w * 1.1, vGh.z * 0.21) + 7.0) * 0.34, cut = k * 1.06 - 0.03 - w; if (cut > 0.0) discard; gEdge = smoothstep(-0.13, 0.0, cut) * step(0.002, k); }
         vec3 n = normalize(vN), col = vCol; if (!gl_FrontFacing) { n = -n; col *= 0.62; } float chn = 0.0, glow = step(2.5, vK) * step(vK, 3.5);
@@ -116,7 +116,7 @@ export const LODF = { v: -1 };      // the studio looks at one step of detail (t
 export function folkDraw(B, root, lod, tint, flash, stat, shadow = true) {
   if (LODF.v >= 0) lod = LODF.v;
   const K = kind(B.creature), s = Book.take(TX), A = Book.data, D = B.strainC; B.gait.write(A, s * 4, root); let o = (s + NB * 3) * 4; N++;
-  A[o++] = tint[0]; A[o++] = tint[1]; A[o++] = tint[2]; A[o++] = flash; A[o++] = D[0][0]; A[o++] = D[0][1]; A[o++] = D[0][2]; A[o++] = B.gh ? B.gh + 0.999 * (B.here === undefined ? 1 : B.here) : 0; A[o++] = D[1][0]; A[o++] = D[1][1]; A[o++] = D[1][2]; A[o++] = 0; if (stat) { A[o] = stat[0]; A[o + 1] = stat[1]; A[o + 2] = stat[2]; A[o + 3] = stat[3]; } else A[o] = A[o + 1] = A[o + 2] = A[o + 3] = 0;
+  A[o++] = tint[0]; A[o++] = tint[1]; A[o++] = tint[2]; A[o++] = flash; A[o++] = D[0][0]; A[o++] = D[0][1]; A[o++] = D[0][2]; A[o++] = B.gh ? B.gh + 0.999 * (B.here === undefined ? 1 : B.here) : 0; A[o++] = D[1][0]; A[o++] = D[1][1]; A[o++] = D[1][2]; A[o++] = B.near || 0; if (stat) { A[o] = stat[0]; A[o + 1] = stat[1]; A[o + 2] = stat[2]; A[o + 3] = stat[3]; } else A[o] = A[o + 1] = A[o + 2] = A[o + 3] = 0;
   const Q = K.L[lod]; Q.L[Q.n++] = s; if (shadow) K.S.L[K.S.n++] = s;
 }
 const shut = (Q) => { Q.g.instanceCount = Q.n; Q.m.visible = Q.n > 0; if (Q.n) Book.list(Q.m, Q.L, Q.n); };
@@ -126,6 +126,7 @@ export function folkStats() { let calls = 0, tris = 0; for (const K of KIND.valu
 export const SHTOP = { value: 1e9 }; SunShadow.extra.push((R, cam, top) => { if (!Book.n) return; SHTOP.value = top; R.render(SH, cam); });
 // made ahead, behind the loading screen
 export function folkAhead(name) { if (SCENE) kind(name); }
+export const folkIn = (sets) => [...FOLK.keys()].filter((n) => sets.includes(FOLK.get(n).set));      // (NOTES 613) everybody who came with these files: a giant is no creature of the level's list, and his shadow was made when he first moved near
 // and what throws their shadows, the folk's and the others': each drawn once, into a shadow picture nobody will see, so that its program and its shape are on the card
 export function shadowsAhead(R) {
   if (!SunShadow.casc || !SH.children.length) return; const c = SunShadow.casc[0], T = R.getRenderTarget(), back = SH.children.map((m) => [m, m.visible, m.geometry.instanceCount]); for (const [m] of back) { m.visible = true; m.geometry.instanceCount = 1; }

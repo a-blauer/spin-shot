@@ -269,6 +269,7 @@ export const COSMETICS = {
   beard: [
     { id: 'long', name: 'Long' }, { id: 'round', name: 'Bushy' }, { id: 'forked', name: 'Forked' }, { id: 'braid', name: 'Braided' }, { id: 'twin', name: 'Twin Braids' }, { id: 'short', name: 'Short' },
     { id: 'curly', name: 'Curly' }, { id: 'wizard', name: 'Wizard' }, { id: 'none', name: 'None' },
+    { id: 'grave', name: 'Grave Fire', a: 0x2ecf68, b: 0xd8ffb0, ch: 'lvgun40' },   // (NOTES 612) Lord Marrow's green fire; it keeps its own color
   ],
   stache: [{ id: 'droop', name: 'Sweeping' }, { id: 'handlebar', name: 'Handlebar' }, { id: 'walrus', name: 'Walrus' }, { id: 'curl', name: 'Curled' }, { id: 'none', name: 'None' }],
   face: [

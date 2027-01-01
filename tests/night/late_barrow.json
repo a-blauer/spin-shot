@@ -1,0 +1,70 @@
+[
+ [
+  "he wakes",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};D.bossT=0.01;go(86);F.next=()=>{};"
+ ],
+ [
+  "m_swat",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_swat',[3,0],26);"
+ ],
+ [
+  "m_poke",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_poke',[5,0],30);"
+ ],
+ [
+  "m_scratch",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_scratch',[1,1],20);"
+ ],
+ [
+  "m_brush",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_brush',[0],30);"
+ ],
+ [
+  "m_bite",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_bite',[2],26);"
+ ],
+ [
+  "act 2",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};F.act=2;const E=F.bossE();E.health=E.maxHealth*.62;mv('m_idea',[1],54);"
+ ],
+ [
+  "m_wolf",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_wolf',[2],30);"
+ ],
+ [
+  "m_bird",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_bird',[2],36);"
+ ],
+ [
+  "m_spider",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_spider',[900,900,-2.4,2],42);"
+ ],
+ [
+  "the cage",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};F.act=3;const E=F.bossE();E.health=E.maxHealth*.33;mv('m_cage',[],76);"
+ ],
+ [
+  "m_reach",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_reach',[2,0],26);"
+ ],
+ [
+  "m_breath",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_breath',[2],40);"
+ ],
+ [
+  "m_beat",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_beat',[6],40);"
+ ],
+ [
+  "m_stab",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_stab',[5],30);"
+ ],
+ [
+  "m_hug",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};mv('m_hug',[],40);"
+ ],
+ [
+  "the end",
+  "const F=D.raid,go=(n)=>{for(let i=0;i<n;i++){P.pos.set(F.c[0]+300*Math.sin(i*.2),95,F.c[1]-500);P.vel.set(0,0,0);P.yaw=Math.PI;P.health=P.maxHealth;__sim(6,{});g.render();}};const mv=(k,p,n)=>{F.stop();F.mv.length=0;F.cast(k,p);go(n);};const E=F.bossE();E.health=E.maxHealth*.01;E.takeHit(1e12,E.pos,new V(0,0,-1),false);go(150);"
+ ]
+]

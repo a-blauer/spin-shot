@@ -14,7 +14,7 @@ export const G = {
   fogColor: { value: new THREE.Color(0x3e7a78) },
   fogParams: { value: new THREE.Vector4(700, 0.0003, 0, 0.9) },
   skyTop: { value: new THREE.Color(0x10303a) }, mist: { value: new THREE.Vector4(120, 260, 2600, 0.55) }, dusk: { value: 0 }, storm: { value: 0 },   // (NOTES 584) storm: a ceiling of slate cloud over everything, open along the horizon   (NOTES 458) mist: where low mist starts, how far down it is at its thickest, how far off, how thick
-  moon: { value: new THREE.Vector4(0, 1, 0, 0) },
+  moon: { value: new THREE.Vector4(0, 1, 0, 0) }, blood: { value: 0 },   // (NOTES 612) blood 1: the great moon is red
   spriteTint: { value: new THREE.Color(1, 1, 1) },
   // the grade every built surface goes through, so a room reads as one palette: x how much of the room's air
   // (the fog's hue) is in everything, y the most saturated a painted surface may be, z the knee above which

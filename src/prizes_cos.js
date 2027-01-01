@@ -10,6 +10,17 @@ import * as BC from './props_birdclock.js';
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), S2 = [-1, 1], BRASS = 0xc9963e, LEATHER = 0x5a3a24;
 const spin = (K, g, f) => MK.spin(K, g, f), ease = (x) => { const q = Math.min(1, Math.max(0, x)); return q * q * (3 - 2 * q); };
 
+// (NOTES 612) a beard of green fire, off the giant under the hill (level 40): tongues that run down the beard and lick out and up at their ends, pale where they start and dark at the tips. B: carved.js Locks with a tint of its own (fireTint);
+// at(u, v) the sheet it lies on, L how long the beard is
+export const fireTint = (c, t) => { const S = [[0, 0xd4ff9a], [0.16, 0x8cf06e], [0.40, 0x38d862], [0.70, 0x12a44a], [1, 0x066a34]], a = new THREE.Color(), b = new THREE.Color(); let i = 0; while (i < S.length - 2 && S[i + 1][0] < t) i++; a.setHex(S[i][1]); b.setHex(S[i + 1][1]); c.copy(a.lerp(b, Math.min(1, Math.max(0, (t - S[i][0]) / (S[i + 1][0] - S[i][0]))))); };
+export function graveFire(B, at, L) {
+  const white = new THREE.Color(1, 1, 1), q = Math.min(1.25, L / 60); let id = 0;
+  for (const [v, n, k] of [[0.84, 8, 1.15], [0.63, 10, 1.0], [0.43, 11, 0.94], [0.24, 12, 0.84], [0.07, 13, 0.62]]) for (let j = 0; j < n; j++) {
+    const i = id++, h = (x) => hash(i * 7.3 + x), u = -0.94 + 1.88 * (j + 0.5) / n + 0.10 * (h(1) - 0.5), A = at(u, v), C = at(u, Math.min(1, v + 0.12)), D = C.p.clone().sub(A.p).normalize(), N = A.n.clone(), X = new THREE.Vector3().crossVectors(N, D).normalize(), e = h(2) < 0.5 ? -1 : 1, l = (17 + 9 * h(3)) * k * q * (1 - 0.25 * Math.abs(u)), w = (3.9 + 1.2 * h(4)) * (0.72 + 0.28 * k), near = 1 - 0.72 * ease((Math.abs(u) - 0.42) / 0.34) * ease((v - 0.10) / 0.2) /* beside the arms the tips stay in */, P = (d, o, s, y = 0) => A.p.clone().addScaledVector(D, d * l).addScaledVector(N, o).addScaledVector(X, e * s * w).add(new THREE.Vector3(0, y, 0));
+    B.rope([P(-0.30, -2.2, 0), P(0.16, 1.4, 0.34), P(0.52, 2.0, -0.42), P(0.84, (3.6 + 1.6 * h(5)) * (0.5 + 0.5 * near), 0.30), P(1.02, (6.6 + 3 * h(6)) * near, 0.9, 1.5 * near), P(1.02 - 0.12 * near, (9.0 + 4 * h(6)) * near, 1.1, 5.0 * k * near)], [[w * 0.5, w * 0.4], [w, w * 0.78], [w * 0.92, w * 0.72], [w * 0.62, w * 0.5], [w * 0.30, w * 0.25], [0.12, 0.12]], N, 4, 0.12, white, { M: 13, la: () => 1 });
+  }
+}
+
 export const WAISTS = {
   // off one of Eightfinger's boats, chain and all: it swings when you walk
   anchor(K) {

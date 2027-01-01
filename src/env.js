@@ -45,11 +45,11 @@ export class Environment {
     // sky dome
     const geo = new THREE.SphereGeometry(150000, 32, 16);
     this.sky = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      uniforms: { fogColor: G.fogColor, skyTop: G.skyTop, sunDir: G.sunDir, uSurf: G.surf, uDusk: G.dusk, uMoon: G.moon, uStorm: G.storm },
+      uniforms: { fogColor: G.fogColor, skyTop: G.skyTop, sunDir: G.sunDir, uSurf: G.surf, uDusk: G.dusk, uMoon: G.moon, uBlood: G.blood, uStorm: G.storm },
       vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
       // (NOTES 364) a painted sky: the air's colour rising into the sky's, a sun (or, in a dark place, a moon) with its glow,
       // two layers of clouds with a lit side and flat bellies drifting over, and stars where it is dark
-      fragmentShader: `uniform vec3 fogColor; uniform vec3 skyTop; uniform vec3 sunDir; uniform vec4 uSurf; uniform float uDusk; uniform float uStorm; uniform vec4 uMoon; varying vec3 vD;   // (NOTES 457) uDusk 1: the clouds take the air's colour, not white. uMoon: a great moon, where it is and how far it is up (a level's rule sets it)
+      fragmentShader: `uniform vec3 fogColor; uniform vec3 skyTop; uniform vec3 sunDir; uniform vec4 uSurf; uniform float uDusk; uniform float uStorm; uniform vec4 uMoon; uniform float uBlood; varying vec3 vD;   // (NOTES 457) uDusk 1: the clouds take the air's colour, not white. uMoon: a great moon, where it is and how far it is up (a level's rule sets it)
         float h2(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float vn(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
         float fbm(vec2 p) { return vn(p) * 0.5 + vn(p * 2.03 + 7.1) * 0.26 + vn(p * 4.1 + 3.3) * 0.15 + vn(p * 8.3 + 1.7) * 0.09; }
@@ -73,9 +73,9 @@ export class Environment {
             c += vec3(0.9, 0.95, 1.0) * smoothstep(0.11, 0.0, length(gf - o * 0.7)) * step(0.86, r) * tw * (1.0 - day / 0.8) * smoothstep(0.08, 0.35, up) * 0.9; }
           c = mix(c, warm * 1.02 + 0.05, smoothstep(0.99925, 0.9995, sd) * mix(0.92, 1.0, day) * (1.0 - uMoon.w));
           if (uMoon.w > 0.001) { vec3 mz = normalize(uMoon.xyz), mx = normalize(cross(vec3(0.0, 1.0, 0.0), mz)), my = cross(mz, mx); float md = dot(d, mz);
-            if (md > 0.0) { vec2 mp = vec2(dot(d, mx), dot(d, my)) / (0.088 * max(0.5, length(uMoon.xyz)));   /* (NOTES 470) how long the arrow to it is says how big it is; 1 is what it was */ float ml = length(mp); c += vec3(0.86, 0.82, 0.66) * (pow(md, 60.0) * 0.2 + pow(md, 420.0) * 0.3) * uMoon.w;
+            if (md > 0.0) { vec2 mp = vec2(dot(d, mx), dot(d, my)) / (0.088 * max(0.5, length(uMoon.xyz)));   /* (NOTES 470) how long the arrow to it is says how big it is; 1 is what it was */ float ml = length(mp); c += mix(vec3(0.86, 0.82, 0.66), vec3(0.95, 0.24, 0.16), uBlood) * (pow(md, 60.0) * 0.2 + pow(md, 420.0) * 0.3 + uBlood * pow(md, 9.0) * 0.16) * uMoon.w;
               float cr = 0.0; cr = max(cr, smoothstep(0.30, 0.26, length(mp - vec2(-0.34, 0.26)))); cr = max(cr, smoothstep(0.20, 0.17, length(mp - vec2(0.30, 0.44)))); cr = max(cr, smoothstep(0.25, 0.21, length(mp - vec2(0.36, -0.24)))); cr = max(cr, smoothstep(0.14, 0.11, length(mp - vec2(-0.16, -0.42)))); cr = max(cr, smoothstep(0.10, 0.08, length(mp - vec2(0.02, 0.06)))); cr = max(cr, smoothstep(0.12, 0.09, length(mp - vec2(-0.62, -0.18))));
-              vec3 mc = mix(vec3(1.0, 0.965, 0.84), vec3(0.87, 0.81, 0.66), cr * 0.75); mc *= 1.0 - 0.13 * smoothstep(0.4, 1.0, ml) - 0.05 * smoothstep(0.0, 0.9, dot(mp, vec2(0.6, -0.7))); c = mix(c, mc, smoothstep(1.012, 0.985, ml) * uMoon.w); } }
+              vec3 mc = mix(mix(vec3(1.0, 0.965, 0.84), vec3(0.87, 0.81, 0.66), cr * 0.75), mix(vec3(0.97, 0.37, 0.26), vec3(0.74, 0.22, 0.18), cr * 0.85), uBlood); mc *= 1.0 - 0.13 * smoothstep(0.4, 1.0, ml) - 0.05 * smoothstep(0.0, 0.9, dot(mp, vec2(0.6, -0.7))); c = mix(c, mc, smoothstep(1.012, 0.985, ml) * uMoon.w); } }
           if (d.y > 0.015) {
             vec2 q = d.xz / (d.y + 0.16), w = vec2(uSurf.w * 0.004, uSurf.w * 0.0016);
             vec3 hi = mix(mix(fogColor, skyTop, 0.3) * 1.16 + 0.05, vec3(1.0, 0.99, 0.965), 0.08 + 0.8 * clear), lo = mix(hi * 0.9, mix(fogColor, skyTop, 0.55), 0.5);

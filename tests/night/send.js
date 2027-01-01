@@ -1,0 +1,10 @@
+me=[0,-900]; lk=[0,2900,500]; await sim(1.0,hold);
+D.bossT=0.01; await sim(3.72,hold); await v('hand',-150,150,120,330,1900,760);
+await sim(4.6,hold); F.next=()=>{}; F.mv.length=0; for(const m of F.marks)m.age=99;
+await go('m_scratch',[1,1],[1.22],[300,-100],()=>[500,-1150,300,100,900,330]);
+await act(2); await go('m_spider',[500,500,-2.6,3],[2.42],[-350,-350],()=>[-700,-1500,190,150,900,420]);
+await go('m_bird',[2],[1.56],[150,-500],()=>[420,-1500,150,0,500,520]);
+await act(3); await sim(2,hold); await go('m_breath',[1],[1.50],[-900,-900],()=>[1250,-2150,420,-250,900,430]);
+await go('m_reach',[2,0],[1.06],[300,-400],()=>[-1500,-2250,420,500,600,420]);
+const E0=F.bossE(); E0.health=E0.maxHealth*0.02; await sim(0.3,hold); E0.takeHit(1e12,P.pos,V(0,0,1),false); await sim(3.9,hold); await v('yawn',-500,-900,150,150,2500,700); await sim(8.5,hold); await v('king',330,150,120,-60,1500,330);
+return 1;
