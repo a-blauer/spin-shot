@@ -59,6 +59,20 @@ On the horse (100 to 50 %): `HdlPass` (past you along a lane, twice or three tim
 His head takes half as much damage again, wherever it is. Nobody is off balance, no damage phase, no rings.
 End: the head pops off and bounces away, he gropes for it, the horse picks it up by its handle and trots off with it, he runs after the voice. Lamps warm again, the clock goes to one o'clock, windows light up.
 
+## Level 38 in full (design, 2027-01-01). Key `mirror`, name "The Other Side", region 7, power 45, no boss
+**The idea: everybody has to be killed twice.** An old manor in ruins on the moor, at midnight (side A). Every skeleton you kill leaves its ghost on the other side. Shoot a tall mirror: the picture breaks like glass, the pieces fly off, and behind it is the same house 200 years ago, on the night of the winter ball (side B): all windows lit, snow, music, a frozen lake, and the ghosts of everybody you have killed so far, in wigs and gowns. Who was after you on side A stays there and waits. Shoot a mirror again and you are back. Cross often and meet a few ghosts, or late and meet all of them.
+- Both sides have the same floor and the same solid things in the same places (a fallen chandelier here is a table of glasses there), so nobody can be stuck after crossing. Only the look, the light, the sound and the crowd change.
+- Mirrors: 3 in every part, always one in sight. Ready = the glass shows the other side and glows softly. After crossing all of them are dull for 8 s. Everybody crosses together.
+- Enemies within 7 m of a player on arrival stand farther off, and nobody hits for a second.
+- Ghosts move in time with the waltz: three beats to a bar, a long glide on the first, a turn on the second and third, in curves, never in a straight line. Their blows come on the first beat.
+- Who leaves a ghost: Rattler -> Belle or Beau, Headpitcher and Grave Guard -> Footman, Pallbearer -> Duchess, one in 25 -> Portrait. Cultists and hounds leave none. No Mourners here.
+- Goal panel: "Kill all enemies, 212 left" and under it how many ghosts wait on the other side, or how many are left here.
+**Place.** 1 the front garden (y -10,900 to -4,700: gates, drive, round fountain, low box hedges, the front of the house as the goal). 2 the ballroom (-4,700 to 2,400, 6,400 wide: tall windows, mirrors on the walls, no roof left on side A; chandeliers, parquet, a piano that plays by itself on side B). 3 the lake behind the house (2,400 to 9,600: terrace, broad steps, the lake, knee-deep black water on side A, ice on side B; a pavilion with the great mirror; the cathedral of level 39 on its hill far off, the procession on the way there).
+**The way on:** kill all, then "Shoot the doorbell" (the front door opens, nobody is there), "Shoot the dinner bell", at the end "Shoot the great mirror".
+**End:** the great mirror breaks for good; both sides at once: couples dance on the ice, bow, and go up as lights. The portal stands in the empty frame.
+**New bodies (set `gho1`):** Belle (gown like a bell, fan), Beau (tail coat, thin sword), Footman (livery, throws his silver tray, it comes back), Duchess (huge gown, a ship in her wig), Portrait (a picture off its wall that flies, the lord leans out of it).
+**Not to repeat:** nobody stands still (that is 37), nobody fights for you (36), no lights out (34).
+
 ## Boss of 39: Father Tallow
 Thin, very tall hood made of wax that has run and set; each finger a candle; a beard of drops; a crown of five candles. `fingers` (flicks five flames, each aimed anew), `pour` (wax from above on marks; what sets is a stump you can stand behind), `lights` (chandeliers come down on marks), `melt` (runs into a puddle that slides along the floor and stands up somewhere else), `play` (sits down at the organ: keys of the floor light up in patterns and burst), `pages` (his book). Later he pours himself over and has four arms; plays with two and fights with two. End: the windows blow open, his flames go out one by one, he looks at his fingers; smoke.
 

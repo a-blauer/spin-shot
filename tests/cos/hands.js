@@ -1,0 +1,3 @@
+try { const out=[]; const M=__meta.Meta; R.cxTick=()=>{}; R.spawnAt=()=>null; g.pickSpawn=()=>null; for (const E of g.enemies) E.dead=E.remove=true; const hold=()=>{const q=R.w(0,-9800,91);P.pos.copy(q);P.vel.set(0,0,0);P.yaw=Math.PI;P.pitch=0.02;P.health=P.maxHealth;};
+M.giveCos('gloves','shellg');M.giveCos('outfit','scarecrow'); for(const [a,b,i] of [['shellg','scarecrow',7],['shellg','scarecrow',63],['shellg','scarecrow',2],['bare','scarecrow',7]]){ M.setLook('gloves',a); M.setLook('outfit',b); g.vm.setWeapon(i,0,false); await sim(1.0,hold); await shot(a+' '+b+' '+i); }
+return out; } catch(e) { return String(e.stack).slice(0,900); }

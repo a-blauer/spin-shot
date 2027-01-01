@@ -92,6 +92,7 @@ export const COSMETICS = {
     { id: 'smithb', name: 'Brass-toed Boots', a: 0x5a3820, b: 0xc9963e, ml: 4 }, { id: 'runeb', name: 'Runed Boots', a: 0x3a332e, b: 0xb08648, c: 0x5a616c, ml: 11 },
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'winged', name: 'Winged Boots', a: 0x8e4a2c, b: 0xe8b648, ch: 'air100' }, { id: 'hobnail', name: 'Old Hobnail\u2019s Boots', a: 0x5a3a24, b: 0x8a9098, ch: 'talents30' },
+    { id: 'flippers', name: 'Flippers', a: 0x1f8f96, b: 0xf08a2c, ch: 'lvgun33' },
   ],
   gloves: [
     { id: 'bare', name: 'Bare Hands' }, { id: 'leather', name: 'Leather', a: 0x4E3324, b: 0xC9A46A }, { id: 'blackg', name: 'Black', a: 0x1c1a20, b: 0x6a2030, need: ['kills', 300] },
@@ -106,6 +107,7 @@ export const COSMETICS = {
     { id: 'smithg', name: 'Gunsmith\u2019s Gloves', a: 0x6e4526, b: 0xc9963e, ml: 1 }, { id: 'runeg', name: 'Runed Gauntlets', a: 0x565c66, b: 0xb08648, ml: 9 }, { id: 'magmag', name: 'Magma Fists', a: 0x352f36, b: 0xff7a1c, ml: 27 },
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'jeweler', name: 'Jeweler\u2019s Gloves', a: 0x1f4a3a, b: 0xe8b648, ch: 'win_mine' }, { id: 'paws', name: 'Bear Paws', a: 0x6a4428, b: 0xeadfc2, ch: 'jewel3' },
+    { id: 'shellg', name: 'Crab Gauntlets', a: 0xd8482c, b: 0xf0d8a8, ch: 'lvgun35' },
   ],
   neck: [
     { id: 'none', name: 'None' }, { id: 'kerchief', name: 'Neckerchief', a: 0xbc3226, b: 0xf2e8d5 }, { id: 'bolo', name: 'Bolo Tie', a: 0x140d12, b: 0x1f8a8a },
@@ -117,6 +119,7 @@ export const COSMETICS = {
     { id: 'pearls', name: 'Pearls', a: 0xf6f0e6, b: 0xd8c8b0, fresh: true, price: 420 }, { id: 'locket', name: 'Locket', a: 0xc9a43a, b: 0xe86a9a, fresh: true, need: ['dRooms', 100] },
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'gatekey', name: 'Gate Key', a: 0x4a3020, b: 0x9298a2, ch: 'lvgun2' }, { id: 'amulet', name: 'Spore Amulet', a: 0xe8b648, b: 0x9be24a, ch: 'maps3' }, { id: 'ringcord', name: 'Ring on a Cord', a: 0x5a3a22, b: 0xe8b648, ch: 'win' },
+    { id: 'clam', name: 'Singing Clam', a: 0xe8785e, b: 0xf6f0e4, ch: 'lvgun34' },
   ],
   shoulder: [
     { id: 'none', name: 'None' }, { id: 'patch', name: 'Leather Pad', a: 0x4E3324, b: 0xC9A46A }, { id: 'epaulette', name: 'Epaulettes', a: 0xffcd5a, b: 0xbc3226, need: ['kills', 1800] },
@@ -131,6 +134,7 @@ export const COSMETICS = {
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'antlers', name: 'Hunter\u2019s Antlers', a: 0x6a4428, b: 0xcdb48a, ch: 'elite25' }, { id: 'tusks', name: 'Behemoth Tusks', a: 0x4a3a34, b: 0xeadfc2, ch: 'hard8' }, { id: 'crystals', name: 'Crystal Pads', a: 0x5a5a66, b: 0x4ad0d8, ch: 'lvgun14' },
     { id: 'goldgnome', name: 'Golden Gnome', a: 0xe8b03a, b: 0xf6e0a0, ch: 'legend10' }, { id: 'magpie', name: 'Magpie', a: 0x16181e, b: 0x2a6ad0, ch: 'win_frost' }, { id: 'troll', name: 'Little Troll', a: 0x7c7086, b: 0xc4b2ac, ch: 'lvgun28' }, { id: 'orbit', name: 'Circling Spores', a: 0xf2e8d5, b: 0x9be24a, ch: 'maps6' },
+    { id: 'gull', name: 'Harbor Gull', a: 0x8f9aa6, b: 0x5f86a8, ch: 'lvgun31' },
   ],
   waist: [
     { id: 'belt', name: 'Plain Belt' }, { id: 'holster', name: 'Holster', a: 0x4E3324, b: 0x2a2a32 }, { id: 'twin', name: 'Twin Holsters', a: 0x3a2a22, b: 0x46464e, need: ['kills', 700] },
@@ -145,6 +149,7 @@ export const COSMETICS = {
     { id: 'horn', name: 'Powder Horn', a: 0x5a3a22, b: 0xc9963e, ml: 6 }, { id: 'kingbelt', name: 'Belt of the Old Hold', a: 0x5a1018, b: 0xe8b648, ml: 28 },
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'tankard', name: 'Tankard', a: 0x9a6a3c, b: 0x8e9098, ch: 'rooms100' }, { id: 'sporejar', name: 'Spore Jar', a: 0xbc3226, b: 0xd8c08a, ch: 'wall150' }, { id: 'tome', name: 'Binder\u2019s Tome', a: 0x6a1c24, b: 0xc9963e, ch: 'fort15' }, { id: 'vials', name: 'Vial Belt', a: 0x5a3a22, b: 0xff7a2a, ch: 'melee1' },
+    { id: 'anchor', name: 'Anchor and Chain', a: 0x55667a, b: 0xd2ab6c, ch: 'lvgun32' },
   ],
   tone: [
     { id: 't1', name: 'Sand', c: 0xe2b48a }, { id: 't2', name: 'Clay', c: 0xc98a5e }, { id: 't3', name: 'Umber', c: 0x8a5a3c }, { id: 't4', name: 'Dusk', c: 0x5e3d2c },
@@ -200,6 +205,7 @@ export const COSMETICS = {
     { id: 'dragonmail', name: 'Dragonscale Mail', a: 0x1c6a4c, b: 0xe0a83e, c: 0x7a2018, style: 'master', ml: 22 },
     { id: 'nightrobe', name: 'Robe of the Night Sky', a: 0x14265a, b: 0xe0ac3c, c: 0x101e4c, style: 'master', ml: 31 },
     { id: 'oldking', name: 'Mantle of the Old Hold', a: 0x8e1a28, b: 0xe8b648, c: 0x5a1018, style: 'master', ml: 33 },
+    { id: 'scarecrow', name: 'Scarecrow', a: 0x8a6238, b: 0xa8402e, c: 0x5f7a4a, style: 'master', ch: 'lvgun36' },
   ],
   legs: [
     { id: 'denim', name: 'Denim', a: 0x34506a, b: 0x4E3324 }, { id: 'dust', name: 'Dusters', a: 0x8a7a5e, b: 0x3a2a22 },
@@ -239,7 +245,7 @@ export const COSMETICS = {
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
     { id: 'tower', name: 'Thistlekeep', a: 0xb8ac94, b: 0x2c5a9a, ch: 'd5' }, { id: 'briar', name: 'Wildwood Crown', a: 0x7a5232, b: 0xe0567a, ch: 'd10' }, { id: 'railway', name: 'Little Railway', a: 0x6aa040, b: 0x7a4a2a, ch: 'd15' },
     { id: 'apple', name: 'Apple and Arrow', a: 0xbc3226, b: 0xf2e8d5, ch: 'head100' }, { id: 'laurel', name: 'Laurel Wreath', a: 0xe8b648, b: 0xbc3226, ch: 'champ10' }, { id: 'slain', name: 'Kingslayer\u2019s Crown', a: 0x4a4a54, b: 0x7a1420, ch: 'boss40' },
-    { id: 'eye', name: 'All-Seeing Hat', a: 0x1f5a5a, b: 0xe0ac2a, ch: 'events50' }, { id: 'lily', name: 'Lily Pad', a: 0x5a9a3a, b: 0xf08ab0, ch: 'lvgun6' }, { id: 'candles', name: 'Candle Hat', a: 0x34303c, b: 0x6a2a24, ch: 'lvgun16' }, { id: 'henhouse', name: 'Hen House', a: 0xd8b060, b: 0x8a4a38, ch: 'lvgun29' }, { id: 'lighthouse', name: 'Lighthouse', a: 0x2a8a92, b: 0xc04a38, ch: 'lvgun31' }, { id: 'caphat', name: 'Eightfinger\u2019s Hat', a: 0x24304c, b: 0xe0aa3a, ch: 'lvgun32' }, { id: 'diver', name: 'Diver\u2019s Helmet', a: 0xa86a46, b: 0xe0aa3a, ch: 'lvgun33' }, { id: 'toystage', name: 'Toy Theater', a: 0xa8323e, b: 0xe0aa3a, ch: 'lvgun34' }, { id: 'hermit', name: 'House Hunter', a: 0x2f5f96, b: 0xf4ecd6, ch: 'lvgun35' }, { id: 'jack', name: 'Haunted Pumpkin', a: 0xe8741a, b: 0x748038, ch: 'lvgun36' }, { id: 'birdclock', name: 'Cuckoo Clock', a: 0x8e5c38, b: 0x6a9250, ch: 'lvgun37' },
+    { id: 'eye', name: 'All-Seeing Hat', a: 0x1f5a5a, b: 0xe0ac2a, ch: 'events50' }, { id: 'lily', name: 'Lily Pad', a: 0x5a9a3a, b: 0xf08ab0, ch: 'lvgun6' }, { id: 'candles', name: 'Candle Hat', a: 0x34303c, b: 0x6a2a24, ch: 'lvgun16' }, { id: 'henhouse', name: 'Hen House', a: 0xd8b060, b: 0x8a4a38, ch: 'lvgun29' }, { id: 'lighthouse', name: 'Lighthouse', a: 0x2a8a92, b: 0xc04a38, ch: 'lvgun31' }, { id: 'caphat', name: 'Eightfinger\u2019s Hat', a: 0x24304c, b: 0xe0aa3a, ch: 'lvgun32' }, { id: 'diver', name: 'Diver\u2019s Helmet', a: 0xa86a46, b: 0xe0aa3a, ch: 'lvgun33' }, { id: 'toystage', name: 'Toy Theater', a: 0xa8323e, b: 0xe0aa3a, ch: 'lvgun34' }, { id: 'hermit', name: 'House Hunter', a: 0x2f5f96, b: 0xf4ecd6, ch: 'lvgun35' }, { id: 'jack', name: 'Haunted Pumpkin', a: 0xe8741a, b: 0x748038, ch: 'lvgun36' },
     { id: 'goldcap', name: 'Golden Toadstool', a: 0xe8b03a, b: 0xfff4c8, ch: 'spores250' }, { id: 'sapling', name: 'Old Oak', a: 0x5a9a3a, b: 0x7a5232, ch: 'evo4' }, { id: 'scholar', name: 'Scholar\u2019s Cap', a: 0x24304a, b: 0xe8b648, ch: 'win_wharf' },
   ],
   // a hat keeps its own colours unless you choose others
@@ -293,6 +299,7 @@ export const COSMETICS = {
     { id: 'trap', name: 'Bear Trap', a: 0x5a606a, b: 0x8a3a24, ch: 'boss3' }, { id: 'target', name: 'Target Shield', a: 0xbc3226, b: 0xf2e8d5, ch: 'hard1' }, { id: 'gobbanner', name: 'Goblin Banner', a: 0xb04030, b: 0xf0e0b8, ch: 'lvgun26' }, { id: 'kingmace', name: 'King\u2019s Mace', a: 0xe8b03a, b: 0x8a2a22, ch: 'lvgun30' }, { id: 'catapult', name: 'Pocket Catapult', a: 0x7a5638, b: 0x8a6444, ch: 'lvgun27' }, { id: 'balloon', name: 'Red Balloon', a: 0xbc3226, b: 0xde3a2e, ch: 'events10' },
     { id: 'hourglass', name: 'Hourglass', a: 0x7a4a2a, b: 0xc9963e, ch: 'endless10' }, { id: 'chest', name: 'Spore Chest', a: 0x8a5a32, b: 0xc9963e, ch: 'asc1' }, { id: 'flask', name: 'Alchemist\u2019s Flask', a: 0xff7a2a, b: 0x8ae04a, ch: 'fuse3' },
     { id: 'net', name: 'Butterfly Net', a: 0xb08a52, b: 0xf2ecdc, ch: 'evo10' }, { id: 'peacock', name: 'Peacock Tail', a: 0x2f8a5a, b: 0x1f6aa8, ch: 'win_carnival' }, { id: 'bell', name: 'Abbey Bell', a: 0xb08040, b: 0x6a4426, ch: 'lvgun18' },
+    { id: 'birdclock', name: 'Cuckoo Clock', a: 0x8e5c38, b: 0x6a9250, ch: 'lvgun37' }   // (NOTES 608) from here on the levels give something for every part of a gnome, not a hat each time,
   ],
 };
 // the pieces added in the last wardrobe update (`fresh`): the shop marks them New until their page has been seen

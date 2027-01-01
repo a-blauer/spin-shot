@@ -18,6 +18,7 @@ import { OUTFITS as RO, ARMS } from './regalia.js';
 import { JEWEL } from './jewels.js';
 import { OUTFITS as MO, SLEEVES as MS_, HATS as MH, SHOULDERS as MSH, WAISTS as MW, BACKS as MB } from './mastery_cos.js';   // (NOTES 433)
 import { HATS as CH, BACKS as CB, SHOULDERS as CSH, WAISTS as CW, NECKS as CN, bootExtra } from './challenge_cos.js';   // (NOTES 481) what challenges give
+import { BACKS as PB, WAISTS as PW, NECKS as PN, OUTFITS as PO, SLEEVES as PS_, CUFFS as PC } from './prizes_cos.js';   // (NOTES 608) what the levels from 31 on give besides a hat
 import { HATS as LH, BACKS as LB, SHOULDERS as LSH, WAISTS as LW, OUTFITS as LO, SLEEVES as LS_ } from './legend_cos.js';   // (NOTES 583) the highest of what mastery levels give
 import { chisel, Locks, SEC } from './carved.js';   // (NOTES 510)
 import { JointHand, castHandParts, WRIST } from './casthand.js';
@@ -396,7 +397,7 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
       break; }
     case 'skulls': for (const s of [-1, 1]) { const g = grp(wg, s * 20, -9, 17); g.rotation.y = s * 0.5; add(g, G.cyl, WS.a, 1.6, 12, 1.6, 0, 9, 0); add(g, G.ball, WS.b, 12.6, 11.4, 12, 0, 0.6, 0); rbox(g, WS.b, 7.4, 5, 6, 0, -5, 2.4, 1.8);   // little skulls: a round crown, a jaw, hollow eyes and a gap for the nose
         for (const k of [-1, 1]) add(g, G.ball, 0x140d12, 4, 4.4, 2.4, k * 2.7, 0, 5.2); add(g, G.cone, 0x140d12, 1.8, 2.4, 1.4, 0, -2.8, 5.8); for (const k of [-1.6, 0, 1.6]) add(g, G.box, 0x3a2a22, 0.5, 2.6, 0.8, k, -5.4, 5.3); } break;
-    default: { const f = MW[WS.id] || CW[WS.id] || LW[WS.id]; if (f) f({ wg, WS, body, beltR, add, G, shade, rbox, R, key: [WS.a, WS.b].join(':') }); break; }
+    default: { const f = PW[WS.id] || MW[WS.id] || CW[WS.id] || LW[WS.id]; if (f) f({ wg, WS, body, beltR, add, G, shade, rbox, R, key: [WS.a, WS.b].join(':') }); break; }
   }
 
   // ---- the torso and what is worn on it. One smooth torso in the outfit's colour (or in the shirt under a coat or vest);
@@ -605,7 +606,7 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
     for (const y of [24, 38]) { strip('qs' + y, O.b, (t) => [-18 + 36 * t, y], 4, 1.4, false, 0.8); for (const sg of [-1, 1]) { const g = disc(0x9aa0aa, sg * 8, y, 4.6, 1.9); add(g, G.box, 0x6a6a72, 3.2, 1, 1, 0, 0, 0.8); } }   // straps and their buckles
     panel('qp', shade(O.a, 0.84), 42, 51, () => [8, 18], 1.6); panel('qpt', 0xe0ac2a, 46, 49, () => [10, 16], 2.6);   // a pocket with a tag
     { const m = add(body, G.tor, shade(O.a, 0.9), 38, 38, 50, 0, 61.6, 0); m.rotation.x = Math.PI / 2; }   // the padded collar
-  } else if (RO[O.id] || MO[O.id] || LO[O.id]) (RO[O.id] || MO[O.id] || LO[O.id])({ O, body, torso, panel, strip, wrapPanel, collar, placket, disc, pin, opening, lapels, beltR, shade, mix, add, G, rbox, R, key: OKY, bearded: !!look.beard && look.beard !== 'none' });
+  } else if (RO[O.id] || MO[O.id] || LO[O.id] || PO[O.id]) (RO[O.id] || MO[O.id] || LO[O.id] || PO[O.id])({ O, body, torso, panel, strip, wrapPanel, collar, placket, disc, pin, opening, lapels, beltR, shade, mix, add, G, rbox, R, key: OKY, bearded: !!look.beard && look.beard !== 'none' });
   else torso(63, () => O.a);
   add(body, taper(0.46, 0.52), O.c, 27, 6, 25.4, 0, 61.4, 0);   // the collar band round the neck
   // ---- round the neck: bands follow the slope of the shoulders, and what hangs from them is laid on the chest
@@ -634,7 +635,7 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
       case 'lei': for (let i = 0; i < 22; i++) { const ph = (i / 22) * Math.PI * 2, y = 56 - 8 * Math.pow(Math.max(0, Math.cos(ph)), 1.5), [P] = torsoAt(ph, y, onShirt + 1.8); add(body, G.ball, i % 2 ? NK.a : NK.b, 7.6, 7, 7.6, P.x, P.y, P.z); } break;   // a garland of flowers close round the shoulders
       case 'noose': neckBand(NK.a, 59.4, 61.8, 0.9); hang('r', NK.a, (t) => [0, 59 - 13 * t], 3.4, 2); { const g = disc(NK.b, 0, 43.4, 0.5, onShirt + 1.6); add(g, G.ball, NK.a, 9, 9, 7.4, 0, 0, 2.6); for (const q of [-0.6, 0.6]) add(g, G.tor, NK.b, 9.4, 9.4, 9, 0, 0, 2.6).rotation.set(0.5, q, q); } break;   // a sailor's knot on a cord
       case 'medal': { const up = FEM ? 7 : 0; panel('md' + NKY, NK.a, 39 + up, 51 + up * 0.6, () => [-18 + up * 0.4, -10 + up * 0.4], 0.8, false, onShirt); disc(NK.b, -14 + up * 0.4, 35 + up, 11, onShirt + 0.6); } break;
-      default: if (CN[NK.id]) CN[NK.id]({ NK, body, hang, disc, neckBand, panel, strip, on: onShirt, FEM, add, G, R }); break;
+      default: if (CN[NK.id] || PN[NK.id]) (CN[NK.id] || PN[NK.id])({ NK, body, hang, disc, neckBand, panel, strip, on: onShirt, FEM, add, G, R, beard: look.beard || 'none' }); break;
     }
   }
   // ---- arms: shoulder pivots; the sleeve takes the arm's length and carries the hand (and the gun) out with it
@@ -662,7 +663,7 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
       if (st === 'brigandine') band(-39, -27, O.c, 0.12);   // leather bracers
       if (st === 'knit') { band(-39, -32.6, shade(O.a, 0.84), 0.1); band(-14, -9.6, O.b, 0.02); }
       if (st === 'wanderer') { band(-21, -15.6, shade(O.a, 0.86), 0.12); band(-39, -21, tone, -0.1); }   // sleeves rolled to the elbow, bare forearms below
-      for (const M of [MS_, LS_]) if (M[O.id]) for (const q of M[O.id](O)) band(...q);
+      for (const M of [MS_, LS_, PS_]) if (M[O.id]) for (const q of M[O.id](O)) band(...q);
       const inB = (t) => B.find((q) => t > q[0] && t < q[1]);
       const PR = vm ? [[-39, 9.4], [-31, 10.4], [-22, 10.2], [-17, 10.4], [-8, 11.2], [2, 11.8]] : [[-39, 9.2], [-35, 10.6], [-29, 11], [-22, 10.3], [-15, 11], [-6, 12.7], [1, 12.8], [6, 11.2], [9.6, 8.2], [11.6, 4.6], [12.4, 0.4]];
       const radAt = (t) => cprof(PR, Y1 - t * (Y1 + 39)) * (1 + ((inB(t) || [])[3] || 0));
@@ -679,6 +680,7 @@ export function buildCharacter(look, opts = {}) {   // opts.vm: only the arms, f
     // holds a gun. (NOTES 414) the same sculpted hand you see in first person; its glove is sewn onto it and has a cuff (gloves.js)
     const ease = !vm && opts.hands && opts.hands[s < 0 ? 0 : 1];   // (NOTES 510) [its right, its left]: how a hand with nothing in it hangs
     if (!vm) for (const q of ease ? openHand(s, hc, GL, tone, ease, PLAN.length ? openRings(PLAN, s < 0 ? 0 : 1, GL) : null) : bodyFist(s, hc, GL, tone)) hand.add(new THREE.Mesh(q.g, q.glow ? mat(q.c, q.glow) : matV(0xffffff)));
+    if (PC[O.id]) PC[O.id]({ sl, wr, s, covered: cuffLen(GL) === 2 });
     if (!bare) { const w = grp(sl, 0, 43 / aK - 43, 0); w.scale.y = 1 / aK; gloveCuff({ sl, wr: w, s, GL, KIT }, tone); }   // (w: the end of the sleeve, not stretched with the arm)
     // (NOTES 410) rings, over the glove if there is one. The gnome's right hand is on -x. A finger's root is up (+y), its back faces out (s)
     if (!vm && !ease) for (const q of PLAN) { if (Math.floor(q.at / 4) !== (s < 0 ? 0 : 1)) continue;
@@ -1283,7 +1285,7 @@ const len = P.L * 0.94, R = Math.max(3, Math.round(len / 8.4)); let id = 0; for 
         const f = (k, n, x, y, L, a, wd, c, z) => sweepAB(w, 'fth' + [k, n, K].join(':'), [[s * x, y, z], [s * (x + Math.sin(a) * L * 0.5 + 1), y - Math.cos(a) * L * 0.5, z - 1.4], [s * (x + Math.sin(a * 1.2) * L), y - Math.cos(a * 1.2) * L, z - 0.6]], (t) => [wd * cprof([[0, 0.6], [0.5, 1], [0.85, 0.86], [1, 0.4]], t), 1], (t) => (t > 0.76 ? B.b : c), -1e9, 0.9);
         for (let k = 0; k < 7; k++) { const t = k / 6; f('l', k, 4 + 41 * t, 10 - 8 * Math.abs(t - 0.45), 34 + 16 * Math.sin(t * 2.4), 0.05 + 0.6 * t, 5, B.a, -5.6 - 0.5 * k); }
         for (let k = 0; k < 7; k++) { const t = k / 6; f('s', k, 3 + 40 * t, 12 - 8 * Math.abs(t - 0.45), 17, 0.05 + 0.5 * t, 4.4, shade(B.a, 0.94), -8.6 - 0.5 * k); } } break;
-    default: { const f = MB[B.id] || CB[B.id] || LB[B.id]; if (f) f({ back, body, B, add, G, shade, mix, rbox, strip, R, key: [B.a, B.b].join(':') }); break; }
+    default: { const f = PB[B.id] || MB[B.id] || CB[B.id] || LB[B.id]; if (f) f({ back, body, B, O, add, G, shade, mix, rbox, strip, R, key: [B.a, B.b].join(':') }); break; }
   }
   root.userData.rig = R; R.topY = new THREE.Box3().setFromObject(root).max.y; R.headY = HIP + 60 + 16 * HS;
   return root;

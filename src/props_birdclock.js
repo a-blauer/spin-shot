@@ -1,4 +1,4 @@
-// (NOTES 607) The prize of Thirteen O'Clock, a hat (challenge_cos.js birdclock): a cuckoo clock worn down over the brow. Carved boards, a dial on the front, a roof with leaves on its edge, pine cones on chains beside the ears, what
+// (NOTES 607, 608) The prize of Thirteen O'Clock, worn on the back (prizes_cos.js birdclock): a cuckoo clock. Carved boards, a dial on the front, a roof with leaves on its edge, pine cones on chains beside the ears, what
 // swings hangs behind. Now and then the doors under the gable fly open and the bird has something to say.
 // The head is 37.5 across from the middle; x across, y to the front, z up; 0 where the brim meets the head. Made with its front to -y like everything else in that town, turned round at the end.
 import { shape } from './propkit.js';

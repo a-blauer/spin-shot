@@ -5585,3 +5585,14 @@ The whole design as built stands in PLAN_CH8.md ("Level 37 in full", "Boss of 37
   3. Two programs were made only as the boss came, in every level whose enemies are all folk (26 to 37): a hitch at his entrance. They are made ahead (`body3d.js`, SORTS).
   4. Boards of the gables and the top beams of the walls came through the roofs of the houses (`props_hollow.js`, level 36 too): they follow the roof's curve (`tuck`, `rakes`, `gableF`).
 
+
+## 608. Not another hat (user 2027-01-01 00:42: "you're making too many cosmetics hats. i want more variety")
+He was right: 69 of 366 pieces were hats, and eight of the last nine level rewards. Now:
+- The **Cuckoo Clock** of level 37 is worn on the back (`prizes_cos.js BACKS.birdclock`), not on the head.
+- **Levels 31 to 36 give a second piece**, each for another part of a gnome: 31 Harbor Gull (shoulder, `pets.js gull`), 32 Anchor and Chain (waist), 33 Flippers (`boots.js`), 34 Singing Clam (neck), 35 Crab Gauntlets (`gloves.js shellg`, seen in first person), 36 Scarecrow (outfit, with straw out of the sleeves: `CUFFS`).
+- A challenge may give several pieces (`ch` on each; `meta.js` collects them). Who has claimed a reward already gets what is new in it on the next start (end of `Meta.load`). The card in the Records shows both pictures, one over the other.
+- **Rule: a level's reward is for the part of a gnome that has had the least lately. No hats for 38 to 40.** Pieces a slot has: hats 68, outfits 47, back 45, shoulder 25, waist 21, boots 19, neck 19, gloves 18, face 15.
+- The gauntlets first had cream leather under the shells. In first person that read as a bare hand with a spotted wristband: what shows there is the palm side and the edge of the hand, never the back. **Look at new gloves in first person (`tests/cos/hands.js`) and keep what is under the plates far from any skin color.**
+- `prizes_cos.js straps(K, color)`: two leather straps with buckles over the shoulders and under the arms, cut to the torso and lifted off it by the kind of outfit. The clock has them; any other rigid pack can have them in one line. (Seen from the side a pack without them hangs in the air.)
+- A low shoe (`low: true`) needs a sock, or you look through the gap between the shoe and the trouser leg: `sock` (knitted) or `wetsock` (rubber) in `boots.js`.
+- Good tools for it: `toys.js` (`Clay` for whole shapes, `Toy` nets, feathers, eyes), `KIT.toy(group, key, build)`. `cos/look.py X.json` (yaw in radians), then `tools/bake_cos.py DIST [slot]`.

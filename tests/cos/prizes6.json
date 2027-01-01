@@ -1,0 +1,5 @@
+{"out":"prizes6","cols":4,"cw":480,"ch":520,"sheets":[{"name":"prizes6","list":[
+{"label":"gauntlets front","look":{"outfit":"mariner","beard":"none","haircol":"snow","nose":"round","face":"none","back":"none","shoulder":"none","neck":"none","hat":"gnome","waist":"none","gloves":"shellg"},"yaw":-0.4,"view":[0,90,210,62],"t":2.6},
+{"label":"gauntlets side","look":{"outfit":"mariner","beard":"none","haircol":"snow","nose":"round","face":"none","back":"none","shoulder":"none","neck":"none","hat":"gnome","waist":"none","gloves":"shellg"},"yaw":-1.3,"view":[0,80,180,58],"t":2.6},
+{"label":"gauntlets back","look":{"outfit":"mariner","beard":"none","haircol":"snow","nose":"round","face":"none","back":"none","shoulder":"none","neck":"none","hat":"gnome","waist":"none","gloves":"shellg"},"yaw":2.6,"view":[0,80,180,58],"t":2.6},
+{"label":"close","look":{"outfit":"mariner","beard":"none","haircol":"snow","nose":"round","face":"none","back":"none","shoulder":"none","neck":"none","hat":"gnome","waist":"none","gloves":"shellg"},"yaw":0.5,"view":[0,70,120,52],"t":2.6}]}]}

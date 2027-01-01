@@ -578,7 +578,7 @@ function recordsHTML() {
       h += `<h4>${esc(G)}<span>${GA.filter((A) => stOf(A) !== 'locked').length} of ${GA.length} done</span></h4>`;
       for (const A of L) {
         const v = Math.min(A.need, Meta.stat(A.stat)), st = stOf(A), M = Meta.milestone('a:' + A.id);
-        const medal = `<div class="chpic ${st}">${A.cos ? `<img class="lth" data-k="${A.cos[0]}" alt="">` : ''}${st === 'claimed' ? '<i>✓</i>' : ''}</div>`;   // (NOTES 481) what it gives, on your own gnome
+        const pics = A.cos || [''], medal = `<div class="chpics">${pics.map((c, i) => `<div class="chpic ${st}">${c ? `<img class="lth" data-k="${c}" alt="">` : ''}${st === 'claimed' && i === pics.length - 1 ? '<i>✓</i>' : ''}</div>`).join('')}</div>`;   // (NOTES 481, 608) what it gives, on your own gnome: two pictures, one over the other, where it gives two
         const bar = st === 'claimed' ? '' : `<div class="chbar"><div class="rc-bar"><i style="width:${pct(v, A.need)}%"></i></div><span>${chNum(A)}</span></div>`;
         h += recCard({ key: 'a:' + A.id, st, cls: 'ch', lead: medal, title: esc(A.name), num: st === 'claimed' ? 'Done' : st === 'ready' ? 'Ready' : '', desc: esc(A.desc), extra: bar, chips: M ? rewardChips(M.reward) : '' });
       }

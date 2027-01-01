@@ -252,8 +252,8 @@ ACHIEVEMENTS.push(
 { const ODD = { elite25: 2, kills250: 2, champ10: 1, nm1: 2, evo4: 3, rooms100: 2, maps3: 2, boss40: 3 };   // (NOTES 430) an XP ball where the gun was
   // (NOTES 481) every challenge gives a piece of clothing, nearly all of them made for it (cosmetics.js `ch`). These few are older pieces
   const COS = { melee2: 'hat:pot', win_bayou: 'waist:sash', press10: 'waist:herbs', lvgun4: 'hattip:bell', lvgun8: 'neck:bowtie', lvgun10: 'face:straw', lvgun12: 'gloves:woolg', lvgun17: 'waist:canteen', lvgun19: 'boots:cowboy' };
-  for (const sl in COSMETICS) for (const I of COSMETICS[sl]) if (I.ch) COS[I.ch] = sl + ':' + I.id;
-  for (const A of ACHIEVEMENTS) { if (ODD[A.id]) A.xpb = ODD[A.id]; if (COS[A.id]) A.cos = [COS[A.id]]; } }
+  for (const k in COS) COS[k] = [COS[k]]; const own = {}; for (const sl in COSMETICS) for (const I of COSMETICS[sl]) if (I.ch) (own[I.ch] = own[I.ch] || []).push(sl + ':' + I.id); Object.assign(COS, own);   /* (NOTES 608) a level may give two: a hat and something else */
+  for (const A of ACHIEVEMENTS) { if (ODD[A.id]) A.xpb = ODD[A.id]; if (COS[A.id]) A.cos = COS[A.id]; } }
 // (NOTES 451) the Nightmare statues are put away for now, and the challenges that need one with them
 export const STATUES = false;
 if (!STATUES) for (let i = ACHIEVEMENTS.length - 1; i >= 0; i--) if (/^nm\d+$/.test(ACHIEVEMENTS[i].id)) ACHIEVEMENTS.splice(i, 1);
@@ -538,6 +538,8 @@ export const Meta = {
     this.check(true);      // whatever is already earned is simply marked; only new things are announced
     // a save from before rewards had to be claimed keeps everything it had already unlocked
     if (preClaim) { for (const M of MILESTONES) if (M.ok()) S.claimed[M.key] = 1; dirty = true; }
+    // (NOTES 608) a reward you have claimed already and that gives more now (a level gives two pieces): what is new in it is yours too
+    { const O = (S.owned = S.owned || { guns: {}, cos: {} }); O.cos = O.cos || {}; for (const M of MILESTONES) if (S.claimed[M.key] && M.reward && M.reward.cos) for (const c of M.reward.cos) if (!O.cos[c]) { O.cos[c] = 1; cosFresh(c); dirty = true; } }
     for (const k of Object.keys(S.claimed)) if (!S.stats['claim:' + k]) { S.stats['claim:' + k] = 1; dirty = true; }
     this.countLearned(); if (S.chV !== 1) { let n = 0; for (const M of MILESTONES) if (S.claimed[M.key] && M.key.startsWith('a:')) { if (M.ok()) n++; else { delete S.claimed[M.key]; delete S.stats['claim:' + M.key]; } }   // (NOTES 481) a challenge that asks for something else now is to do again
       if (n) S.notes = (S.notes || []).concat(`Every challenge now gives you a piece of clothing. The ones for the ${n === 1 ? 'challenge' : `${n} challenges`} you already finished are in your wardrobe.`); S.chV = 1; dirty = true; }

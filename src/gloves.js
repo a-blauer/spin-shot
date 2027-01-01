@@ -159,6 +159,17 @@ export const GLOVES = {
       k.clothRing(C.sl, 'gpb' + C.s, [[9.8, -43], [10.4, -40], [11.2, -35], [12.6, -29], [14.4, -24.4], [15.2, -23], [15, -21.8], [14, -22], [12.4, -26]], false, (t, ph, i) => (i >= 5 ? D : Math.abs(Math.sin(ph / 2)) > 0.985 ? A : A), (t, ph, i) => [i >= 2 && i <= 6 ? 0.9 * Math.max(0, Math.cos(ph - C.s * PI / 2)) ** 8 : 0, 0]);
       for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; k.add(C.sl, k.G.ball, hex(sh(x.a, 1.25)), 1.9, 1.9, 1.9, Math.sin(a) * 13.9, -26, Math.cos(a) * 13.9 * 0.92); } cuffs.ring(C, C.sl, 'gps', [[10.6, -37.6], [12, -37.4], [12.3, -35.8], [11.8, -34.2], [10.8, -34.2]], hex(x.b)); { const g = k.grp(C.sl, C.s * 12, -35.8, 0); g.rotation.y = C.s * PI / 2; for (const [w, h, a, b] of [[5.4, 1.1, 0, 2], [5.4, 1.1, 0, -2], [1.1, 5, -2.4, 0], [1.1, 5, 2.4, 0]]) k.rbox(g, 0xc9a43a, w, h, 1.4, a, b, 0.3, 0.4); } },
   },
+  // (NOTES 608) a crab has left its armor on the beach: shells down the fingers, its back with the bumps and the pale spots across the hand, thorns on the knuckles, a collar with teeth round the wrist
+  shellg: {
+    over: 0.3,
+    paint: (T, x) => sh(0x54302c, T[2] > 0 ? 0.86 : 1.06),   /* dark leather under the shells: in cream it read as a bare hand from where the player looks */
+    bits(K, x) { const A = sh(x.a, 1.06), D = mx(x.b, 0xffffff, 0.12), DK = sh(x.a, 0.72), P = mx(x.a, 0xfff0d0, 0.72); lames(K, A, D, 'c', 0.44, 1.4);
+      for (const c of fingers(K)) { const [a, b] = K.J(c); for (const [s, r] of [[a - 0.05, 0.62], [b, 0.46]]) { const q = K.at(c, s), p = add(q.p, mul(q.o, q.r + 0.30)); K.fix(p, () => K.net('c', 9, 4, (u, v) => { const h = u * PI * 2, k = r * (1 - v) ** 0.8, d = add(mul(q.t, Math.cos(h) * k), mul(q.b, Math.sin(h) * k)); return [add(add(p, d), mul(q.o, 1.15 * r * 1.9 * v)), v > 0.55 ? D : DK, nrm(add(d, mul(q.o, 0.5)))]; }, true)); } }      // a thorn on every joint
+      const bump = (q, b) => 0.5 * Math.exp(-(((q - 0.42) / 0.3) ** 2 + ((b - 0.34) / 0.26) ** 2)) + 0.5 * Math.exp(-(((q + 0.42) / 0.3) ** 2 + ((b - 0.34) / 0.26) ** 2)) + 0.42 * Math.exp(-((q / 0.34) ** 2 + ((b - 0.72) / 0.24) ** 2)), SPOT = [[0.42, 0.34, 0.85], [-0.42, 0.34, 0.8], [0, 0.72, 0.9], [0.74, 0.62, 0.5], [-0.74, 0.62, 0.45], [0.02, 0.16, 0.5], [0.3, 0.60, 0.36], [-0.34, 0.66, 0.34]];
+      K.onBack('c', (q, b) => [q * (1.16 - 0.22 * b * b) * (1 - 0.10 * Math.max(0, 0.2 - b) * 5), 0.10 + 0.74 * b], (q, b) => (0.34 + bump(q, b)) * Math.sqrt(cl(Math.min((1 - Math.abs(q)) * 6, b * 9, (1 - b) * 8))) - 0.05, (q, b) => (b < 0.07 || b > 0.93 || Math.abs(q) > 0.94 ? D : sh(A, 0.9 + 0.3 * bump(q, b))), 22, 14); for (const [q, b, r] of SPOT) { const [p, n] = K.back(q * (1.16 - 0.22 * b * b), 0.10 + 0.74 * b, 0.30 + bump(q, b)); K.fix(p, () => K.dome('c', p, n, r, 0.16, P, 11, 2)); } },
+    cuff(C, x) { const A = hex(sh(x.a, 1.02)), D = hex(mx(x.b, 0xffffff, 0.12)), P = hex(mx(x.a, 0xfff0d0, 0.7)), k = C.KIT; cuffs.tube(C, C.wr, 'shw', [[7.5, -49], [8.7, -48.8], [9.2, -46.8], [9.7, -46.4], [9.3, -44.4], [10, -43.9], [9.8, -42]], (t, ph, i) => (i % 2 ? A : D));
+      k.clothRing(C.sl, 'shc' + C.s, [[9.9, -43], [10.8, -40], [12.2, -35], [13.4, -30], [14.6, -25.6], [15.4, -23.6], [15, -22.2], [13.8, -22.6], [12.2, -26]], false, (t, ph, i) => (i >= 5 ? D : A), (t, ph, i) => [i >= 1 && i <= 4 ? 0.7 * Math.cos(ph * 9) : 0, i >= 5 && i <= 6 ? 2.2 * Math.max(0, Math.cos(ph * 9)) ** 3 : 0]); for (let i = 0; i < 18; i++) { const a = (i + 0.5) / 18 * PI * 2 + (i % 2 ? 0 : 0.17), y = i % 2 ? -36.4 : -29.6, r = i % 2 ? 12.15 : 14.0, g = k.grp(C.sl, Math.sin(a) * r, y, Math.cos(a) * r * 0.92), d = i % 2 ? 2.5 : 4; g.rotation.y = a; g.rotation.x = -0.2; k.add(g, k.G.ball, P, d, d * 1.1, 0.9, 0, 0, 0); } },
+  },
   // knitted: rolls of thick yarn round every finger, cream tips and a cream star, a cuff folded over
   woolg: {
     over: 0.16,
@@ -233,5 +244,5 @@ export function gloveBits(geo, GL, tone) {
   made.set(key, out); return out;
 }
 export const gloveOver = (GL) => (GLOVES[GL.id] && GLOVES[GL.id].over) || 0, gloveMetal = (GL) => (GLOVES[GL.id] && GLOVES[GL.id].metal) || 0;
-export const cuffLen = (GL) => (GL.id === 'bare' ? 0 : ['redg', 'bracers', 'gauntlets', 'smithg', 'runeg', 'jeweler', 'paws', 'woolg', 'magmag'].includes(GL.id) ? 2 : 1);   // (NOTES 488) 2: a cuff that comes up over the sleeve, so the sleeve's own trimmings end above it
+export const cuffLen = (GL) => (GL.id === 'bare' ? 0 : ['redg', 'bracers', 'gauntlets', 'smithg', 'runeg', 'jeweler', 'paws', 'woolg', 'magmag', 'shellg'].includes(GL.id) ? 2 : 1);   // (NOTES 488) 2: a cuff that comes up over the sleeve, so the sleeve's own trimmings end above it
 export const gloveCuff = (C, tone) => { const D = GLOVES[C.GL.id]; if (D && D.cuff) D.cuff(C, ctx(C.GL, tone)); };
