@@ -7,7 +7,7 @@ import bpy, bmesh, math
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from scipy.spatial import ConvexHull
+from scipy.spatial import ConvexHull, cKDTree
 from scipy import sparse
 BONES = ['Root', 'Hip', 'Chest', 'Head', 'Jaw', 'EarF', 'EarB', 'ArmF1', 'ArmF2', 'ArmF3', 'ArmB1', 'ArmB2', 'ArmB3', 'LegF1', 'LegF2', 'LegF3', 'LegB1', 'LegB2', 'LegB3', 'Tail', 'Prop', 'Rag', 'Cape']; BI = {b: i for i, b in enumerate(BONES)}
 # how far the hollow beside a solid is filled, against the rest of a body: fingers stay fingers
@@ -75,6 +75,7 @@ def make(src, vox, X=None, n=240, soft=1.0, floor=None):
             else: c.modifiers.clear(); m = c.modifiers.new('t', 'TRIANGULATE'); m = c.modifiers.new('s', 'SUBSURF'); m.subdivision_type = 'SIMPLE'; m.levels = m.render_levels = q['thin']; V2, F2, me = _apply(c); bpy.data.objects.remove(c); c = _object(V2, F2)
             L.append(c); m = a.modifiers.new('b', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.object = c; m.solver = 'MANIFOLD'
         V, F, me = _apply(a); [bpy.data.objects.remove(z) for z in [a] + L]; T = tris(F); ar = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); T = T[ar > 1e-9]
+    if float(np.einsum('ij,ij->i', V[T[:, 0]], np.cross(V[T[:, 1]], V[T[:, 2]])).sum()) < 0: F = [f[::-1] for f in F]; T = tris(F); ar = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); T = T[ar > 1e-9]      # (NOTES 605) what was cut can come back inside out
     # loose crumbs (a piece that touched nothing) are kept: they are ears, teeth that stand alone; only what is smaller than a few voxels goes
     N = vnormals(V, T); D = np.full((len(V), len(src)), 1e3, np.float32)
     for j, (q, W) in enumerate(zip(src, S)):
@@ -146,6 +147,14 @@ def cavity(H, n=10):
         for _ in range(r): q = q * 0.4 + (A @ q) * 0.6
         out = out + np.tanh(q * g) * 0.6
     return np.clip(out, -1, 1)
+def aright(H, V, T):
+    """(NOTES 605) Blender turns a closed piece outward by guessing, and with deep hollows in it it guesses wrong now and then: every piece is turned the way the fine surface looks"""
+    from scipy.sparse.csgraph import connected_components
+    E = np.vstack([T[:, [0, 1]], T[:, [1, 2]]]); _, l = connected_components(sparse.coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(len(V), len(V))), directed=False); kt = cKDTree(H['V']); _, ix = kt.query(V[T].mean(1)); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); d = (f * H['N'][ix]).sum(1); own = l[T[:, 0]]; T = T.copy()
+    for c in np.unique(own):
+        m = own == c
+        if d[m].sum() < 0: T[m] = T[m][:, ::-1]
+    return T
 def cut(H, target, dense=None):
     """as many facets as it is worth. dense: how much more each corner is worth. -> (V, T) of the coarse one"""
     ob = _object(H['V'], H['F']); t = ob.modifiers.new('t', 'TRIANGULATE'); m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = min(1.0, target / max(1, len(H['T']))); m.use_collapse_triangulate = True
@@ -153,7 +162,7 @@ def cut(H, target, dense=None):
         g = ob.vertex_groups.new(name='w'); q = np.clip(dense, 0.06, 0.94); lv = np.round(q * 20).astype(int)      # (never quite 0 or 1: Blender then leaves an edge alone altogether)
         for k in range(1, 21): ids = np.where(lv == k)[0]; (len(ids)) and g.add([int(i) for i in ids], k / 20, 'REPLACE')
         m.vertex_group = 'w'; m.invert_vertex_group = True; m.vertex_group_factor = 9.0
-    V, F, me = _apply(ob); bpy.data.objects.remove(ob); T = tris(F); a = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); return V, T[a > 1e-6]
+    V, F, me = _apply(ob); bpy.data.objects.remove(ob); T = tris(F); a = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); return V, aright(H, V, T[a > 1e-6])
 def corners(H, V, T, attrs, inset=0.30, nq=0.22):
     """every facet's corners, each with the fine surface's own normal a little way in from it, and attrs (arrays by fine corner) read off the fine surface there; equal ones made one"""
     b = BVHTree.FromPolygons([tuple(p) for p in H['V']], [tuple(t) for t in H['T'].tolist()]); TT, VV, NN = H['T'], H['V'], H['N']; fn = unit(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])); at = {}; oP, oN, oA, idx = [], [], [[] for _ in attrs], []

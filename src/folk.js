@@ -9,6 +9,7 @@ import { CARVE2, CARVE1S, SKIN3, HIDE3 } from './carve2.js';
 import { getParts } from './puppet.js';
 import { BLIGHT } from './blight.js';
 import { SunShadow } from './shadow.js';
+import { Book, BOOK_GLSL, bookMesh } from './ledger.js';
 
 const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 // skin, cloth: one of each is picked for each creature. sap: what comes out of it when it is hit
@@ -43,25 +44,23 @@ export function loadFolk(set) {
 export const folkReady = (set) => [...FOLK.values()].some((q) => q.set === set);
 
 // ------------------------------------------------------------------------------------------------ the bones of all who are in the picture
-export const NB = 23; const TX = 72, PER = 8, WID = TX * PER;      // three texels to a bone (the rows of its matrix), 72 to a creature, eight creatures to a row of the texture
-const B_ = { n: 0, rows: 16, data: new Float32Array(WID * 16 * 4), tex: null, u: { value: null } };
-function texFor(rows) { const old = B_.data; B_.rows = rows; B_.data = new Float32Array(WID * rows * 4); B_.data.set(old.subarray(0, Math.min(old.length, B_.data.length))); if (B_.tex) B_.tex.dispose(); const t = new THREE.DataTexture(B_.data, WID, rows, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; B_.tex = t; B_.u.value = t; }
+export const NB = 23; const TX = NB * 3 + 4;      // three dots of the book to a bone (the rows of its matrix), and four more to a creature: its tint and how much it flashes, its skin, its cloth, its rim
 const BONE_GLSL = /* glsl */`
-      uniform highp sampler2D uBones; attribute vec4 aBi; attribute vec4 aBw;
-      void bone(float b, float w, int s, inout mat3x4 M) { ivec2 o = ivec2((s & 7) * ${TX} + int(b + 0.5) * 3, s >> 3); M[0] += w * texelFetch(uBones, o, 0); M[1] += w * texelFetch(uBones, o + ivec2(1, 0), 0); M[2] += w * texelFetch(uBones, o + ivec2(2, 0), 0); }
-      mat3x4 bones(float slot) { mat3x4 M = mat3x4(0.0); int s = int(slot + 0.5); bone(aBi.x, aBw.x, s, M); if (aBw.y > 0.0) bone(aBi.y, aBw.y, s, M); if (aBw.z > 0.0) bone(aBi.z, aBw.z, s, M); if (aBw.w > 0.0) bone(aBi.w, aBw.w, s, M); return M; }`;
+      attribute vec4 aBi; attribute vec4 aBw; ${BOOK_GLSL}
+      void bone(float b, float w, int s, inout mat3x4 M) { int o = s + int(b + 0.5) * 3; M[0] += w * bk(o); M[1] += w * bk(o + 1); M[2] += w * bk(o + 2); }
+      mat3x4 bones(int s) { mat3x4 M = mat3x4(0.0); bone(aBi.x, aBw.x, s, M); if (aBw.y > 0.0) bone(aBi.y, aBw.y, s, M); if (aBw.z > 0.0) bone(aBi.z, aBw.z, s, M); if (aBw.w > 0.0) bone(aBi.w, aBw.w, s, M); return M; }`;
 let MAT = null, SHM = null;
 export function folkMaterial() {
-  if (MAT) return MAT; if (!B_.tex) texFor(B_.rows);
+  if (MAT) return MAT;
   MAT = new THREE.ShaderMaterial({ side: THREE.DoubleSide,
-    uniforms: { ...LXU, uBones: B_.u, sunDir: UNI.sunDir, litTint: UNI.litTint, shadowTint: UNI.shadowTint, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint, uGrade: UNI.grade, uRnd: UNI.rnd },
+    uniforms: { ...LXU, uBook: Book.u, sunDir: UNI.sunDir, litTint: UNI.litTint, shadowTint: UNI.shadowTint, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint, uGrade: UNI.grade, uRnd: UNI.rnd },
     vertexShader: /* glsl */`
-      attribute vec3 color; attribute vec4 aW; attribute vec4 aTex; attribute vec4 iTint; attribute vec4 iCap; attribute vec3 iFlesh; attribute vec4 iStat; ${BONE_GLSL}
+      attribute vec3 color; attribute vec4 aW; attribute vec4 aTex; ${BONE_GLSL}
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vK; varying vec4 vTint; varying vec3 vRaw; varying vec4 vStat; varying vec4 vT;
       void main() {
-        mat3x4 M = bones(iCap.w); vec4 p = vec4(position, 1.0); vW = vec3(dot(M[0], p), dot(M[1], p), dot(M[2], p)); vN = normalize(vec3(dot(M[0].xyz, normal), dot(M[1].xyz, normal), dot(M[2].xyz, normal)));
-        float kd = floor(aW.y / 40.0 + 0.5); vK = kd; vRaw = color; vCol = color + (kd == 1.0 || kd > 3.5 ? iCap.rgb : kd == 2.0 ? iFlesh : vec3(0.0)) * (aW.x / 255.0);      // kd: 0 as it is painted, 1 skin, 2 cloth, 3 lit by itself, 4 skin that is one whole surface, 5 hide that is
-        vTint = iTint; vStat = iStat; vT = kd > 3.5 ? vec4(aTex.xyz * 0.03125, aTex.w * 0.01) : vec4(aTex.xy * 0.03125, aTex.z, aTex.w * 0.01);
+        int s = mine(); mat3x4 M = bones(s); s += ${NB * 3}; vec4 p = vec4(position, 1.0); vW = vec3(dot(M[0], p), dot(M[1], p), dot(M[2], p)); vN = normalize(vec3(dot(M[0].xyz, normal), dot(M[1].xyz, normal), dot(M[2].xyz, normal)));
+        float kd = floor(aW.y / 40.0 + 0.5); vK = kd; vRaw = color; vCol = color + (kd == 1.0 || kd > 3.5 ? bk(s + 1).rgb : kd == 2.0 ? bk(s + 2).rgb : vec3(0.0)) * (aW.x / 255.0);      // kd: 0 as it is painted, 1 skin, 2 cloth, 3 lit by itself, 4 skin that is one whole surface, 5 hide that is
+        vTint = bk(s); vStat = bk(s + 3); vT = kd > 3.5 ? vec4(aTex.xyz * 0.03125, aTex.w * 0.01) : vec4(aTex.xy * 0.03125, aTex.z, aTex.w * 0.01);
         gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
       }`,
     fragmentShader: /* glsl */`
@@ -93,37 +92,32 @@ ${CARVE1S} } }
         float f = clamp(1.0 - exp(-max(dist - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w * (1.0 - glow * 0.5); gl_FragColor = vec4(mix(c, uSea.x > 0.0 ? mix(fogColor, uSeaC, smoothstep(-0.05, 0.95, -vd.y)) : fogColor, f), 1.0);
       }`,
   });
-  SHM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, colorWrite: false, uniforms: { uBones: B_.u, uTop: { value: 1e9 } }, vertexShader: `attribute float iSlot; varying float vY; ${BONE_GLSL} void main() { mat3x4 M = bones(iSlot); vec4 p = vec4(position, 1.0); vec3 w = vec3(dot(M[0], p), dot(M[1], p), dot(M[2], p)); vY = w.y; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`, fragmentShader: 'uniform float uTop; varying float vY; void main() { if (vY > uTop) discard; gl_FragColor = vec4(1.0); }' });
+  SHM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, colorWrite: false, uniforms: { uBook: Book.u, uTop: SHTOP }, vertexShader: `varying float vY; ${BONE_GLSL} void main() { mat3x4 M = bones(mine()); vec4 p = vec4(position, 1.0); vec3 w = vec3(dot(M[0], p), dot(M[1], p), dot(M[2], p)); vY = w.y; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`, fragmentShader: 'uniform float uTop; varying float vY; void main() { if (vY > uTop) discard; gl_FragColor = vec4(1.0); }' });
   return MAT;
 }
 
 // ------------------------------------------------------------------------------------------------ the meshes: four to a kind, and one for its shadow
-let SCENE = null; const KIND = new Map(), SH = new THREE.Scene(); SH.matrixWorldAutoUpdate = false;
-const ATT = [['iTint', 4], ['iCap', 4], ['iFlesh', 3], ['iStat', 4]];
-function growTo(Q, cap) { for (const [k, s] of Q.att) { const old = Q.g.attributes[k], a = new THREE.InstancedBufferAttribute(new Float32Array(cap * s), s); a.setUsage(THREE.DynamicDrawUsage); if (old) a.array.set(old.array); Q.g.setAttribute(k, a); } Q.cap = cap; }
-function meshOf(S, mat, att, scene, shadow) { const g = new THREE.InstancedBufferGeometry(); for (const k of shadow ? ['position', 'aBi', 'aBw'] : ['position', 'normal', 'color', 'aW', 'aTex', 'aBi', 'aBw']) g.setAttribute(k, S[k]); g.setIndex(S.index); g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 3; m.userData.noShadow = true; m.visible = false; const Q = { g, m, att, n: 0, cap: 0, tris: S.tris }; growTo(Q, 16); scene.add(m); return Q; }
-function kind(name) { let K = KIND.get(name); if (K) return K; const F = FOLK.get(name); folkMaterial(); K = { L: F.skins.map((S) => meshOf(S, MAT, ATT, SCENE, false)), S: meshOf(F.skins[3], SHM, [['iSlot', 1]], SH, true) }; KIND.set(name, K); return K; }
+let SCENE = null; const KIND = new Map(); export const SH = new THREE.Scene(); SH.matrixWorldAutoUpdate = false;      // (SH: what throws the creatures' shadows, the folk's and the others')
+function meshOf(S, mat, scene, shadow) { const g = new THREE.InstancedBufferGeometry(); for (const k of shadow ? ['position', 'aBi', 'aBw'] : ['position', 'normal', 'color', 'aW', 'aTex', 'aBi', 'aBw']) g.setAttribute(k, S[k]); g.setIndex(S.index); const m = bookMesh(g, mat); scene.add(m); return { g, m, n: 0, L: [], tris: S.tris }; }
+function kind(name) { let K = KIND.get(name); if (K) return K; const F = FOLK.get(name); folkMaterial(); K = { L: F.skins.map((S) => meshOf(S, MAT, SCENE, false)), S: meshOf(F.skins[3], SHM, SH, true) }; KIND.set(name, K); return K; }
 export function folkInit(scene) { for (const K of KIND.values()) for (const Q of [...K.L, K.S]) { if (Q.m.parent) Q.m.parent.remove(Q.m); Q.g.dispose(); } KIND.clear(); SCENE = scene; }
-export function folkBegin() { B_.n = 0; for (const K of KIND.values()) { for (const Q of K.L) Q.n = 0; K.S.n = 0; } }
+let N = 0; export function folkBegin() { N = 0; for (const K of KIND.values()) { for (const Q of K.L) Q.n = 0; K.S.n = 0; } }
 export const LODF = { v: -1 };      // the studio looks at one step of detail (tools/look/folk.js)
 export function folkDraw(B, root, lod, tint, flash, stat, shadow = true) {
   if (LODF.v >= 0) lod = LODF.v;
-  const K = kind(B.creature), s = B_.n++; if (B_.n > B_.rows * PER) texFor(B_.rows * 2); B.gait.write(B_.data, s * TX * 4, root); const Q = K.L[lod]; if (Q.n >= Q.cap) growTo(Q, Q.cap * 2); const i = Q.n++, A = Q.g.attributes, a = A.iTint.array, c = A.iCap.array, f = A.iFlesh.array, t = A.iStat.array, o = i * 4, D = B.strainC;
-  a[o] = tint[0]; a[o + 1] = tint[1]; a[o + 2] = tint[2]; a[o + 3] = flash; c[o] = D[0][0]; c[o + 1] = D[0][1]; c[o + 2] = D[0][2]; c[o + 3] = s; f[i * 3] = D[1][0]; f[i * 3 + 1] = D[1][1]; f[i * 3 + 2] = D[1][2]; if (stat) { t[o] = stat[0]; t[o + 1] = stat[1]; t[o + 2] = stat[2]; t[o + 3] = stat[3]; } else t[o + 3] = 0;
-  if (shadow) { const S = K.S; if (S.n >= S.cap) growTo(S, S.cap * 2); S.g.attributes.iSlot.array[S.n++] = s; }
+  const K = kind(B.creature), s = Book.take(TX), A = Book.data, D = B.strainC; B.gait.write(A, s * 4, root); let o = (s + NB * 3) * 4; N++;
+  A[o++] = tint[0]; A[o++] = tint[1]; A[o++] = tint[2]; A[o++] = flash; A[o++] = D[0][0]; A[o++] = D[0][1]; A[o++] = D[0][2]; A[o++] = 0; A[o++] = D[1][0]; A[o++] = D[1][1]; A[o++] = D[1][2]; A[o++] = 0; if (stat) { A[o] = stat[0]; A[o + 1] = stat[1]; A[o + 2] = stat[2]; A[o + 3] = stat[3]; } else A[o] = A[o + 1] = A[o + 2] = A[o + 3] = 0;
+  const Q = K.L[lod]; Q.L[Q.n++] = s; if (shadow) K.S.L[K.S.n++] = s;
 }
-export function folkEnd() {
-  let any = false; for (const K of KIND.values()) for (const Q of [...K.L, K.S]) { Q.g.instanceCount = Q.n; Q.m.visible = Q.n > 0; if (!Q.n) continue; any = true; for (const [k, s] of Q.att) { const a = Q.g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, Q.n * s); a.needsUpdate = true; } }
-  if (any && B_.tex) B_.tex.needsUpdate = true;
-}
-export function folkStats() { let calls = 0, tris = 0; for (const K of KIND.values()) for (const Q of K.L) if (Q.n) { calls++; tris += Q.tris * Q.n; } return { calls, tris, n: B_.n }; }
+const shut = (Q) => { Q.g.instanceCount = Q.n; Q.m.visible = Q.n > 0; if (Q.n) Book.list(Q.m, Q.L, Q.n); };
+export function folkEnd() { for (const K of KIND.values()) { for (const Q of K.L) shut(Q); shut(K.S); } }
+export function folkStats() { let calls = 0, tris = 0; for (const K of KIND.values()) for (const Q of K.L) if (Q.n) { calls++; tris += Q.tris * Q.n; } return { calls, tris, n: N }; }
 // their shadows: the sun's pass draws everything with one material that knows nothing of bones, so they are drawn after it with their own (shadow.js)
-SunShadow.extra.push((R, cam, top) => { if (!B_.n || !SHM) return; SHM.uniforms.uTop.value = top; R.render(SH, cam); });
+export const SHTOP = { value: 1e9 }; SunShadow.extra.push((R, cam, top) => { if (!Book.n) return; SHTOP.value = top; R.render(SH, cam); });
 // made ahead, behind the loading screen
 export function folkAhead(name) { if (SCENE) kind(name); }
-// and the program their shadows are drawn with: once, into a shadow picture nobody will see
-let SHDONE = false;
-export function folkShadowAhead(R) {
-  if (SHDONE || !SHM || !KIND.size || !SunShadow.casc) return; SHDONE = true; const K = [...KIND.values()][0].S, c = SunShadow.casc[0], T = R.getRenderTarget(), v = K.m.visible, n = K.g.instanceCount;
-  K.m.visible = true; K.g.instanceCount = 1; R.setRenderTarget(c.rt); R.render(SH, c.cam); R.setRenderTarget(T); c.drawn = false; K.m.visible = v; K.g.instanceCount = n;
+// and what throws their shadows, the folk's and the others': each drawn once, into a shadow picture nobody will see, so that its program and its shape are on the card
+export function shadowsAhead(R) {
+  if (!SunShadow.casc || !SH.children.length) return; const c = SunShadow.casc[0], T = R.getRenderTarget(), back = SH.children.map((m) => [m, m.visible, m.geometry.instanceCount]); for (const [m] of back) { m.visible = true; m.geometry.instanceCount = 1; }
+  R.setRenderTarget(c.rt); R.render(SH, c.cam); R.setRenderTarget(T); c.drawn = false; for (const [m, v, n] of back) { m.visible = v; m.geometry.instanceCount = n; }
 }

@@ -35,6 +35,7 @@ import { G as UNI, updateCamBasis, Cam, sprite } from './render.js';
 import { Lights } from './lights.js';
 import { Bloom } from './post.js';
 import { SunShadow } from './shadow.js';
+import { apart, SX, SZ } from './apart.js';
 import { hookLine } from './gear_models.js';
 import { keepPrograms } from './warm.js';
 import { strainRGB } from './blight.js';
@@ -43,9 +44,8 @@ import { DEST_ARENAS, ensureArena } from './map_descent.js';
 
 const INF = 1e9;
 const NDX = [1, -1, 0, 0, 1, 1, -1, -1], NDY = [0, 0, 1, -1, 1, -1, 1, -1];   // the eight ways out of a cell, straight ones first
-const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z), _sepP = V3(0, 0, 0);
 
-const SEP_NEXT = [[1, -1], [1, 0], [1, 1], [0, 1]];   // separation grid: the cells after this one, so each pair is met once
 const shade = (c) => [new THREE.Color(c[0], c[1], c[2]), c[3], c[4]];
 const SHADES = [[0.38, 0.26, 0.44, 0.3, 1.24], [0.1, 0.32, 0.36, 0.34, 1.26], [0.44, 0.18, 0.28, 0.32, 1.24], [0.17, 0.17, 0.56, 0.46, 1.34], [0.4, 0.16, 0.44, 0.42, 1.36], [0.33, 0.26, 0.5, 0.3, 1.24]].map(shade);   // shade's colour, how far it goes there, how strong colours are
 const VSHADE = shade([0.42, 0.27, 0.36, 0.26, 1.24]);   // (NOTES 415) the town's own: a warm plum brown, thin
@@ -280,6 +280,7 @@ export class Game {
     this.scars++; this.flowTimer = 0; this.narrowDirty = true;
   }
   flowDirection(from, flee, wide) {
+    if (!flee) { const C = from.nv; if (C && C.t >= 0 && this.time < C.t && C.w === !!(wide && this.navDistW && this.wideLive)) { const x = C.x - from.x, z = C.z - from.z, d2 = x * x + z * z; if (d2 > 3600 && this.cellAt(from.x, from.z) >= 0) { const l = Math.sqrt(d2); return V3(x / l, 0, z / l); } } }      // (it knows where it is going)
     const direct = V3(this.navTarget.x - from.x, 0, this.navTarget.z - from.z);
     if (direct.lengthSq() > 0) direct.normalize().multiplyScalar(flee ? -1 : 1);
     const [cx, cy] = this.cellOf(from.x, from.z);
@@ -956,15 +957,16 @@ export class Game {
   }
   // the last few enemies of a round hurry, show on the HUD, and are pulled in if they are lost or far away
   stragglers() { return this.phase === 'Round' && this.spawned >= this.toSpawn ? this.enemies.filter((E) => !E.dead && !E.isBoss) : []; }
-  tickStragglers(dt) {
+  tickStragglers(dt0) {
     if (this.net.role === 'client') return;
-    const P = this.player, last = this.spawned >= this.toSpawn && this.aliveCount() <= 6;
+    const last = this.spawned >= this.toSpawn && this.aliveCount() <= 6, turns = this.enemies.length > 80, t4 = (this.stepN + 2) & 3, dt = turns ? dt0 * 4 : dt0;
     for (const E of this.enemies) {
+      if (turns && (E.id & 3) !== t4) continue;
       if (E.dead || E.isBoss || E.ai === 'Flyer' || E.emerge > 0) continue;
       if (E.heldT > this.time) { E.hurry = last; E.lostT = E.farT = 0; continue; }   // (NOTES 584) somebody else moves it: it is not lost (a crew in its boat)
       E.hurry = last;
       // nowhere to walk from here (sealed room, off the nav grid): never leave it waiting
-      const [cx, cy] = this.cellOf(E.pos.x, E.pos.z), lost = !E.burrowed && this.navFree(cx, cy) && this.navDist[cy * this.navW + cx] === INF;
+      const ci = this.cellAt(E.pos.x, E.pos.z), lost = !E.burrowed && ci >= 0 && this.navBlock[ci] === 0 && this.navDist[ci] === INF;
       E.lostT = lost ? (E.lostT || 0) + dt : 0;
       const T = this.net.targetOf(E), dT = Math.hypot(E.pos.x - T.pos.x, E.pos.z - T.pos.z), far = dT > (last ? 3400 : 5200) && !(dT < 4200 && E.canSee(T.pos));   // only the truly lost: one that is a room away, or can see you, walks
       E.farT = far ? (E.farT || 0) + dt : 0;   // far ones are not moved: they close the gap at a run (enemies.js, catch-up)
@@ -972,10 +974,11 @@ export class Game {
       if (E.lostT > 3 && !(this.barricadeT > 0) && !E.canSee(T.pos)) this.recycle(E);
     }
   }
-  unstick(dt) {
+  unstick(dt0) {
+    const turns = this.enemies.length > 80, t4 = this.stepN & 3;   // (NOTES 606) in a crowd each is looked at every fourth step, with the time that passed, unless it is just being brought back
     for (const E of this.enemies) {
+      const busy = E.slideT > 0 || E.offCell; if (turns && !busy && (E.id & 3) !== t4) continue; const dt = turns && !busy ? dt0 * 4 : dt0;
       if (E.dead || E.collides === false || E.burrowed || E.emerging || E.heldT > this.time || E.ai === 'Flyer' || E.isBoss || (!E.grounded && this.terr && (this.terr.decks || this.terr.airy))) continue;   // (NOTES 458) in the air over a drop: let it fall
-      const [cx, cy] = this.cellOf(E.pos.x, E.pos.z);
       E.wallT = (E.wallT || 0) - dt;
       if (E.wallT <= 0) { E.wallT = 0.3; E.inWall = this.phys.overlapsCapsule(V3(E.pos.x, E.pos.y + 16, E.pos.z), E.radius * 0.6, Math.max(E.radius * 0.6, E.half - 18)) ? (E.inWall || 0) + 1 : 0; }
       if (E.inWall >= 2) {   // wedged in geometry for more than half a second: it slides back out onto the nearest open ground (never a jump)
@@ -984,8 +987,8 @@ export class Game {
         E.inWall = 0;
       }
       if (E.slideT > 0) { E.slideT -= dt; const k = Math.min(1, dt * 9); E.pos.lerp(E.slideTo, k); E.vel.set(0, 0, 0); if (E.pos.distanceTo(E.slideTo) < 12) E.slideT = 0; }
-      if (!this.navFree(cx, cy)) {
-        let best = null, bd = 1e9;
+      if ((E.offCell = !this.freeAt(E.pos.x, E.pos.z))) {
+        const [cx, cy] = this.cellOf(E.pos.x, E.pos.z); let best = null, bd = 1e9;
         for (let r = 1; r <= 4 && !best; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !this.navFree(cx + dx, cy + dy)) continue;
           const [x, z] = this.cellCenter(cx + dx, cy + dy), d = (x - E.pos.x) ** 2 + (z - E.pos.z) ** 2;
@@ -1003,81 +1006,49 @@ export class Game {
     }
   }
   separate(dt) {
-    const L = this.enemies.filter((E) => !E.dead && !E.burrowed);
-    this.separatePairs(L, dt);
+    const L = this._sepL || (this._sepL = []), P = this.player; let n = 0; for (const E of this.enemies) if (!E.dead && !E.burrowed) L[n++] = E; L.length = n; if (!n) return; apart(L, n, dt);
+    // player vs enemy: enemies can't stand inside you
+    let psx = 0, psz = 0; if (!P.dead) { const px = P.pos.x, py = P.pos.y, pz = P.pos.z; for (let i = 0; i < n; i++) {
+      const A = L[i], dx = px - A.pos.x, dz = pz - A.pos.z, d2 = dx * dx + dz * dz; if (d2 > 1e6 && d2 > (38 + A.radius) ** 2 && d2 > (A.faceR || 0) ** 2) continue; const rr = Math.max(38 + A.radius, A.faceR || 0);   // (NOTES 463) faceR: the room its own shape needs from your eyes
+      if (d2 >= rr * rr || d2 < 1e-4 || A.airUp || Math.abs(py - A.pos.y) > 90 + A.half - 10) continue;   // (airUp: over your head, or going through you)
+      const d = Math.sqrt(d2), pen = Math.max(0, 38 + A.radius - d), more = rr - d - pen, nx = dx / d, nz = dz / d;   // more: what its head and arms need besides. It is the creature that makes that room, not you
+      SX[i] -= nx * (pen * 0.7 + more); SZ[i] -= nz * (pen * 0.7 + more);
+      if (P.dashT <= 0) { const q = pen * 0.3 + (A.pennedT > this.time ? (pen + more) * 0.25 : 0); psx += nx * q; psz += nz * q; }
+    } }
+    // (NOTES 463) a crowd moves you along the ground, never into or through what stands there
+    if (psx || psz) { const l = Math.hypot(psx, psz), k = Math.min(1, 1500 * dt / l) / Math.max(dt, 1e-3); this.phys.moveCapsule(P.pos, V3(psx * k, 0, psz * k), dt, 38, 90, {}); }
     // apply each enemy's total shove only if it does not end up inside level geometry
-    const probe = V3(0, 0, 0);
-    for (const E of L) {
-      if (!E.sepX && !E.sepZ) continue;
-      if (E.rootT > this.time && !E.isBoss) { E.sepX = 0; E.sepZ = 0; E.pennedT = this.time + 0.15; continue; }   // tied: the crowd does not shove it
-      probe.set(E.pos.x + E.sepX, E.pos.y + 14, E.pos.z + E.sepZ); if (this.terr && (this.terr.decks || this.terr.airy) && E.ai !== 'Flyer' && !this.navFree(...this.cellOf(probe.x, probe.z))) { E.sepX = 0; E.sepZ = 0; E.pennedT = this.time + 0.15; continue; }   // (NOTES 458) the crowd does not push its own off the edge
+    const probe = _sepP, drops = this.terr && (this.terr.decks || this.terr.airy);
+    for (let i = 0; i < n; i++) {
+      const sx = SX[i], sz = SZ[i]; if (!sx && !sz) continue; const E = L[i], x = E.pos.x + sx, z = E.pos.z + sz;
+      if (E.rootT > this.time && !E.isBoss) { E.pennedT = this.time + 0.15; continue; }   // tied: the crowd does not shove it
+      if (drops && E.ai !== 'Flyer' && !this.freeAt(x, z)) { E.pennedT = this.time + 0.15; continue; }   // (NOTES 458) the crowd does not push its own off the edge
       // on open floor (no blocked walking cell round where it would end up) the wall probe is skipped: with a big horde
       // nearly everyone is shoved every frame and the probes were most of the cost
-      if (E.ai === 'Flyer' || (E.radius <= 120 && this.navOpenAround(probe.x, probe.z, E.radius > 60 ? 2 : 1)) || !this.phys.overlapsCapsule(probe, E.radius * 0.85, Math.max(E.radius, E.half - 14))) { E.pos.x += E.sepX; E.pos.z += E.sepZ; } else E.pennedT = this.time + 0.15;
-      E.sepX = 0; E.sepZ = 0;
+      if (E.ai === 'Flyer' || (E.radius <= 120 && this.navOpenAround(x, z, E.radius > 60 ? 2 : 1)) || !this.phys.overlapsCapsule(probe.set(x, E.pos.y + 14, z), E.radius * 0.85, Math.max(E.radius, E.half - 14))) { E.pos.x = x; E.pos.z = z; } else E.pennedT = this.time + 0.15;
     }
   }
   // (NOTES 444) the ground height at a place if its walking cell is level, bare floor with room to spare all round, else null. Worked out once a
   // cell, a few a frame. On such floor a creature is simply moved along it: the full collision work was a third of what a crowd cost
   bareAt(x, z, y) {
-    if (!this.navW) return null; const T = this.terr; if (T && T.clutter) { const [ax, ay] = this.cellOf(x, z); return this.navFree(ax, ay) && !T.clutter.has(ay * this.navW + ax) ? T.H(x, z) : null; } if (this._bareN !== this.navBlock || this._bareM !== this.phys.move) { this._bareN = this.navBlock; this._bareM = this.phys.move; this._bareH = new Float32Array(this.navBlock.length).fill(NaN); }
-    const [cx, cy] = this.cellOf(x, z); if (!this.navFree(cx, cy)) return null; const i = cy * this.navW + cx; let h = this._bareH[i];
-    if (h !== h) { if (this._bareT !== this.time) { this._bareT = this.time; this._bareK = 10; } if (this._bareK-- <= 0) return null; const c = this.cellCenter(cx, cy), q = this.phys.bare(c[0], c[1], y + 60, this.navCell / 2 + 66, 230); h = this._bareH[i] = q === null ? -1e9 : q; }
+    const i = this.cellAt(x, z), B = this.navBlock; if (i < 0 || B[i] !== 0) return null; const T = this.terr; if (T && T.clutter) return T.clutter.has(i) ? null : T.H(x, z); if (this._bareN !== B || this._bareM !== this.phys.move) { this._bareN = B; this._bareM = this.phys.move; this._bareH = new Float32Array(B.length).fill(NaN); }
+    let h = this._bareH[i];
+    if (h !== h) { if (this._bareT !== this.time) { this._bareT = this.time; this._bareK = 10; } if (this._bareK-- <= 0) return null; const c = this.cellCenter(i % this.navW, Math.floor(i / this.navW)), q = this.phys.bare(c[0], c[1], y + 60, this.navCell / 2 + 66, 230); h = this._bareH[i] = q === null ? -1e9 : q; }
     return h > -1e8 ? h : null;
   }
+  // (NOTES 606) the number of the walking cell at a place, -1 off the map (cellOf says the same with a pair of numbers, made anew each time), and whether one can stand there
+  cellAt(x, z) { if (!this.navW) return -1; const cx = Math.floor((x - this.navOX) / this.navCell), cy = Math.floor((z - this.navOY) / this.navCell); return cx >= 0 && cy >= 0 && cx < this.navW && cy < this.navH ? cy * this.navW + cx : -1; }
+  freeAt(x, z) { const i = this.cellAt(x, z); return i >= 0 && this.navBlock[i] === 0; }
   navOpenAround(x, z, R) {
-    if (!this.navW) return false;
-    const [cx, cy] = this.cellOf(x, z);
-    for (let y = cy - R; y <= cy + R; y++) for (let k = cx - R; k <= cx + R; k++) if (!this.navFree(k, y)) return false;
+    if (!this.navW) return false; const W = this.navW, B = this.navBlock, cx = Math.floor((x - this.navOX) / this.navCell), cy = Math.floor((z - this.navOY) / this.navCell); if (cx < R || cy < R || cx + R >= W || cy + R >= this.navH) return false;
+    for (let y = cy - R; y <= cy + R; y++) for (let i = y * W + cx - R, e = i + 2 * R; i <= e; i++) if (B[i] !== 0) return false;
     return true;
   }
-  separatePairs(L, dt) {
-    const k12 = Math.min(1, dt * 12);
-    const pair = (A, B) => {
-      const fly = A.ai === 'Flyer' && B.ai === 'Flyer', dx = B.pos.x - A.pos.x, dz = B.pos.z - A.pos.z, rr = fly ? 235 : (A.radius + B.radius) * 0.9;   // (NOTES 423) flyers give each other air
-      if (Math.abs(B.pos.y - A.pos.y) > (fly ? 150 : A.half + B.half)) return;
-      const d2 = dx * dx + dz * dz;
-      if (d2 >= rr * rr || d2 < 1e-4) return;
-      const d = Math.sqrt(d2), push = (rr - d) * 0.5 * (fly ? k12 * 0.22 : k12), nx = dx / d, nz = dz / d;
-      const wa = A.isBoss ? 0.1 : B.isBoss ? 1.9 : 1, wb = 2 - wa;
-      A.sepX = (A.sepX || 0) - nx * push * wa; A.sepZ = (A.sepZ || 0) - nz * push * wa; B.sepX = (B.sepX || 0) + nx * push * wb; B.sepZ = (B.sepZ || 0) + nz * push * wb;
-    };
-    if (L.length > 48) {
-      // A big horde: every pair was compared (300 enemies, 45,000 pairs a frame). Now ordinary enemies go in a coarse grid
-      // (a cell wider than any two of them side by side) and only meet those in their own cell and the next; the few
-      // big ones (bosses, giants) are still compared with everyone.
-      const CS = 240, cells = this._sepCells || (this._sepCells = new Map()), big = [];
-      if (cells.size > 6000) cells.clear(); else for (const c of cells.values()) c.length = 0;
-      const key = (x, z) => (x + 2048) * 8192 + (z + 2048);
-      for (let i = 0; i < L.length; i++) L[i]._si = i;
-      for (const A of L) { if (A.radius > 108) { big.push(A); continue; } A._cx = Math.floor(A.pos.x / CS); A._cz = Math.floor(A.pos.z / CS); const k = key(A._cx, A._cz); let c = cells.get(k); if (!c) cells.set(k, (c = [])); c.push(A); }
-      for (const c of cells.values()) {
-        for (let i = 0; i < c.length; i++) {
-          const A = c[i];
-          for (let j = i + 1; j < c.length; j++) pair(A, c[j]);
-          for (const [ox, oz] of SEP_NEXT) { const N = cells.get(key(A._cx + ox, A._cz + oz)); if (N) for (const B of N) pair(A, B); }
-        }
-      }
-      for (const A of big) for (const B of L) if (B !== A && (B.radius <= 108 || B._si > A._si)) pair(A, B);
-    } else {
-      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) pair(L[i], L[j]);
-    }
-    let psx = 0, psz = 0;
-    for (let i = 0; i < L.length; i++) {
-      const A = L[i];
-      // player vs enemy: enemies can't stand inside you
-      const P = this.player;
-      if (P.dead || A.airUp) continue;   // (airUp: over your head, or going through you)
-      const dx = P.pos.x - A.pos.x, dz = P.pos.z - A.pos.z, rr = Math.max(38 + A.radius, A.faceR || 0);   // (NOTES 463) faceR: the room its own shape needs from your eyes
-      if (Math.abs(P.pos.y - A.pos.y) > 90 + A.half - 10) continue;
-      const d2 = dx * dx + dz * dz;
-      if (d2 >= rr * rr || d2 < 1e-4) continue;
-      const d = Math.sqrt(d2), pen = Math.max(0, 38 + A.radius - d), more = rr - d - pen, nx = dx / d, nz = dz / d;   // more: what its head and arms need besides. It is the creature that makes that room, not you
-      A.sepX = (A.sepX || 0) - nx * (pen * 0.7 + more); A.sepZ = (A.sepZ || 0) - nz * (pen * 0.7 + more);
-      if (P.dashT <= 0) { const q = pen * 0.3 + (A.pennedT > this.time ? (pen + more) * 0.25 : 0); psx += nx * q; psz += nz * q; }
-    }
-    // (NOTES 463) a crowd moves you along the ground, never into or through what stands there
-    if (psx || psz) { const l = Math.hypot(psx, psz), k = Math.min(1, 1500 * dt / l) / Math.max(dt, 1e-3); this.phys.moveCapsule(this.player.pos, V3(psx * k, 0, psz * k), dt, 38, 90, {}); }
+  // the same floor for one with a wide round: bare in every cell it stands on or steps to
+  bareRound(x, z, r) {
+    if (!this.navW) return false; const C = this.navCell, a = Math.floor((x - r - this.navOX) / C), b = Math.floor((x + r - this.navOX) / C), c = Math.floor((z - r - this.navOY) / C), d = Math.floor((z + r - this.navOY) / C), W = this.navW, T = this.terr, K = T && T.clutter; if (!K || a < 0 || c < 0 || b >= W || d >= this.navH) return false;
+    for (let y = c; y <= d; y++) for (let i = y * W + a, e = y * W + b; i <= e; i++) if (this.navBlock[i] !== 0 || K.has(i) || T.beams.has(i)) return false;
+    return true;
   }
 
   render() {

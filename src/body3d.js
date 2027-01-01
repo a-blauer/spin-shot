@@ -23,8 +23,9 @@ import { Atlas, G as UNI, toonMaterial, LXU, LX_GLSL, sprite, Cam } from './rend
 import { Affix, drawAffixes, spots } from './affix3d.js';
 import { barkShell } from './blight_gear.js';
 import { Puppet, getParts } from './puppet.js';
-import { BLIGHT, blightMaterial, blightOutlineMaterial, strainRGB } from './blight.js';
-import { isFolk, isSea, dyeOf, folkInit, folkBegin, folkDraw, folkEnd, folkStats, folkAhead } from './folk.js';
+import { BLIGHT, blightMaterial, blightShadow, strainRGB, wholeOf, wholeIndex, HEAD } from './blight.js';
+import { Book, bookMesh } from './ledger.js';
+import { isFolk, isSea, dyeOf, folkInit, folkBegin, folkDraw, folkEnd, folkStats, folkAhead, SH, SHTOP } from './folk.js';
 import { gaitFor, folkFrame } from './folk_moves.js';
 
 const D2R = Math.PI / 180;
@@ -172,7 +173,7 @@ function material(atlas) {
 const KINDS = new Map();   // creature -> [{ mesh, tint, n, cap, D }]
 let SCENE = null, PARTS = null;
 export function bodies3dInit(scene, parts) {
-  for (const list of KINDS.values()) for (const K of list) { if (!K) continue; if (K.shellM && K.shellM.parent) K.shellM.parent.remove(K.shellM); if (!K.mesh) continue; if (K.mesh.parent) K.mesh.parent.remove(K.mesh); if (K.line && K.line.parent) K.line.parent.remove(K.line); if (!K.blight) K.mesh.geometry.dispose(); }
+  for (const list of KINDS.values()) { if (list.whole) for (const Q of [...list.whole.Q, list.whole.S]) if (Q.m.parent) Q.m.parent.remove(Q.m); for (const K of list) { if (!K) continue; if (K.shellM && K.shellM.parent) K.shellM.parent.remove(K.shellM); if (!K.mesh) continue; if (K.mesh.parent) K.mesh.parent.remove(K.mesh); K.mesh.geometry.dispose(); } }
   KINDS.clear(); MATS.clear(); SCENE = scene; folkInit(scene); PARTS = parts || getParts(); Affix.init(scene);
   if (EYES) { for (const m of EYES.parts) { if (m.parent) m.parent.remove(m); m.dispose(); } EYES = null; } if (EYEF) { if (EYEF.m.parent) EYEF.m.parent.remove(EYEF.m); EYEF.m.dispose(); EYEF = null; }
   if (HOLES) { if (HOLES.m.parent) HOLES.m.parent.remove(HOLES.m); HOLES.m.dispose(); HOLES = null; } if (PUDS) { if (PUDS.m.parent) PUDS.m.parent.remove(PUDS.m); PUDS.m.dispose(); PUDS = null; }
@@ -285,34 +286,38 @@ export function bodyAhead(creature) {
   if (!SCENE || !PARTS) return; if (isFolk(creature)) folkAhead(creature); const B = new Body3D(creature, 1, [1, 1, 1], [1, 1, 1], 0); if (!B.kind) return; if (!EYES) eyes(); if (!EYEF) eyesFar(); if (!TEETH) teeth(); if (!HOLES) HOLES = { m: holeMesh(), n: 0 }; if (isSea(creature) && !PUDS) PUDS = { m: poolMesh(), n: 0 };
   B.parts.forEach((P, i) => { const K = B.kind[i]; if (!K) return; barkOf(K, P, B.beast); if (!K.slices) K.slices = sliceBoxes(K.geo); spots(K, P.role); if (B.sculpted && !K.hull) K.hull = hullPoints(K.geo); if (B.sculpted && !K.contact) K.contact = contactPoints(K.geo); });
 }
-function makeMesh(K, cap) {
-  const old = K.mesh, mesh = new THREE.InstancedMesh(K.geo, K.blight ? blightMaterial() : material(K.atlas), cap);
+function makeMesh(K, cap) {   // (only what is raised from painted art is still drawn part by part)
+  const old = K.mesh, mesh = new THREE.InstancedMesh(K.geo, material(K.atlas), cap);
   K.tint = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); K.tint.setUsage(THREE.DynamicDrawUsage); K.geo.setAttribute('iTint', K.tint);
   K.stat = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); K.stat.setUsage(THREE.DynamicDrawUsage); K.geo.setAttribute('iStat', K.stat);   // a status glow (draw)
-  if (K.blight) { const pb = K.bend; K.bend = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); K.bend.setUsage(THREE.DynamicDrawUsage); K.geo.setAttribute('iBend', K.bend); if (old && pb) K.bend.array.set(pb.array); }
-  if (K.blight) for (const a of ['iCap', 'iFlesh', 'iGlow']) { const prev = K[a]; K[a] = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); K[a].setUsage(THREE.DynamicDrawUsage); K.geo.setAttribute(a, K[a]); if (old && prev) K[a].array.set(prev.array); }   // the strain's three colours, per creature
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.renderOrder = 3;
   if (old) { mesh.instanceMatrix.array.set(old.instanceMatrix.array); K.tint.array.set(K.oldTint); K.stat.array.set(K.oldStat); SCENE.remove(old); old.dispose(); }   // growing mid-frame keeps what was already queued
-  K.oldTint = K.tint.array; K.oldStat = K.stat.array; K.mesh = mesh; K.cap = cap; if (K.shade) mesh.userData.shade = K.shade; SCENE.add(mesh);
-  if (K.blight) {   // its outline twin: the same geometry and the same instances, drawn by the outline material (hidden unless the style asks)
-    if (K.line) { SCENE.remove(K.line); K.line.dispose(); }
-    const line = new THREE.InstancedMesh(K.geo, blightOutlineMaterial(), cap); line.instanceMatrix = mesh.instanceMatrix; line.frustumCulled = false; line.count = 0; line.renderOrder = 2; K.line = line; SCENE.add(line);
+  K.oldTint = K.tint.array; K.oldStat = K.stat.array; K.mesh = mesh; K.cap = cap; SCENE.add(mesh);
+}
+// (NOTES 606) a sculpted creature is drawn whole: all its parts in one mesh, one for each of the four steps of detail, and one for its shadow (the coarsest). Made once and kept, as its parts are; each game's scene only borrows them
+const WHOLE = new Map();
+function wholeFor(creature, list, BL) {
+  let W = WHOLE.get(creature); if (!W || W.of !== BL) {
+    const A = wholeOf(list, (K) => K.geo), B = list.some((K) => K.far) ? wholeOf(list, (K) => (K.far || K).geo) : A, far = (K) => (K.far || K).geo.index, mat = blightMaterial();
+    const mk = (V, pick, m, shade) => { const g = new THREE.InstancedBufferGeometry(); for (const k of shade ? ['position', 'aN'] : ['position', 'aN', 'aCol', 'aWt']) g.setAttribute(k, V[k]); const I = typeof pick === 'function' ? wholeIndex(V, list.map(pick)) : pick; g.setIndex(I); return { g, m: bookMesh(g, m), n: 0, L: [], tris: I.count / 3 }; };
+    const L = [mk(A, (K) => K.geo.index, mat)]; if (B === A) L.push(L[0], L[0], L[0]); else { L.push(mk(B, far, mat)); L.push(list.some((K) => K.vfar) ? mk(B, (K) => (K.vfar ? K.vfar.geo.index : far(K)), mat) : L[1]); L.push(list.some((K) => K.dot) ? mk(B, (K) => (K.dot ? K.dot.geo.index : K.vfar ? K.vfar.geo.index : far(K)), mat) : L[2]); }
+    W = { of: BL, L, Q: [...new Set(L)], S: mk(B, L[3].g.index, blightShadow(SHTOP), true) }; WHOLE.set(creature, W);
   }
+  for (const Q of W.Q) if (Q.m.parent !== SCENE) SCENE.add(Q.m); if (W.S.m.parent !== SH) SH.add(W.S.m); list.whole = W;
 }
 function kindFor(creature) {
   let list = KINDS.get(creature); if (list) return list;
   list = [];
   const BL = BLIGHT.get(creature);   // sculpted, not raised from art
   if (BL && BL.folk) { for (const pt of BL.parts) list.push({ geo: pt.geo, thick: 0, tris: pt.tris, atlas: 'blight', folk: true, n: 0, joint: pt.joint || undefined, flap: pt.flap }); KINDS.set(creature, list); return list; }      // (NOTES 569) the folk are drawn whole (folk.js): their parts are only what is shot at
-  if (BL) { for (const pt of BL.parts) { const K = { geo: pt.geo, thick: 0, tris: pt.tris, atlas: 'blight', blight: true, n: 0, eyes: eyeMats(pt.eyes), teeth: toothMats(pt.teeth) }; makeMesh(K, 24);
-      if (pt.far) { K.far = { geo: pt.far, thick: 0, tris: pt.farTris, atlas: 'blight', blight: true, n: 0 }; makeMesh(K.far, 24);   // its far mesh (NOTES 106)
+  if (BL) { for (const pt of BL.parts) { const K = { geo: pt.geo, thick: 0, tris: pt.tris, atlas: 'blight', blight: true, n: 0, eyes: eyeMats(pt.eyes), teeth: toothMats(pt.teeth) };
+      if (pt.far && !(WHOLE.get(creature) || {}).L) { K.far = { geo: pt.far, tris: pt.farTris };   // its far mesh (NOTES 106)
         // and one for the far distance (NOTES 365): the far mesh with its corners drawn together, about the size of a dot out there
-        const F = pt.far, A = F.attributes, t = thin({ attributes: { position: A.position }, index: F.index }, Math.max(3.4, (BL.height || 200) / 42)); if (t.length && t.length < F.index.count * 0.8) { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color', 'aW', 'aAo']) g.setAttribute(a, A[a]); g.setIndex(t); g.boundingSphere = F.boundingSphere; K.vfar = { geo: g, thick: 0, tris: t.length / 3, atlas: 'blight', blight: true, n: 0 }; makeMesh(K.vfar, 24); }
+        const F = pt.far, A = F.attributes, t = thin({ attributes: { position: A.position }, index: F.index }, Math.max(3.4, (BL.height || 200) / 42)); if (t.length && t.length < F.index.count * 0.8) { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color', 'aW', 'aAo']) g.setAttribute(a, A[a]); g.setIndex(t); g.boundingSphere = F.boundingSphere; K.vfar = { geo: g, tris: t.length / 3 }; }
         // (NOTES 444) and the coarsest: at the back of a crowd, and for every creature's shadow
-        const t2 = thin({ attributes: { position: A.position }, index: F.index }, Math.max(6, (BL.height || 200) / 23)); if (t2.length && t2.length < F.index.count * 0.6) { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color', 'aW', 'aAo']) g.setAttribute(a, A[a]); g.setIndex(t2); g.boundingSphere = F.boundingSphere; K.dot = { geo: g, thick: 0, tris: t2.length / 3, atlas: 'blight', blight: true, n: 0 }; makeMesh(K.dot, 24); }
-        { const sg = (K.dot || K.vfar || K.far).geo; for (const q of [K, K.far, K.vfar, K.dot]) if (q) q.shade = sg; for (const q of [K, K.far, K.vfar, K.dot]) if (q) q.mesh.userData.shade = sg; } }
+        const t2 = thin({ attributes: { position: A.position }, index: F.index }, Math.max(6, (BL.height || 200) / 23)); if (t2.length && t2.length < F.index.count * 0.6) { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color', 'aW', 'aAo']) g.setAttribute(a, A[a]); g.setIndex(t2); g.boundingSphere = F.boundingSphere; K.dot = { geo: g, tris: t2.length / 3 }; } }
       if (pt.joint) K.joint = pt.joint; if (pt.proxy) K.proxy = true;
-      list.push(K); } KINDS.set(creature, list); return list; }
+      list.push(K); } wholeFor(creature, list, BL); KINDS.set(creature, list); return list; }
   for (const D of PARTS) { if (D.creature !== creature) continue; const m = Atlas.meta[D.tex]; if (!m || !Atlas.tex[m.atlas]) { list.push(null); continue; }
     const S = sculpt(D, D.role), K = { geo: S.geo, thick: S.thick, tris: S.tris, atlas: m.atlas, n: 0 }; makeMesh(K, 24); list.push(K); }
   if (list.length) KINDS.set(creature, list); return list;   // (NOTES 586) nobody knows it yet: ask again next time
@@ -324,7 +329,7 @@ let FAR_D = 1200;   // past this (cm from the camera) a creature is drawn with i
 if (typeof window !== 'undefined') window.__setFarD = (d) => { FAR_D = d; };   // a test hook: compare the two meshes
 export function bodies3dBegin(cam) {   // with the camera: creatures wholly outside its view are not drawn, far ones drawn coarser
   FRUST_ON = !!cam; if (cam) { FRUST.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); CAMP.copy(cam.position); }
-  Affix.begin(cam ? cam.position : null); folkBegin(); FRAME++; folkFrame(FRAME); for (const list of KINDS.values()) for (const K of list) if (K) { K.n = 0; if (K.far) K.far.n = 0; if (K.vfar) K.vfar.n = 0; if (K.dot) K.dot.n = 0; } if (HOLES) HOLES.n = 0; if (PUDS) PUDS.n = 0; if (EYES) EYES.n = 0; if (EYEF) EYEF.n = 0; if (TEETH) TEETH.n = 0; for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) K.shellN = 0; }
+  Affix.begin(cam ? cam.position : null); folkBegin(); FRAME++; folkFrame(FRAME); Book.begin(); for (const list of KINDS.values()) { if (list.whole) { for (const Q of list.whole.Q) Q.n = 0; list.whole.S.n = 0; } for (const K of list) if (K) { K.n = 0; if (K.shellM) K.shellN = 0; } } if (HOLES) HOLES.n = 0; if (PUDS) PUDS.n = 0; if (EYES) EYES.n = 0; if (EYEF) EYEF.n = 0; if (TEETH) TEETH.n = 0; }
 const SKINS = new Set();   // (NOTES 457) the boned skins that are drawn in place of some creatures' parts, each by whoever moves it (boss_toad.js)
 export function bodies3dEnd() {
   for (const S of SKINS) { const on = S.seen === FRAME; S.show(on); if (!on && FRAME - S.seen > 200) { S.undress(); SKINS.delete(S); } }
@@ -334,21 +339,21 @@ export function bodies3dEnd() {
   if (EYEF) { EYEF.m.count = EYEF.n; if (EYEF.n) { send(EYEF.m.instanceMatrix, EYEF.n); send(EYEF.m.instanceColor, EYEF.n); } }
   if (EYES) { for (const m of EYES.parts) m.count = EYES.n; if (EYES.n) { send(EYES.parts[0].instanceMatrix, EYES.n); send(EYES.parts[0].instanceColor, EYES.n); } }
   for (const list of KINDS.values()) for (const K of list) if (K && K.shellM) { K.shellM.count = K.shellN; if (K.shellN) K.shellM.instanceMatrix.needsUpdate = true; }
-  // only what is in use is sent to the card, not the whole of each list (NOTES 444)
-  const flush = (K) => { if (!K.mesh) return; K.mesh.count = K.n; K.mesh.visible = K.n > 0; if (K.line) K.line.count = K.n; if (K.n) { send(K.mesh.instanceMatrix, K.n); send(K.tint, K.n); send(K.stat, K.n); if (K.blight) { send(K.iCap, K.n); send(K.iFlesh, K.n); send(K.iGlow, K.n); send(K.bend, K.n); } } };
-  for (const list of KINDS.values()) for (const K of list) { if (!K) continue; flush(K); if (K.far) flush(K.far); if (K.vfar) flush(K.vfar); if (K.dot) flush(K.dot); }
+  for (const list of KINDS.values()) if (list.whole) { for (const Q of list.whole.Q) shut(Q); shut(list.whole.S); } else for (const K of list) if (K && K.mesh) { K.mesh.count = K.n; K.mesh.visible = K.n > 0; if (K.n) { send(K.mesh.instanceMatrix, K.n); send(K.tint, K.n); send(K.stat, K.n); } }      // only what is in use is sent to the card, not the whole of each list (NOTES 444)
+  Book.end();
   // how near a creature must be for its finest mesh, and its second: the nearest few get them, however packed it is
   DL.sort((a, b) => a - b); const kk = Eye.k; NEAR = settle(NEAR, FAR_D / kk, DL[Math.round(NEAR_N / kk)], 420); MID = settle(MID, FAR_D * 2.3 / kk, DL[Math.round(MID_N / kk)], 900); LOW = settle(LOW, 9000 / kk, DL[Math.round(LOW_N / kk)], 1500); DL.length = 0;
 }
+const shut = (Q) => { Q.g.instanceCount = Q.n; Q.m.visible = Q.n > 0; if (Q.n) Book.list(Q.m, Q.L, Q.n); };
 const send = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
 // (NOTES 444) with a crowd on the screen the creatures were four fifths of everything drawn. The finest mesh goes to the nearest
 // NEAR_N, the next to MID_N, the next to LOW_N, the coarsest to the rest; with fewer about, the distances are what they were.
 const NEAR_N = 14, MID_N = 46, LOW_N = 110, DL = []; let NEAR = 1200, MID = 2760, LOW = 9000;
 const settle = (now, far, d, least) => { const want = d === undefined ? far : Math.max(least, Math.min(far, d)); return now + (want - now) * (want < now ? 0.2 : 0.04); };
-export function bodies3dStats() { const fs = folkStats(); let calls = fs.calls, tris = fs.tris, kinds = 0, near = fs.n, far = 0; for (const list of KINDS.values()) { kinds++; for (const K of list) { if (K && K.n) { calls++; tris += K.tris * K.n; near += K.n; } if (K && K.far && K.far.n) { calls++; tris += K.far.tris * K.far.n; far += K.far.n; } for (const q of [K && K.vfar, K && K.dot]) if (q && q.n) { calls++; tris += q.tris * q.n; far += q.n; } } } return { kinds, calls, tris, near, far }; }
+export function bodies3dStats() { const fs = folkStats(); let calls = fs.calls, tris = fs.tris, kinds = 0, near = fs.n, far = 0; for (const list of KINDS.values()) { kinds++; const W = list.whole; if (W) for (const Q of W.Q) { if (Q.n) { calls++; tris += Q.tris * Q.n; if (Q === W.L[0]) near += Q.n; else far += Q.n; } } else for (const K of list) if (K && K.n) { calls++; tris += K.tris * K.n; near += K.n; } } return { calls, tris, kinds, near, far }; }
 
 // ------------------------------------------------------------------------------------------------ one creature
-let DRAWING = null, TB_OK = false;   // the creature being drawn, and whether _b holds its trunk's turn
+let DRAWING = null, DRAWN = 0, STAMP = 0, TB_OK = false; const _pm = new THREE.Matrix4(), POSE = [0, 0, 0, 1, 0, 0];   // the creature being drawn, and whether _b holds its trunk's turn
 const _root = new THREE.Matrix4(), _b = new THREE.Matrix4(), _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3(), _fq = new THREE.Quaternion();
 const _ro = new THREE.Vector3(), _rd = new THREE.Vector3();
 // a part's surface in small boxes: its triangles sorted into a grid of cells (six along its longest side, three along the
@@ -510,13 +515,13 @@ export class Body3D extends Puppet {
     let want = this.yaw3;
     const T = S && S.faceToward;
     if (T) { const dx = T.x - feet.x, dz = T.z - feet.z; if (dx * dx + dz * dz > 1) want = Math.atan2(dx, dz); }
-    let d = want - this.yaw3; d = Math.atan2(Math.sin(d), Math.cos(d));
+    let d = want - this.yaw3; d -= 6.283185307179586 * Math.round(d / 6.283185307179586);
     if (this.actor && !this.dying) this.actor.tick(dt);
     const step = (S && S.stagger ? 1.2 : this.dying ? 0 : 6.5) * (this.actor ? this.actor.turn * (this.actor.spins && this.actor.spins(this.actor.n) ? 3.4 : 1.15) : 1) * dt;
     if (this.actor && dt > 0) { const m = step / dt; this.turnV = (this.turnV || 0) + (Math.max(-m, Math.min(m, d * 9)) - (this.turnV || 0)) * (1 - Math.exp(-dt * 13)); this.yaw3 += this.turnV * dt; }   /* (NOTES 555) a boss gets under way and comes to rest as something heavy does; it turned like a hand on a clock */ else this.yaw3 += Math.max(-step, Math.min(step, d));
     // the flat extras that ride on the body (auras, modifier gear, shadows) sit in the plane it faces
     this.toCam.set(Math.sin(this.yaw3), 0, Math.cos(this.yaw3)); this.right.set(Math.cos(this.yaw3), 0, -Math.sin(this.yaw3));
-    const sp = Math.hypot(S.vel.x, S.vel.z);
+    const sp = Math.sqrt(S.vel.x * S.vel.x + S.vel.z * S.vel.z);
     this.leanF = interpTo(this.leanF || 0, Math.min(1, sp / Math.max(S.speedRef || 200, 1)), dt, 5);
     { const w = S && S.windup || 0; if (w > 0.05 && !this._wound) { this._wound = true; this.hand = Math.random() < 0.5 ? 1 : -1; } else if (w <= 0.01 && this.lunge < 0.1) this._wound = false; }   // which hand it strikes with, picked afresh each time
     if (this.dying) { if (this.deathRate) { this.deathT -= dt * (1 - this.deathRate); dt *= this.deathRate; }   // a boss goes down slowly
@@ -624,7 +629,7 @@ export class Body3D extends Puppet {
         if (P.splay) { yaw = pitch * 0.85 * Math.sign(P.off[0]) * -1; pitch *= 0.15; oz *= 1.5; roll = Math.sign(P.off[0]) * Math.max(0, side * cw) * 16 * st; break; }   // a leg that stands out to the side sweeps, it does not swing
         if (this.jointed) { pitch -= Math.max(0, side * cw) * 20 * st + 9 * st + this.windup * 14 * (1 - Math.min(1, this.lunge)); oz *= 0.45; if (this.dying) pitch += side * -26 * Math.min(1, this.deathT / 0.34); }
         roll = side * Math.sin(T * 0.8 + this.seed) * 2 * (this.idle || 0);
-        { const k = this.airK === undefined ? (S.grounded ? 0 : 1) : this.airK; pitch += (side * 22 - pitch) * k; }
+        { const k = this.airK >= 0 ? this.airK : S.grounded ? 0 : 1; pitch += (side * 22 - pitch) * k; }
         break;
       }
       case 'ArmFront': case 'ArmBack': {
@@ -662,7 +667,7 @@ export class Body3D extends Puppet {
       case 'Tail': yaw = Math.sin(T * 3.5 + P.phase) * 22 + sw * 16 * st; pitch = 12 + Math.sin(T * 2 + P.phase) * 6; fwd = -8; break;
       default: roll = side * (Math.sin(T * 1.4 + P.phase) * 4 + sw * 6 * st - this.windup * 16 + this.lunge * 10); pitch = -this.windup * 50 + this.lunge * 60 - (this.reach || 0) * 20; fwd = 4; break;
     }
-    return [pitch, roll, oz, sc, fwd, yaw];
+    const O = POSE; O[0] = pitch; O[1] = roll; O[2] = oz; O[3] = sc; O[4] = fwd; O[5] = yaw; return O;      // (one list for all: whoever asks reads it at once)
   }
   rootMatrix() {
     const f = this.feet, s = this.baseScale;
@@ -690,7 +695,7 @@ export class Body3D extends Puppet {
     { const G = this.dying && this.go, d = G ? Math.exp(-6 * G.t) : 1; _a.makeTranslation(G ? G.t0[2] * d : this.gait ? this.gait.P[27] : this.offX || 0, this.actor && !G ? this.actor.cur.rt[2] || 0 : 0, G ? G.t0[3] * d : this.actor ? this.actor.cur.rt[1] : this.gait ? this.gait.P[21] : this.lunge * 7 - this.windup * 6); } _root.multiply(_a);
     if (this.dying) {   // it lies on the floor, whatever way up it is
       const G = this.go; let low = 1e9, lb = 1e9, lh = 1e9;
-      if (this.sculpted && this.kind) for (let i = 0; i < this.parts.length; i++) { const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly) continue; if (!K.hull) K.hull = hullPoints(K.geo); this.partMatrix(P, _m); _m.premultiply(_root); const q = _m.elements; let l = 1e9; for (const v of K.hull) l = Math.min(l, q[1] * v.x + q[5] * v.y + q[9] * v.z + q[13]); if (G) G.L[i].low = l; low = Math.min(low, l); if (P.role === 'Body') lb = l; else if (P.role === 'Head') lh = l; }
+      if (this.sculpted && this.kind) for (let i = 0; i < this.parts.length; i++) { const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly) continue; if (!K.hull) K.hull = hullPoints(K.geo); _m.multiplyMatrices(_root, this.local(P)); const q = _m.elements; let l = 1e9; for (const v of K.hull) l = Math.min(l, q[1] * v.x + q[5] * v.y + q[9] * v.z + q[13]); if (G) G.L[i].low = l; low = Math.min(low, l); if (P.role === 'Body') lb = l; else if (P.role === 'Head') lh = l; }
       let up = low < 1e8 ? f.y - low : 0; const k = Math.min(1, Math.max(0, e * e));
       if (G && G.way === 'fall' && lb < 1e8) { const t = Math.min(up, Math.max(f.y - lb + 5 * s, lh < 1e8 ? (f.y - lh) * 0.75 : -1e9)); up += (t - up) * k; }   // down, it is the trunk that lies on the floor: a limb caught under it gives (goStep), it does not prop the body up
       up = up > 0 ? up : up * k; if (G) for (const Q of G.L) Q.under = Math.max(0, f.y - (Q.low === undefined ? 1e9 : Q.low + up)); _root.elements[13] += up - drop;
@@ -700,17 +705,23 @@ export class Body3D extends Puppet {
   partMatrix(P, out) {
     if (this.actor && !this.go && this.actor.matrix(P, out)) return out;
     if (this.gait) return this.gait.matrix(P, out, FRAME);
-    const [pitch, roll, oz, sc, fwd, yaw] = this.pose(P);
-    out.makeTranslation(P.rest[0], P.rest[1] + oz, fwd + (P.rz || 0));
-    _e.set(pitch * D2R, yaw * D2R, roll * D2R, 'YXZ'); _q.setFromEuler(_e); _a.makeRotationFromQuaternion(_q); out.multiply(_a);
-    if (sc !== 1) { _a.makeScale(sc, sc, sc); out.multiply(_a); }
-    _a.makeTranslation(P.off[0], P.off[1], 0); out.multiply(_a);
+    // its pivot, turned (yaw, pitch, roll), its size, and out to its middle: (NOTES 606) written out, not put together from four matrices
+    { const O = this.pose(P), sc = O[3], x = O[0] * D2R, y = (O[5] || 0) * D2R, z = O[1] * D2R, a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z), q = out.elements, u = P.off[0], v = P.off[1];
+      q[0] = (c * e + d * f * b) * sc; q[1] = a * f * sc; q[2] = (c * f * b - d * e) * sc; q[3] = 0; q[4] = (d * e * b - c * f) * sc; q[5] = a * e * sc; q[6] = (d * f + c * e * b) * sc; q[7] = 0; q[8] = a * d * sc; q[9] = -b * sc; q[10] = a * c * sc; q[11] = 0;
+      q[12] = P.rest[0] + q[0] * u + q[4] * v; q[13] = P.rest[1] + O[2] + q[1] * u + q[5] * v; q[14] = O[4] + (P.rz || 0) + q[2] * u + q[6] * v; q[15] = 1; }
     if (this.jointed && P.role !== 'LegFront' && P.role !== 'LegBack' && !(this.beast && (P.role === 'ArmFront' || P.role === 'ArmBack'))) {   // carried by the trunk, about its own pivot (the hips)
       let B = this._bp; if (B === undefined) B = this._bp = this.parts.find((q) => q.role === 'Body') || null;
       if (B && DRAWING === this && TB_OK) out.premultiply(_b);
       else if (B) { TB_OK = DRAWING === this; const t = this.trunk(); _e.set(t[0] * D2R, t[1] * D2R, t[2] * D2R, 'YXZ'); _b.makeRotationFromEuler(_e); const x = B.rest[0], y = B.rest[1], z = B.rz || 0, e = _b.elements; e[12] = x - (e[0] * x + e[4] * y + e[8] * z); e[13] = y - (e[1] * x + e[5] * y + e[9] * z); e[14] = z - (e[2] * x + e[6] * y + e[10] * z); out.premultiply(_b); }
     }
     return out;
+  }
+  // a part in the creature's own room. While it is being drawn each is worked out once: the floor is asked with it, then it is drawn, then the marks it wears are put on it
+  local(P) { if (DRAWING !== this) { this.partMatrix(P, _pm); return _pm; } const M = P.ml || (P.ml = new THREE.Matrix4()); if (P.mk !== STAMP) { P.mk = STAMP; this.partMatrix(P, M); } return M; }
+  // the head of its place in the book (blight.js HEAD): tint and flash, a status's glow, the strain's three colours
+  page(D, o, t, flash, sg) {
+    const c = this.strainC; D[o] = t[0]; D[o + 1] = t[1]; D[o + 2] = t[2]; D[o + 3] = flash; if (sg) { D[o + 4] = sg[0]; D[o + 5] = sg[1]; D[o + 6] = sg[2]; D[o + 7] = sg[3]; } else D[o + 4] = D[o + 5] = D[o + 6] = D[o + 7] = 0;
+    for (let k = 0; k < 3; k++) { const q = o + 8 + k * 4, C = c[k]; D[q] = C[0]; D[q + 1] = C[1]; D[q + 2] = C[2]; D[q + 3] = 0; }
   }
   // the flat-rig helpers the rest of the game uses (where the head is, where a limb is) answer from the solid
   partTransform(P, outC, outX, outY) {
@@ -726,30 +737,29 @@ export class Body3D extends Puppet {
     if (FRUST_ON && !this.dying) { const h = this.heightCm || 200; _sph.center.set(this.feet.x, this.feet.y + h * 0.5, this.feet.z); if (this.actor && this.actor.shift) { _sph.center.add(this.actor.shift); _sph.center.y += this.actor.alt || 0; }   /* (NOTES 594) where it is drawn, not where it stands: on his way in on a rope he was not to be seen by whoever stood where he would land */ _sph.radius = (this.actor && this.actor.span) || h * 0.8 + 140; if (!FRUST.intersectsSphere(_sph)) return;
       const d = _sph.center.distanceTo(CAMP), dn = d - h; DL.push(dn); far = dn > NEAR; vfar = d - h * 2 > MID; dot = d - h * 2 > LOW; }   // a big creature switches later
     const flash = this.flashT > 0 ? 1 : 0, t = this.tint, sg = this.statusGlow;   // a status lights the body's edge in its colour (enemies.js animate)
-    DRAWING = this; TB_OK = false; this.rootMatrix();
-    if (this.folk) { folkDraw(this, _root, dot ? 3 : vfar ? 2 : far ? 1 : 0, t, flash, sg); if (alive && !this.dying && this.mods && this.mods.length && !vfar) { const L = this._glowSpr || (this._glowSpr = sprite('FX_Glow')); drawAffixes(this, (P) => { this.partMatrix(P, _m); return _m.premultiply(_root); }, addBatch, (x, y, z, w, h, r, g, b, a) => addBatch.pushBasis(L, _p.set(x, y, z), Cam.right, Cam.up, w, h, r, g, b, a, 0, 0, 1.6)); } DRAWING = null; return; }
+    // far back in a crowd the limbs are worked out for every second picture, half of them in one, half in the next; where it is, for every one
+    const still = dot && !this.dying && !this.actor && this.stamp && (FRAME + (this.fl4 ?? (this.fl4 = Math.floor(Math.random() * 4)))) & 1; STAMP = this.stamp = still ? this.stamp : ++DRAWN; DRAWING = this; TB_OK = false; this.rootMatrix();
+    if (this.folk) { folkDraw(this, _root, dot ? 3 : vfar ? 2 : far ? 1 : 0, t, flash, sg); if (alive && !this.dying && this.mods && this.mods.length && !vfar) { const L = this._glowSpr || (this._glowSpr = sprite('FX_Glow')); drawAffixes(this, (P) => _m.multiplyMatrices(_root, this.local(P)), addBatch, (x, y, z, w, h, r, g, b, a) => addBatch.pushBasis(L, _p.set(x, y, z), Cam.right, Cam.up, w, h, r, g, b, a, 0, 0, 1.6)); } DRAWING = null; return; }
     if (this.sculpted) this.keepOnFloor(far);
     let worn = false; if (this.actor && this.actor.wear && !this.go) { const Q = this.actor; worn = Q.wear(SCENE, _root, { flash, tint: t, glow: sg, lod: dot ? 3 : vfar ? 2 : far ? 1 : 0 }); if (Q.d) { Q.seen = FRAME; SKINS.add(Q); } }
-    for (let i = 0; i < this.parts.length; i++) {
-      const P = this.parts[i], K0 = this.kind[i]; if (!K0 || (!P.visible && !P.fly) || (worn && K0.proxy)) continue;
-      const K = dot && K0.dot ? K0.dot : vfar && K0.vfar ? K0.vfar : far && K0.far ? K0.far : K0;
-      if (K.n >= K.cap) makeMesh(K, K.cap * 2);
+    const W = this.kind.whole, np = W ? Math.max(this.parts.length, this.kind.length) : 0, slot = W ? Book.take(HEAD + np * 4) : 0, D = Book.data; if (W) this.page(D, slot * 4, t, flash, sg); let o = (slot + HEAD) * 4; if (W) for (let i = this.parts.length; i < np; i++) D.fill(0, o + i * 16, o + i * 16 + 16);
+    for (let i = 0; i < this.parts.length; i++, o += 16) {
+      const P = this.parts[i], K0 = this.kind[i]; if (!K0 || (!P.visible && !P.fly) || (worn && K0.proxy)) { if (W) D.fill(0, o, o + 16); continue; }      // (all its corners in one spot: nothing is drawn)
+      const K = K0; if (!W && K.n >= K.cap) makeMesh(K, K.cap * 2);
       if (P.fly) { const b = this.baseScale; _m.compose(P.fly.p, P.fly.q, _s.set(b, b, b)); _a.makeTranslation(P.off[0], P.off[1], 0); _m.multiply(_a); }
-      else { this.partMatrix(P, _m); _m.premultiply(_root); }
-      _m.toArray(K.mesh.instanceMatrix.array, K.n * 16);
-      const a = K.tint.array, o = K.n * 4; a[o] = t[0]; a[o + 1] = t[1]; a[o + 2] = t[2]; a[o + 3] = flash;
-      const sa = K.stat.array; if (sg) { sa[o] = sg[0]; sa[o + 1] = sg[1]; sa[o + 2] = sg[2]; sa[o + 3] = sg[3]; } else sa[o + 3] = 0;
-      if (K.blight) { const J = K0.joint, b = K.bend.array, an = J && !P.fly ? this.flex(P) : 0; b[o] = J ? J[0] : 0; b[o + 1] = J ? J[1] : 0; b[o + 2] = an; b[o + 3] = J ? Math.max(2, Math.round(J[3] * 0.22)) * 100 + J[2] + 10 : 0; }
-      if (K.blight) { const sc = this.strainC, o3 = K.n * 3; K.iCap.array.set(sc[0], o3); K.iFlesh.array.set(sc[1], o3); K.iGlow.array.set(sc[2], o3); }
-      K.n++;
-      if (K0.eyes) { const E = eyes(), g0 = this.strainC[2], dim = this.dying ? Math.max(0.12, 1 - this.deathT * 2.5) : 1, g = [g0[0] * dim, g0[1] * dim, g0[2] * dim];   // eyes go out as it dies
-        if (vfar && !this.dying) { for (const M of K0.eyes) { const F = eyesFar(); _eye.multiplyMatrices(_m, M); _eye.toArray(F.m.instanceMatrix.array, F.n * 16); const c = F.m.instanceColor.array, q = F.n * 3; c[q] = Math.min(1, g[0] * 1.15 + flash); c[q + 1] = Math.min(1, g[1] * 1.15 + flash); c[q + 2] = Math.min(1, g[2] * 1.15 + flash); F.n++; } }
+      else _m.multiplyMatrices(_root, this.local(P));
+      if (W) { const e = _m.elements, J = K0.joint; D[o] = e[0]; D[o + 1] = e[4]; D[o + 2] = e[8]; D[o + 3] = e[12]; D[o + 4] = e[1]; D[o + 5] = e[5]; D[o + 6] = e[9]; D[o + 7] = e[13]; D[o + 8] = e[2]; D[o + 9] = e[6]; D[o + 10] = e[10]; D[o + 11] = e[14];
+        if (J && !P.fly) { D[o + 12] = J[0]; D[o + 13] = J[1]; D[o + 14] = this.flex(P); D[o + 15] = Math.max(2, Math.round(J[3] * 0.22)) * 100 + J[2] + 10; } else D[o + 12] = D[o + 13] = D[o + 14] = D[o + 15] = 0; }
+      else { _m.toArray(K.mesh.instanceMatrix.array, K.n * 16); const a = K.tint.array, o4 = K.n * 4, sa = K.stat.array; a[o4] = t[0]; a[o4 + 1] = t[1]; a[o4 + 2] = t[2]; a[o4 + 3] = flash; if (sg) { sa[o4] = sg[0]; sa[o4 + 1] = sg[1]; sa[o4 + 2] = sg[2]; sa[o4 + 3] = sg[3]; } else sa[o4 + 3] = 0; K.n++; }
+      if (K0.eyes) { const E = eyes(), g0 = this.strainC[2], dim = this.dying ? Math.max(0.12, 1 - this.deathT * 2.5) : 1, gr = g0[0] * dim, gg = g0[1] * dim, gb = g0[2] * dim;   // eyes go out as it dies
+        if (vfar && !this.dying) { for (const M of K0.eyes) { const F = eyesFar(); _eye.multiplyMatrices(_m, M); _eye.toArray(F.m.instanceMatrix.array, F.n * 16); const c = F.m.instanceColor.array, q = F.n * 3; c[q] = Math.min(1, gr * 1.15 + flash); c[q + 1] = Math.min(1, gg * 1.15 + flash); c[q + 2] = Math.min(1, gb * 1.15 + flash); F.n++; } }
         else for (const M of K0.eyes) { if (E.n >= E.cap) growEyes(); _eye.multiplyMatrices(_m, M); if (FRUST_ON) { const e = _eye.elements, d = Math.hypot(e[12] - CAMP.x, e[13] - CAMP.y, e[14] - CAMP.z); if (d < 95) { const k = Math.max(0, (d - 38) / 57); if (k < 0.05) continue; _eye.scale(_v.set(k, k, k)); } }   /* the body thins out this near the eye, and so do these */ _eye.toArray(E.parts[0].instanceMatrix.array, E.n * 16);   /* both parts read this one list */
-          E.parts[0].instanceColor.array.set([Math.min(1, g[0] * 1.15 + flash * dim), Math.min(1, g[1] * 1.15 + flash * dim), Math.min(1, g[2] * 1.15 + flash * dim)], E.n * 3); E.n++; } }
+          { const c = E.parts[0].instanceColor.array, q = E.n * 3, fl = flash * dim; c[q] = Math.min(1, gr * 1.15 + fl); c[q + 1] = Math.min(1, gg * 1.15 + fl); c[q + 2] = Math.min(1, gb * 1.15 + fl); } E.n++; } }
       if (K0.teeth && !far) { const T = teeth(); for (const M of K0.teeth) { if (T.n >= T.cap) growTeeth(); _eye.multiplyMatrices(_m, M); _eye.toArray(T.mesh.instanceMatrix.array, T.n * 16); T.n++; } }
     }
+    if (W) { const Q = W.L[dot ? 3 : vfar ? 2 : far ? 1 : 0]; Q.L[Q.n++] = slot; W.S.L[W.S.n++] = slot; }
     if (alive && !this.dying && this.mods && this.mods.includes('Armored')) this.drawBark();
-    if (alive && !this.dying && this.mods && this.mods.length && !vfar) { const L = this._glowSpr || (this._glowSpr = sprite('FX_Glow')); drawAffixes(this, (P) => { this.partMatrix(P, _m); return _m.premultiply(_root); }, addBatch, (x, y, z, w, h, r, g, b, a) => addBatch.pushBasis(L, _p.set(x, y, z), Cam.right, Cam.up, w, h, r, g, b, a, 0, 0, 1.6)); }
+    if (alive && !this.dying && this.mods && this.mods.length && !vfar) { const L = this._glowSpr || (this._glowSpr = sprite('FX_Glow')); drawAffixes(this, (P) => _m.multiplyMatrices(_root, this.local(P)), addBatch, (x, y, z, w, h, r, g, b, a) => addBatch.pushBasis(L, _p.set(x, y, z), Cam.right, Cam.up, w, h, r, g, b, a, 0, 0, 1.6)); }
     DRAWING = null;
   }
   // Nothing goes through the floor: a limb swung back, the body leant into a run or a lunge can carry a foot (or a paw,
@@ -764,9 +774,9 @@ export class Body3D extends Puppet {
       const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly || P.role === 'Body' || P.role === 'Head' || (this.actor && !P.role.startsWith('Leg'))) continue;
       if (!K.contact) K.contact = contactPoints(K.geo);
       if (!K.contact.length) continue;
-      this.partMatrix(P, _m); _m.premultiply(_root);
-      const J = K.joint, an = J ? this.flex(P) : 0, cs = Math.cos(an), sn = Math.sin(an);
-      for (const v of K.contact) { _v.copy(v); if (an) { const y = v.y - J[0], z = v.z - J[1]; _v.y = J[0] + y * cs - z * sn; _v.z = J[1] + y * sn + z * cs; } _v.applyMatrix4(_m); if (_v.y - fy < low) low = _v.y - fy; }
+      _m.multiplyMatrices(_root, this.local(P));
+      const J = K.joint, an = J ? this.flex(P) : 0, cs = Math.cos(an), sn = Math.sin(an), e = _m.elements, C = K.contact;
+      for (let k = 0; k < C.length; k++) { const v = C[k]; let y = v.y, z = v.z; if (an) { const p = y - J[0], q = z - J[1]; y = J[0] + p * cs - q * sn; z = J[1] + p * sn + q * cs; } const h = e[1] * v.x + e[5] * y + e[9] * z + e[13] - fy; if (h < low) low = h; }
     }
     this._low = low; if (low < 0) { _a.makeTranslation(0, Math.min(-low, (this.heightCm || 200) * 0.25), 0); _root.premultiply(_a); }
   }
@@ -775,7 +785,7 @@ export class Body3D extends Puppet {
     for (let i = 0; i < this.parts.length; i++) {
       const P = this.parts[i], K = this.kind[i]; if (!K || !P.visible || P.fly) continue;
       if (!barkOf(K, P, this.beast)) continue;
-      this.partMatrix(P, _m); _m.premultiply(_root);
+      _m.multiplyMatrices(_root, this.local(P));
       {
         if (!K.shellM || K.shellN >= K.shellCap) { const cap = K.shellM ? K.shellCap * 2 : 16, old = K.shellM, m = new THREE.InstancedMesh(K.shell, barkMat(), cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.renderOrder = 3; if (old) { m.instanceMatrix.array.set(old.instanceMatrix.array); SCENE.remove(old); old.dispose(); } K.shellM = m; K.shellCap = cap; K.shellN = K.shellN || 0; SCENE.add(m); }
         _m.toArray(K.shellM.instanceMatrix.array, K.shellN * 16); K.shellN++;

@@ -11,7 +11,7 @@ import { Body3D } from './body3d.js';
 
 const GRAV = 980 * 1.6;
 const UP = new THREE.Vector3(0, 1, 0);
-const flat = (v) => new THREE.Vector3(v.x, 0, v.z);
+const flat = (v) => new THREE.Vector3(v.x, 0, v.z), _want = new THREE.Vector3();
 const safeN2 = (v) => { const f = flat(v); const l = f.length(); return l > 1e-4 ? f.divideScalar(l) : f.set(0, 0, 0); };
 const EyeYellow = [1, 0.93, 0.48];
 import { traitAura, traitTick, traitMove, traitHit, traitDamage, traitDeath, traitSpit } from './traits.js';
@@ -38,6 +38,13 @@ export class Enemy {
   constructor(game, defIndex, pos, round, elite, bossIndex, scaleMul = 1, healthMul = 1, forcedAffixes = 0, splitChild = false) {
     this.game = game;
     this.id = ++SERIAL;
+    // (NOTES 606) all it may come to have, in one order for every one of them. They got their fields by and by, each in an order of its own, so that no two were of the same make: the browser had to look every field up anew for each of a crowd, and made
+    // a new number each time one was written. (-0: a number that may have a fraction, from the start)
+    this.staggerT = this.dartT = this.dartFx = this.catchT = this.catchUp = this.runFx = this.chT = this.chW = this.rootT = this.hd = this.noteT = this.lnT = this.danceT = this.windT = this.prepT = this.floorT = this.belowT = this.heldT = this.gy_t = this.losT = this.kcT = this.stuckT = this.lostT = this.farT = -0;
+    this.digT = this.thinkAcc = this.physAcc = this.animAcc = this.lodDt = this.shockT = this.markUntil = this.vulnT = this.pinT = this.tetherUntil = this.sgVenom = this.dropV = this.faceR = this.sawT = this.pgT = this.stuckSum = this.wallT = this.slideT = this.pennedT = this.sideT = this.rayY = this._fd = this.upT = -0; this.hdAt = -9.5;
+    this.lodN = this.physN = this.inT = this.inWall = this.lode = this.statN = this.launched = 0; this.hurry = this.lodFar = this.noProg = this.lnOk = this.losV = this.kcOk = this.offCell = this.backing = this.dotHit = this.dotRaw = this.weakK = this.airUp = this.variant = this.hiAt = false;
+    this.dartDir = this.remote = this.cs = this.note = this.lnV = this.lkP = this.aimAt = this.swoop = this.collides = this.losAt = this.lpAt = this.lpSee = this.raidShape = this.near = this.armorK = this.mount = this.raidHeart = this.bub = this.diveK = this.heldV = this.bossMoveOverride = this.sgBuf = this.tetherTo = this.pinAt = this.doing = this.footP = undefined;
+    this.stance = this.pgPos = this.anchorAt = this.stuckAt = this.slideTo = this._netHit = this.dotPeer = this._role = this.rayRole = this.dropTo = this.fromSpawner = this.highT = this.jumper = this.squad = this.carrier = this.champion = this.boss = this.bodyPending = this.emergeDur = this.surface = this.act = undefined;
     this.defIndex = Math.max(0, Math.min(DATA.enemies.length - 1, defIndex));
     this.round = Math.max(1, round);
     this.bossIndex = bossIndex;
@@ -116,7 +123,7 @@ export class Enemy {
     this.pos = pos.clone();
     this.vel = new THREE.Vector3();
     this.grounded = false;
-    this.yaw = 0;
+    this.yaw = -0; this.groundY = this.pos.y - this.feetOffset;
     // body
     let creature = this.isBoss ? BOSS_CREATURES[bossIndex] : ENEMY_CREATURES[this.defIndex];
     // a boss whose sculpt is still on its way stands in its old painted body until it arrives (update() swaps it)
@@ -248,8 +255,7 @@ export class Enemy {
   physics(dt) {
     const G = this.game;
     if (this.ai === 'Flyer') {
-      const want = this.moveDir.clone().multiplyScalar(this.desiredSpeed);
-      this.vel.lerp(want, Math.min(1, dt * 3));
+      this.vel.lerp(_want.copy(this.moveDir).multiplyScalar(this.desiredSpeed), Math.min(1, dt * 3));
       this.pos.addScaledVector(this.vel, dt);
       const gy = G.fx.groundY(this.pos, 3000);
       if (gy > -1e8 && this.pos.y < gy + 80) { this.pos.y = gy + 80; this.vel.y = Math.max(0, this.vel.y); }
@@ -258,19 +264,14 @@ export class Enemy {
     } else {
       // character-movement style acceleration on the ground, light air control
       const accel = this.grounded ? 2048 : 2048 * 0.4;
-      const want = this.moveDir.clone().multiplyScalar(this.desiredSpeed);
+      const M = this.moveDir, mv = M.x * M.x + M.y * M.y + M.z * M.z, V = this.vel, ds = this.desiredSpeed;   // (NOTES 606) plain numbers: this is done for everyone in every step
       if (this.grounded && !this.launched) {
-        const cur = flat(this.vel);
-        const diff = want.sub(cur);
-        const l = diff.length(), step = accel * dt * (this.moveDir.lengthSq() > 0 ? 1 : 1.5);
-        if (l > step) diff.multiplyScalar(step / l);
-        this.vel.x += diff.x; this.vel.z += diff.z;
-      } else if (this.moveDir.lengthSq() > 0) {
-        const cur = flat(this.vel);
-        const sp = Math.max(this.desiredSpeed, cur.length());
-        cur.addScaledVector(this.moveDir, accel * dt);
-        if (cur.length() > sp) cur.setLength(sp);
-        this.vel.x = cur.x; this.vel.z = cur.z;
+        let dx = M.x * ds - V.x, dz = M.z * ds - V.z; const dy = M.y * ds, l = Math.sqrt(dx * dx + dy * dy + dz * dz), step = accel * dt * (mv > 0 ? 1 : 1.5);
+        if (l > step) { dx *= step / l; dz *= step / l; }
+        V.x += dx; V.z += dz;
+      } else if (mv > 0) {
+        const sp = Math.max(ds, Math.sqrt(V.x * V.x + V.z * V.z)); let x = V.x + M.x * accel * dt, z = V.z + M.z * accel * dt; const y = M.y * accel * dt, l = Math.sqrt(x * x + y * y + z * z);
+        if (l > sp) { x *= sp / l; z *= sp / l; } V.x = x; V.z = z;
       }
       if (this.grounded && !this.launched && !this.isBoss && this.rootT > this.game.time) { this.vel.x = 0; this.vel.z = 0; }   // tied: held where the rope left it
       if (this.launched > 0) this.launched = Math.max(0, this.launched - dt);   // must come back to exactly 0: everything else tests it for truth
@@ -282,7 +283,7 @@ export class Enemy {
         if (this.burrowed) this.vel.y = 0;   // underground, not in free fall
         this.pos.addScaledVector(this.vel, dt);
         this.grounded = false;
-      } else if (wasG && !this.launched && !this.isBoss && this.radius <= 66 && this.half <= 112 && this.vel.y <= 0 && this.onBare(dt)) return this.faceWay();   // (NOTES 444)
+      } else if (wasG && !this.launched && !this.isBoss && this.radius <= 170 && this.vel.y <= 0 && this.onBare(dt)) return this.faceWay();   // (NOTES 444)
       else {
         // big bodies walk on a slimmer, shorter capsule (bottom still on the ground) so a boss fits through a district doorway
         const mr = Math.min(this.radius, 130), mh = Math.max(mr, Math.min(this.half, 140)), dy = this.half - mh;   // and no taller than a doorway or a plank bridge overhead
@@ -337,10 +338,11 @@ export class Enemy {
     }
     this.faceWay();
   }
-  faceWay() { if (Math.hypot(this.vel.x, this.vel.z) > 30) this.yaw = Math.atan2(this.vel.x, this.vel.z); }
+  faceWay() { if (this.vel.x * this.vel.x + this.vel.z * this.vel.z > 900) this.yaw = Math.atan2(this.vel.x, this.vel.z); }
   // standing on level, bare floor and stepping to more of the same: just go there
   onBare(dt) {
-    const G = this.game, x = this.pos.x + this.vel.x * dt, z = this.pos.z + this.vel.z * dt, h = G.bareAt(this.pos.x, this.pos.z, this.pos.y); if (h === null || Math.abs(this.pos.y - this.half - h) > (G.terr ? 14 : 5)) return false;
+    const G = this.game, x = this.pos.x + this.vel.x * dt, z = this.pos.z + this.vel.z * dt; if ((this.radius > 66 || this.half > 112) && !G.bareRound(x, z, this.radius)) return false;   // (NOTES 606) the big ones too, where there is room all round them: they alone had the whole of the collision to go through
+    const h = G.bareAt(this.pos.x, this.pos.z, this.pos.y); if (h === null || Math.abs(this.pos.y - this.half - h) > (G.terr ? 14 : 5)) return false;
     const h2 = G.bareAt(x, z, this.pos.y); if (h2 === null || Math.abs(h2 - h) > (G.terr ? 30 : 0.6) || G.phys.doorNear(x, z, this.radius + 4)) return false;
     this.pos.x = x; this.pos.z = z; this.pos.y = h2 + this.half; this.vel.y = 0; this.grounded = true; this.groundY = this.pos.y - this.feetOffset; this.belowT = 0; this.inT = 0; return true;
   }
@@ -493,13 +495,10 @@ export class Enemy {
     if (this.isBoss && this.boss.own && !this.dead) { ownTick(this, dt); const Q = this.puppet.actor; if (Q) { if (!Q.floor) Q.floor = (x, z) => this.game.zoneZ(x, z); if (Q.alive) Q.look = onto(this); Q.set(this.act); } }
     this.puppet.groundY = this.groundY;
     this.puppet.shieldOn = this.shield > 0;
-    this.puppet.tick(dt, this.feet(), {
-      vel: this.vel, grounded: this.grounded, stagger: this.staggerT > 0, flying: this.ai === 'Flyer', crawler: this.ai === 'Crawler' || this.ai === 'Burrower',
-      faceToward: this.looksAt(G.net.targetOf(this)), windup: this.windup > 0 ? 1 : 0, lunge: this.lungeT > 0 ? 1 : 0,
-      sink: this.burrowed ? (this.diveK === undefined ? 1 : this.diveK) : this.emerge > 0 ? Math.pow(Math.min(1, Math.max(0, this.emerge / (this.emergeDur || (this.isBoss ? 2 : 1.5)))), 1.6) : 0,
-      digging: (this.emerge > 0 && !this.burrowed) || (this.burrowed && this.diveK < 1) ? 1 : 0,
-      frenzy: this.frenzyT > 0 ? 1 : 0, speedRef: Math.max(180, this.baseSpeed * 0.8), stance: this.stance || null,
-    });
+    const S = this.doing || (this.doing = { vel: null, grounded: false, stagger: false, flying: false, crawler: false, faceToward: null, windup: 0, lunge: 0, sink: 0, digging: 0, frenzy: 0, speedRef: 0, stance: null }), up = this.emerge > 0;      // (kept, and filled in again)
+    S.vel = this.vel; S.grounded = this.grounded; S.stagger = this.staggerT > 0; S.flying = this.ai === 'Flyer'; S.crawler = this.ai === 'Crawler' || this.ai === 'Burrower'; S.faceToward = this.looksAt(G.net.targetOf(this)); S.windup = this.windup > 0 ? 1 : 0; S.lunge = this.lungeT > 0 ? 1 : 0;
+    S.sink = this.burrowed ? (this.diveK === undefined ? 1 : this.diveK) : up ? Math.pow(Math.min(1, Math.max(0, this.emerge / (this.emergeDur || (this.isBoss ? 2 : 1.5)))), 1.6) : 0; S.digging = (up && !this.burrowed) || (this.burrowed && this.diveK < 1) ? 1 : 0; S.frenzy = this.frenzyT > 0 ? 1 : 0; S.speedRef = Math.max(180, this.baseSpeed * 0.8); S.stance = this.stance || null;
+    this.puppet.tick(dt, (this.footP || (this.footP = new THREE.Vector3())).set(this.pos.x, this.pos.y - this.feetOffset, this.pos.z), S);
     this.groan -= dt;
     if (this.groan <= 0) {
       this.groan = frandRange(3.5, 8);

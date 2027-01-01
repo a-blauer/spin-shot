@@ -15,7 +15,7 @@ const _m = new THREE.Matrix4();
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _c = new THREE.Vector3();
 const _right = new THREE.Vector3(), _toCam = new THREE.Vector3();
 const D2R = Math.PI / 180;
-const interpTo = (cur, tgt, dt, speed) => cur + (tgt - cur) * Math.min(1, dt * speed);
+const interpTo = (cur, tgt, dt, speed) => cur + (tgt - cur) * Math.min(1, dt * speed), wrap = (d) => d - 6.283185307179586 * Math.round(d / 6.283185307179586);
 
 export class Puppet {
   constructor(creature, scale, tint, aura, auraSize) {
@@ -28,13 +28,16 @@ export class Puppet {
     this.dying = false; this.deathT = 0; this.deathDir = 1;
     this.visible = true;
     this.state = null;
+    // (NOTES 606) all it may come to have later, in one order for every one of them: a thing that gets its fields by and by is of another make than the next, and the browser has to look every field up anew for each of a crowd
+    this.S = this.feet = this.toCam = this.right = this.mods = this.seed = this.amp = this.fl4 = this._low = this._bp = this._hk = this._hs = this._hm = this._hi = this._hb = this._tk = this._glowSpr = this.wounds = this.statusGlow = this.groundY = undefined;
+    this.faceA = this.stride = this.airK = NaN; this.idle = this.reach = this.lean = this.leanF = this.dig = this.sink = this.twitch = this.rootPitch = this.flashCd = this.turnV = -0; this.hurtSide = this.hand = this.stamp = 0; this._wound = this.folk = this.late = this.jointed = this.shieldOn = this.hasLegs = false; this.gait = this.go = this.jo = this.actor = this.strain = null; this.strainC = undefined;
   }
   // its parts, and how tall they make it (once more when they arrive after it has been made: Body3D.wake)
   cut(creature) {
     const scale = this.baseScale; this.parts = []; let top = 0;
     for (const D of PARTS) {
       if (D.creature !== creature) continue;
-      this.parts.push({ role: D.role, spr: sprite(D.tex), tex: D.tex, rest: [D.pivot[0], D.pivot[1]], rz: D.pivot[2] || 0, layer: D.layer, off: D.offset, size: D.size, phase: Math.random() * 6, visible: true, sculpted: !!D.sculpted });
+      this.parts.push({ role: D.role, spr: sprite(D.tex), tex: D.tex, rest: [D.pivot[0], D.pivot[1]], rz: D.pivot[2] || 0, layer: D.layer, off: D.offset, size: D.size, phase: Math.random() * 6, visible: true, sculpted: !!D.sculpted, fly: null, ml: null, mk: 0, splay: undefined, flapped: undefined });
       top = Math.max(top, D.pivot[1] + D.offset[1] + D.size[1] * 0.5);
     }
     this.top = top;
@@ -88,16 +91,16 @@ export class Puppet {
     _toCam.normalize();
     // It turns to face you, it is not pinned to you: up close, stepping round an enemy shows it coming round after you
     // (slower still while it is reeling from a hit), never more than about fifty degrees behind.
-    { const want = Math.atan2(_toCam.x, _toCam.z); if (this.faceA === undefined) this.faceA = want;
-      let d = want - this.faceA; d = Math.atan2(Math.sin(d), Math.cos(d));
+    { const want = Math.atan2(_toCam.x, _toCam.z); if (this.faceA !== this.faceA) this.faceA = want;
+      let d = wrap(want - this.faceA);
       const step = (S && S.stagger ? 0.5 : 2.6) * dt; this.faceA += Math.max(-step, Math.min(step, d));
-      d = want - this.faceA; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 0.85) this.faceA = want - Math.sign(d) * 0.85;
+      d = wrap(want - this.faceA); if (Math.abs(d) > 0.85) this.faceA = want - Math.sign(d) * 0.85;
       _toCam.set(Math.sin(this.faceA), 0, Math.cos(this.faceA)); }
     _right.crossVectors(UP, _toCam); // = f x up with f = -toCam
     this.right = this.right || new THREE.Vector3(); this.right.copy(_right);
     this.toCam = this.toCam || new THREE.Vector3(); this.toCam.copy(_toCam);
 
-    const speed = Math.hypot(S.vel.x, S.vel.z);
+    const speed = Math.sqrt(S.vel.x * S.vel.x + S.vel.z * S.vel.z);
     const sideV = S.vel.x * _right.x + S.vel.z * _right.z;
     this.hurtT = Math.max(0, this.hurtT - dt * 4);
     if (this.flashT > 0) this.flashT -= dt;
@@ -105,7 +108,7 @@ export class Puppet {
     this.windup = interpTo(this.windup, S.windup || 0, dt, 14);
     this.lunge = interpTo(this.lunge, S.lunge || 0, dt, 22);
     // (NOTES 558) how far the legs swing follows the speed a little after it: a boss goes from standing to 700 in one step, and its legs were from one frame to the next where the stride had them, and straight again when it stopped
-    const want = Math.min(1.3, Math.max(0, speed / Math.max(S.speedRef || 200, 1))), stride = this.stride = this.stride === undefined ? want : interpTo(this.stride, want, dt, want > this.stride ? 11 : 9);
+    const want = Math.min(1.3, Math.max(0, speed / Math.max(S.speedRef || 200, 1))), stride = this.stride = this.stride !== this.stride ? want : interpTo(this.stride, want, dt, want > this.stride ? 11 : 9);
     this.airK = interpTo(this.airK || 0, S.grounded || S.flying ? 0 : 1, dt, 14);
     this.walk += dt * (S.grounded ? 2.6 + speed / 46 : 2) * (1 + (S.frenzy || 0) * 0.4);
     this.S = S;

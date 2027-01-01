@@ -188,7 +188,8 @@ export function makeSign(kind, o, at, face, h, glow = 0) {
   if (!P.draw && !P.redraw) letGo(tex); tex0 = tex; if (P.redraw) grp.userData.redraw = () => { if (P.redraw()) tex.needsUpdate = true; };
   grp.position.copy(at); grp.rotation.y = Math.atan2(face.x, face.z);
   let t = 0, ph = 0;
-  grp.userData.tick = P.draw ? (dt) => { t += dt; if (t > 0.16) { t = 0; ph = (ph + 1) % 3; P.draw(ph); tex.needsUpdate = true; } } : null;
+  // (NOTES 606) a sign whose bulbs run round: painted once for each of its three moments, and the three shown in turn. It was painted anew and sent to the card six times a second, four megabytes at a time, for as long as you were in town
+  if (P.draw) { const T = [0, 1, 2].map((k) => { P.draw(k); if (!k) { const c0 = document.createElement('canvas'); c0.width = P.canvas.width; c0.height = P.canvas.height; c0.getContext('2d').drawImage(P.canvas, 0, 0); tex.image = c0; letGo(tex); return tex; } const c = document.createElement('canvas'); c.width = P.canvas.width; c.height = P.canvas.height; c.getContext('2d').drawImage(P.canvas, 0, 0); const q = new THREE.CanvasTexture(c); q.colorSpace = THREE.NoColorSpace; q.anisotropy = 8; letGo(q); return q; }); front.userData.maps = T; grp.userData.tick = (dt) => { t += dt; if (t > 0.16) { t = 0; ph = (ph + 1) % 3; mat.uniforms.map.value = T[ph]; } }; } else grp.userData.tick = null;
   return grp;
 }
 // a hanging trade sign (NOTES 165): the painted board lit through its relief map, cut from a plank, hung on two chains

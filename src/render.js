@@ -1157,22 +1157,14 @@ export function sprite(name) {
 
 // Immediate-mode instanced sprite batch: systems push quads each frame (or once, for static batches).
 const PLANE = new THREE.PlaneGeometry(1, 1);
-const _m = new THREE.Matrix4();
-const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 
 export class SpriteBatch {
   constructor(scene, kind, atlas, capacity, renderOrder = 0) {
     this.capacity = capacity;
-    const geo = PLANE.clone();
-    this.uv = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
-    this.tint = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
-    this.fx = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
-    for (const a of [this.uv, this.tint, this.fx]) a.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('iUV', this.uv);
-    geo.setAttribute('iTint', this.tint);
-    geo.setAttribute('iFx', this.fx);
-    this.mesh = new THREE.InstancedMesh(geo, spriteMaterial(kind, Atlas.tex[atlas]), capacity);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // (NOTES 606) all about one lies together (its place 16, its picture 4, its tint 4, its light 4), and only as many as there are go to the card: it was four lists, each sent whole, over a megabyte for every picture
+    const geo = PLANE.clone(), buf = this.buf = new THREE.InstancedInterleavedBuffer(new Float32Array(capacity * 28), 28), at = (n, o) => new THREE.InterleavedBufferAttribute(buf, n, o); buf.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('iUV', at(4, 16)); geo.setAttribute('iTint', at(4, 20)); geo.setAttribute('iFx', at(4, 24));
+    this.mesh = new THREE.InstancedMesh(geo, spriteMaterial(kind, Atlas.tex[atlas]), 1); { const A = this.mesh.instanceMatrix = at(16, 0); A.dispose = () => {}; }   // (three.js throws an instanced mesh's own list away with it: this one goes with the shape)
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = renderOrder;
     this.mesh.count = 0;
@@ -1183,35 +1175,17 @@ export class SpriteBatch {
   // right/up are world axes (unnormalised lengths = half... no: full width/height), center world pos.
   pushBasis(spr, center, right, up, w, h, r = 1, g = 1, b = 1, a = 1, flash = 0, noFog = 0, glow = 0) {
     if (this.n >= this.capacity) return -1;
-    const i = this.n++;
-    _x.copy(right).multiplyScalar(w);
-    _y.copy(up).multiplyScalar(h);
-    _z.crossVectors(right, up);
-    _m.makeBasis(_x, _y, _z).setPosition(center);
-    this.mesh.setMatrixAt(i, _m);
-    const uv = spr.gl || sprite(spr.name).gl;
-    this.uv.setXYZW(i, uv[0], uv[1], uv[2], uv[3]);
-    this.tint.setXYZW(i, r, g, b, a);
-    this.fx.setXYZW(i, flash, noFog, glow, 0);
-    return i;
+    const i = this.n++, D = this.buf.array; let o = i * 28; const rx = right.x, ry = right.y, rz = right.z, ux = up.x, uy = up.y, uz = up.z;
+    D[o] = rx * w; D[o + 1] = ry * w; D[o + 2] = rz * w; D[o + 3] = 0; D[o + 4] = ux * h; D[o + 5] = uy * h; D[o + 6] = uz * h; D[o + 7] = 0; D[o + 8] = ry * uz - rz * uy; D[o + 9] = rz * ux - rx * uz; D[o + 10] = rx * uy - ry * ux; D[o + 11] = 0; D[o + 12] = center.x; D[o + 13] = center.y; D[o + 14] = center.z; D[o + 15] = 1;
+    this.rest(D, o + 16, spr, r, g, b, a, flash, noFog, glow); return i;
   }
   pushMatrix(spr, matrix, r = 1, g = 1, b = 1, a = 1, flash = 0, noFog = 0, glow = 0) {
     if (this.n >= this.capacity) return -1;
-    const i = this.n++;
-    this.mesh.setMatrixAt(i, matrix);
-    const uv = spr.gl;
-    this.uv.setXYZW(i, uv[0], uv[1], uv[2], uv[3]);
-    this.tint.setXYZW(i, r, g, b, a);
-    this.fx.setXYZW(i, flash, noFog, glow, 0);
-    return i;
+    const i = this.n++, D = this.buf.array, o = i * 28, e = matrix.elements; for (let k = 0; k < 16; k++) D[o + k] = e[k];
+    this.rest(D, o + 16, spr, r, g, b, a, flash, noFog, glow); return i;
   }
-  end() {
-    this.mesh.count = this.n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.uv.needsUpdate = true;
-    this.tint.needsUpdate = true;
-    this.fx.needsUpdate = true;
-  }
+  rest(D, o, spr, r, g, b, a, flash, noFog, glow) { const uv = spr.gl || sprite(spr.name).gl; D[o] = uv[0]; D[o + 1] = uv[1]; D[o + 2] = uv[2]; D[o + 3] = uv[3]; D[o + 4] = r; D[o + 5] = g; D[o + 6] = b; D[o + 7] = a; D[o + 8] = flash; D[o + 9] = noFog; D[o + 10] = glow; D[o + 11] = 0; }
+  end() { const B = this.buf; this.mesh.count = this.n; if (!this.n) return; B.clearUpdateRanges(); B.addUpdateRange(0, this.n * 28); B.needsUpdate = true; }
 }
 
 // Camera basis (updated each frame) for billboards.

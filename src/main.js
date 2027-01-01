@@ -1259,6 +1259,8 @@ let holdOn = false, loadN = 0;
 let handT = 0; for (const e of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'keyup', 'touchmove']) addEventListener(e, () => { handT = performance.now(); }, { passive: true, capture: true });
 function ahead(dt) {
   const HI = Net.role === 'client' ? Net.hostRunInfo() : null, L = levelOf(HI && HI.lvl ? HI.lvl : Meta.levelPick()); if (!L) return; curtain.near(L.key);
+  // (NOTES 606) only while you stand about or read a menu, or look at the title: each is a moment's work for the graphics card, and they used to come seven a second as you walked off into town
+  if (mode === 'craft' ? performance.now() - handT < 250 : performance.now() - handT < 500 || (mode === 'play' && (keys.size || mouseL || mouseR || Math.hypot(game.player.vel.x, game.player.vel.z) > 20))) return;
   warmIdle(game, dt, L.arena);
 }
 // (NOTES 537) the menus' own things are made ready while you look at the title or stand about in town, one small job at a time: the rooms behind the pages, the pictures of the guns you own, the wardrobe's figure and its
@@ -1266,11 +1268,13 @@ function ahead(dt) {
 let mJobs = null, mRest = 0.5, mKeep = [], lockAsked = false;
 // (NOTES 553) the figure's own card has programs of its own: asked for, and once they are there one picture is drawn, so the first page with a gnome on it does not stand still for them
 function lockAhead() { if (!lockR || !lockScene) return true; if (!lockAsked) { lockAsked = true; lockR.compile(lockScene, lockCam); return false; } if (!lockR.info.programs.every((p) => p.isReady())) return false; lockR.render(lockScene, lockCam); return true; }
+// (NOTES 606) and you yourself, as you stand on the Play page: dressed bit by bit beforehand, not in one go when the page opens
+function lineAhead() { if (!lockR || lineChars[0]) return; const look = Meta.lookStr(); soon(atEaseSteps(parseLook(look)), (ch) => { if (lineChars[0]) { dropCharacter(ch); return; } if (!lineScene) { lineScene = new THREE.Scene(); lineCam = new THREE.PerspectiveCamera(24, 2.4, 10, 6000); } lineScene.add(ch); lineChars[0] = { ch, look }; lineW = 1; lockR.compile(lineScene, lineCam); }); }
 function menusAhead(dt) {
   if ((mRest -= dt) > 0 || !game || !game.built) return; const busy = mode === 'title' ? performance.now() - handT < 250 : performance.now() - handT < 400 || keys.size || Math.hypot(game.player.vel.x, game.player.vel.z) > 20; if (busy) { mRest = 0.1; return; }
   if (!mJobs) {
     const pic = (u) => () => { const im = new Image(); im.src = u; mKeep.push(im); if (im.decode) im.decode().catch(() => { /* not there */ }); }, gun = (n) => () => modelThumb('gun', n), L = Meta.loadout(), own = Meta.ownedGuns();
-    mJobs = [gunPicsAhead, ...L.map(gun), ...[...new Set(Object.values(GK_TABS)), 'map', ...(Meta.levelsCleared() >= 25 ? ['map2'] : [])].map((k) => pic(`ui/scene/${k}.webp`)), ensureLock, lockAhead, ...COS_SHEETS.map((q) => pic(q[0])), ...own.filter((n) => !L.includes(n)).map(gun)];
+    mJobs = [ensureLock, lockAhead, lineAhead, gunPicsAhead, ...L.map(gun), ...[...new Set(Object.values(GK_TABS)), 'map', ...(Meta.levelsCleared() >= 25 ? ['map2'] : [])].map((k) => pic(`ui/scene/${k}.webp`)), ...COS_SHEETS.map((q) => pic(q[0])), ...own.filter((n) => !L.includes(n)).map(gun)];
   }
   const j = mJobs.shift(); if (!j) { mRest = 3; return; } mRest = mode === 'title' ? 0.35 : 0.2; try { if (j() === false) mJobs.unshift(j); } catch (e) { console.warn('menus', e); }
 }
@@ -1378,7 +1382,25 @@ const film = new TitleFilm(title); let titleWarm = 0;
 function titleScene() {
   if (!game || !game.villageRT) return;
   try { game.player.setBody(Meta.look()); game.villageRT.enter(); game.vm.hidden = true; } catch (e) { console.warn('title scene', e); }
-  titleWarm = 4; film.start();
+  titleWarm = TEST && !window.__curtain ? 4 : 0; film.start(); setTimeout(() => { if (mode === 'title' && game && game.built) readyTown(false); }, 700);
+}
+// (NOTES 606) The town is got ready as a level is (loadLevel): its walls are gone through once, what it is painted with is made, one of every sort is drawn and there is a look round to all four sides, so that the graphics card has all it needs. It happens
+// behind the title's film, or behind the bar as you come home. It had none of that: for the first moments in town the picture stood still, again and again
+let townJob = null, townGo = false; const townDone = () => !!townJob && townJob.G === game && townJob.done;
+function readyTown(hold, tell) {
+  const G = game, V = G && G.villageRT; if (!V || !V.A || RANGE || (TEST && !window.__curtain)) return Promise.resolve(); if (townJob && townJob.G === G && !townJob.off) { if (tell) townJob.tell = tell; return townJob.p; }
+  const J = (townJob = { G, done: false, off: false, tell: tell || (() => {}), look: '', wait: false }), P = G.player, gone = () => game !== G || townJob !== J || !V.on || (!hold && mode !== 'title'); if (hold) holdOn = true;
+  J.p = (async () => {
+    try {
+      if (!V.on) { P.setBody(Meta.look()); V.enter(); } P.setClass(Meta.cls()); G.vm.hidden = true; J.look = Meta.lookStr() + '|' + Meta.cls(); if (G.env) G.env.at = true; await paint(); if (gone()) return;
+      const idle = { fwd: 0, right: 0, sprint: false, slideHeld: false, fire: false, aim: false, lookX: 0, lookY: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0 };
+      audio.hush = true; audio.music = () => {}; try { for (let i = 0; i < 3; i++) G.step(1 / 60, { ...idle, choice: [0, 0, 0, 0] }); } finally { audio.hush = false; delete audio.music; } J.tell(0.1); await paint(); if (gone()) return;
+      if (!hold) try { ensureLock(); lockAhead(); } catch (e) { console.warn('lock', e); }   // (the wardrobe's figure has a card of its own to ask for: here, not in town)
+      const w = await warmLevel(G, (k) => J.tell(0.1 + 0.6 * k), true, hold || townGo ? 60 : 5); if (gone()) return; const yaw = P.yaw, pitch = P.pitch; SunShadow.pace = 400;
+      for (let k = 1; k <= 5; k++) { P.yaw = yaw + k * Math.PI / 2; P.pitch = 0; P.updateCamera(0.016); G.render(); SunShadow.still = Math.max(SunShadow.still || 0, 0.5); J.tell(0.7 + 0.06 * k); await paint(); if (gone()) return; } P.yaw = yaw; P.pitch = pitch; P.updateCamera(0.016); G.render(); J.done = true; window.__town = w;
+    } catch (e) { console.error(e); } finally { SunShadow.pace = 0; if (hold) { holdOn = false; last = performance.now(); } if (!J.done) J.off = true; }
+  })();
+  return J.p;
 }
 function endTitle() { film.stop(); if (game && game.village && game.village.on) game.world.showChunk(VILLAGE_IDX); }
 // one of the four looks over the town that nobody sees
@@ -1580,10 +1602,11 @@ async function restartRun(toMenu) {
   const oldGame = game; try { const D0 = oldGame && oldGame.descent; if (D0 && D0.rule) { D0.rule.dispose(); D0.rule = null; } } catch (e) { console.warn('level', e); }   // (NOTES 553) the level puts its own things away: one that had hung something on the map, which all games share, was kept in memory for good, and the whole game with it
   game = new Game(renderer, audio, hud, DSC);
   game.settings = Object.assign(game.settings, settings); game.gunThumb = (n) => modelThumb('gun', n);
-  game.onLoad = async (p) => { progress(0.4 + 0.58 * p); await paint(); };
+  game.onLoad = async (p) => { progress(0.4 + 0.4 * p); await paint(); };
   await game.build();
   window.__dmh = game;
   disposeGame(oldGame);   // (NOTES 362) the last level's meshes and textures leave the GPU
+  if (toMenu !== 'title') await readyTown(true, (k) => progress(0.82 + 0.18 * k));
   progress(1); document.body.classList.add('ready'); restarting = false;
   if (toMenu === 'title') { if (TOUCH) document.getElementById('touch').style.display = 'none'; if (document.pointerLockElement) document.exitPointerLock(); audio.music('off'); titleScene(); return; }
   enterVillage();
@@ -1594,8 +1617,8 @@ function panelIn() { mode = 'craft'; keys.clear(); mouseL = mouseR = false; stic
 function panelOut() { if (hubSwitch) return; hubAt = ''; shell.hide(); if (mode === 'craft') { mode = 'play'; keys.clear(); mouseL = mouseR = false; requestLock(); } if (game && game.villageRT && game.villageRT.on) autoUnlock(250); }
 function enterVillage() {
   if (!game || !game.villageRT) return;
-  game.player.setBody(Meta.look()); game.player.setClass(Meta.cls());
-  game.villageRT.enter(); title.style.display = 'none'; lobby.style.display = 'none'; locker.style.display = 'none';
+  if (townDone() && game.villageRT.on && townJob.look === Meta.lookStr() + '|' + Meta.cls()) game.villageRT.spawn(); else { game.player.setBody(Meta.look()); game.player.setClass(Meta.cls()); game.villageRT.enter(); }
+  title.style.display = 'none'; lobby.style.display = 'none'; locker.style.display = 'none';
   start(); game.vm.hidden = true;
   autoUnlock(600);
   if (LEVELS && levels().length > 25 && Meta.levelsCleared() >= 25 && !Meta.tipSeen('dwarves')) { Meta.tipMark('dwarves'); Meta.newsPut('dwarves'); }   // (NOTES 569)
@@ -1618,6 +1641,9 @@ if (TEST) window.__news = (id) => { Meta.newsPut(id); newsT = 9; };
 async function goVillage() {
   const DSC = Math.max(0, MAPS.findIndex((M) => M.mode === 'descent'));
   if (!game || game.mapId !== DSC || game.metaRun || game.round > 0 || game.phase === 'GameOver') { await restartRun(false); return; }
+  if (townGo) return; if (!townDone() && !RANGE && game.villageRT && game.villageRT.A && (!TEST || window.__curtain)) {   // (NOTES 606) pressed before it is ready: the bar, until it is
+    townGo = true; document.body.classList.remove('ready'); progress(0.3, true); try { await readyTown(false, (k) => progress(0.3 + 0.7 * k)); } finally { townGo = false; document.body.classList.add('ready'); } if (mode !== 'title') return;
+  }
   enterVillage();
 }
 const modBench = makeModBench({ onOpen: () => panelIn(), onClose: () => panelOut(), thumb: (n) => (game ? modelThumb('gun', n) : ''), sheet: (n) => (game && game.player && game.player.benchSheet ? game.player.benchSheet(n) : null), sound: (n) => { try { audio.play(n, 0.7); } catch (e) { /* no sound yet */ } } });
@@ -1697,11 +1723,14 @@ if (TOUCH) {
 // seconds and it steps the picture down one notch (sharpness first, then how often shadows are redrawn, then shadows,
 // then glow); a steady 57+ for a while and it steps back up. A step up that is undone at once is not tried again.
 // 'Best looking' holds notch 0, 'Fastest' holds the last.
-const PERF = { lv: TOUCH ? 1 : 0, slow: 0, fast: 0, ema: 0, floor: 0, upAt: -99, t: 0 };
+const PERF = { lv: TOUCH ? 1 : 0, slow: 0, fast: 0, ema: 0, floor: 0, upAt: -99, t: 0, js: 0 };      // js: how long the processor is busy with a picture
 const PERF_PR = [1.5, 1.25, 1.0, 1.0, 0.8];
+// (NOTES 606) On an ordinary screen (one dot to a dot) none of the first notches drew any fewer dots: on a wide one of five million the picture had to lose its glow and its grass before it got any quicker. A little less sharp comes first now, which is hardly
+// seen on a screen that size. "Fastest" is what it was
+const PERF_MUL = [[1, 1, 0.94, 0.88, 0.8], [1, 0.9, 0.82, 0.76, 0.7]];
 function perfLevel() { const m = Math.round(settings.perf || 0); return m === 1 ? 0 : m === 2 ? 4 : PERF.lv; }
 function applyPerf() {
-  const lv = perfLevel(), pr = Math.min(window.devicePixelRatio || 1, TEST && !window.__perfTest ? 1 : PERF_PR[lv]);
+  const lv = perfLevel(), dp = window.devicePixelRatio || 1, auto = Math.round(settings.perf || 0) === 0, pr = TEST && !window.__perfTest ? Math.min(dp, 1) : Math.min(dp * (auto ? PERF_MUL[innerWidth * innerHeight * dp * dp > 3.2e6 ? 1 : 0][lv] : 1), PERF_PR[lv]);
   if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); resize(); }
   if (game) game.perfLv = lv;
 }
@@ -1711,8 +1740,9 @@ function perfTick(raw) {
   if (game && game.perfLv === undefined) applyPerf();
   if (Math.round(settings.perf || 0) !== 0) return;
   const fps = 1 / PERF.ema;
-  if (fps < 45) { PERF.slow += raw; PERF.fast = 0; } else if (fps > 57) { PERF.fast += raw; PERF.slow = Math.max(0, PERF.slow - raw); } else { PERF.fast = 0; PERF.slow = Math.max(0, PERF.slow - raw); }
-  if (PERF.slow > 2.5 && PERF.lv < 4) { if (PERF.t - PERF.upAt < 20) { PERF.floor = PERF.lv + 1; PERF.upAt = -99; } PERF.lv++; PERF.slow = 0; PERF.fast = 0; applyPerf(); }
+  const most = PERF.js > PERF.ema * 0.8 ? 1 : 4;   // (the processor is what holds it up: fewer dots would only make it less sharp)
+  if (fps < 50) { PERF.slow = Math.min(2.6, PERF.slow + raw); PERF.fast = 0; } else if (fps > 57) { PERF.fast += raw; PERF.slow = Math.max(0, PERF.slow - raw); } else { PERF.fast = 0; PERF.slow = Math.max(0, PERF.slow - raw); }
+  if (PERF.slow > 2.5 && PERF.lv < most) { if (PERF.t - PERF.upAt < 20) { PERF.floor = PERF.lv + 1; PERF.upAt = -99; } PERF.lv++; PERF.slow = 0; PERF.fast = 0; applyPerf(); }
   else if (PERF.fast > 25 && PERF.lv > PERF.floor) { PERF.lv--; PERF.fast = 0; PERF.upAt = PERF.t; applyPerf(); }
 }
 if (TEST) { window.__perf = PERF; window.__perfTick = perfTick; }
@@ -1759,7 +1789,9 @@ const vui = makeVillageUI({
 window.__vui = vui; window.__setPaused = setPaused; window.__titleScene = () => { mode = 'title'; title.style.display = 'flex'; titleScene(); }; window.__metaOff = () => Meta.setUnlockAll(false); window.__levelFav = favOf; window.__dropPool = dropPool;   /* (NOTES 276) tests */ window.__Meta = Meta; window.__village = { onVillage, enterVillage, goVillage };
 let last = performance.now(), fpsAcc = 0, fpsN = 0, villT = 0;
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); const a = performance.now(); try { beat(now); } finally { PERF.js += (performance.now() - a - PERF.js * 1000) / 1000 * 0.05; }
+}
+function beat(now) {
   soonTick(holdOn ? 9 : 3);   // (NOTES 591) work that has time: a bit of it in each picture
   if (holdOn) { last = now; return; }   // (NOTES 534) a level behind its loading screen: neither run nor drawn, and no reason to turn the graphics down
   // (NOTES 542) never a step backwards. The browser's time for a picture is when it was begun, which can lie before the moment the loading screen went: the Behemoths' springs then counted their own steps down from less than none and never came to the end, and the page stood still for good
@@ -1785,7 +1817,7 @@ function frame(now) {
   if (window.__dmhFixedDt) dt = window.__dmhFixedDt;
   fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { hud.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
   if (!game) { hud.draw(null, dt, 'title'); return; }
-  if (LEVELS && (!TEST || window.__curtain) && !RANGE && game.village && game.village.on && (mode === 'play' || mode === 'craft')) ahead(dt);
+  if (LEVELS && (!TEST || window.__curtain) && !RANGE && game.village && game.village.on && (mode === 'play' || mode === 'craft' || (mode === 'title' && townDone()))) ahead(dt);
   if ((!TEST || window.__curtain) && !RANGE && (mode === 'title' || (game.village && game.village.on && mode === 'play'))) menusAhead(dt);
   if (mode === 'play') {
     const In = readInput();

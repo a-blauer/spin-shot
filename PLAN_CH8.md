@@ -1,0 +1,69 @@
+# Chapter 8: The Long Night (levels 36 to 40, region 7). Undead, skeletons, cultists
+User, 2026-12-31 11:33: "After the sea chapter, let's make a spooky themed one that's undead, skeletons, cultists and such." And 12-29 14:00, for every chapter past 25: all enemies new, harder with every level, "Keep in mind all that we learned and what our standard is visually and mechanically for our game. These should be built just as well." New since then (12-31 14:33): few flyers at once, more big elites, not many elites in number.
+
+Written 2026-12-31 16:30, before building. Nothing here is built yet.
+
+## The thread through it
+In the moor country of Gravemoor the sun has not come up for weeks. A cult, the Candleheads, has put out every other light, so that the dead can walk. They are after one thing: a giant lies under the hill, and a giant needs a crown of his size. King Pipsqueak's is the only one there is; that is why the hands of bone came out of the sand at the end of level 35. The cult carries the crown through the whole chapter, always one place ahead of you (in 36 and 37 in the distance, a procession of candles; in 39 it hangs on chains over the altar), and now and then somebody screams out of it: the king is still in there. In 40 the giant puts it on. At the end the sun comes up.
+No text needed for it: painted banners and windows show a giant skull with an empty place above it.
+Hours: 36 dusk, orange to violet. 37 night, blue, a big moon. 38 midnight, and the other side of midnight. 39 candle light and moon through colored glass. 40 a red moon, a storm, then sunrise.
+
+## The levels
+| | key | place | what is new to do there | boss |
+|---|---|---|---|---|
+| 36 | `hollow` | **Lantern Hollow**: the last village with lights. Crooked houses, pumpkins with faces, a churchyard on terraces, the hill with the crypts | **Grave lamps**: shoot one and its green light falls round it for 12 s. Whatever dies in it gets up again on YOUR side for a while | none |
+| 37 | `clock` | **Thirteen O'Clock**: a town of clockmakers where every clock has stopped | **Stop time**: shoot a clock whose pendulum glows: every enemy stands still for 5 s, leaves and sparks hang in the air, you don't. All the damage you do lands at once when time goes on | **The Headless Knight**, on a horse of bones, his head in his hand |
+| 38 | `mirror` | **The Other Side**: an old manor, its garden, its ballroom, its lake | **The mirror**: shoot it and the world turns over for 12 s: the manor as it was 200 years ago, lights, music, flowers. Ghosts can only be hurt there, the skeletons stand still there as grey statues. Some ways exist only on one side | none |
+| 39 | `candle` | **The Candle Cathedral**: stairs full of candles, the nave with its windows, the choir | **The organ's keys** are the floor of the nave: run over them, each one plays its note and bursts into flame just behind you. Whoever runs after you burns | **Father Tallow**, the organist: a priest of wax. He plays the same keys against you |
+| 40 | `barrow` | **The Giant's Grave**: a hill with a ring of standing stones | the Behemoth's level, alone with him | **Lord Marrow**: a giant of bones who never stays in pieces. Three shapes out of the same bones |
+
+Bosses at maps 2 and 4, the Behemoth fifth. Power about 43, 44, 45, 46, 47 (to be measured with the class bench; boss health grows slowly past 29, hordes don't: watch them).
+
+## Used elsewhere, so not here
+Light led from crystal to crystal (17), lamps lit or shot out (4, 12), bells (20), open graves of a boss and coffins kicked along lanes (19), lamps out and one light that follows you (34), masts, conches, cannons (31 to 34), a boss who grows or shrinks (29, 30), a chief on a wolf who drags on a rope and throws a bone (27), a worm that coils round you (17), a boss who changes his house (35), teeth that are shot (taken out of 25), time slowed for a katana kill (taken out: it came by chance; here the player chooses it). No rings or shock waves for bosses. No gallows, no nooses, no blood.
+
+## The dead and the cult (sets `bon1`, `cul1`), each one whole shape
+Bones thick and round like a toy's, big skulls with a brow, a light in each eye; cloth only as what is worn. They must read at fifteen metres: pale bone against blue night; red hoods with a flame on top.
+| name | body | does |
+|---|---|---|
+| Rattler | a small skeleton, big skull, a sickle or a bone in his hand | the horde's many. Falls to pieces; one in three gets up again once after 3 s (his skull glows; shoot it, or kill him with a headshot, fire or an explosion, and he stays down) |
+| Headpitcher | a skeleton who throws his own head | bowls it along the ground at you, feels about for it, takes the next one out of his bag |
+| Bone Hound | a dog of bones | runs in packs, jumps |
+| Grave Guard | a broad one in old iron, a coffin lid as a shield, a notched sword | bullets stop at the lid (Shield) |
+| Candlehead | a small cultist, red hood with a burning candle on top, two eyes in the dark of it, wax down his shoulders | walks at you with a curved knife |
+| Chanter | tall hood, big book, a ring of candles round his hat | stands back and reads: fallen Rattlers near him get up, others get a shield (Priest). Kill him first |
+| Censer Monk | swings a smoking censer on a chain | swings it round himself, leaves green smoke lying on a mark (Spitter) |
+| Mourner | a ghost under a veil, long hands, no feet | floats low, goes through fences and graves, wails (slow). At most a few |
+| Pallbearer | huge, black suit in rags, a coffin on his back | brings the coffin down like a hammer; out of it climb two Rattlers (Brute) |
+| Grave Robber | a ghoul with a sack of gold candlesticks | the one with the gold |
+
+## Level 36 in full. Key `hollow`, name "Lantern Hollow", region 7
+**Place.** A valley at dusk: the sky orange behind crooked roofs, violet above, fog between the hills, a fat yellow moon just up. Three parts on one way, y goes up: **A, the street and the square** (y -9800 to -3600, 5200 wide: the village gate with lanterns, leaning houses with plum and ochre plaster, pumpkins with faces on every step, a fire in the middle of the square, the cart with the prize pumpkin); **B, the churchyard** (y -3600 to 2800, 6000 wide: three low terraces, rows of graves one can see and shoot over, broad paths, an old yew in the middle); **C, the crypt hill** (y 2800 to 9400: open grass, crypts round the rim with their doors ajar, the great iron gate at the end).
+People of the village look out between the shutters; a window goes dark when a Candlehead passes, and light again when the square is clear.
+**Grave lamps** (two in A, three in B, three in C; iron posts with a skull that holds a green flame): glowing = ready. Shot: a green light on the ground, 620 across, for 12 s, then 16 s dark. Who dies in it lies still for half a second and stands up as one of yours: green eyes, pale green bones, for 10 s. At most 8 at once. They run at the nearest enemy and hit for about half its health, and enemies turn to them. They are always Rattlers, whoever died (a big one gives a Grave Guard). In the first part the first lamp stands right where the first bunch comes from.
+Way: clear the square, shoot the chain on the churchyard gate. Clear the churchyard, shoot the padlock of the hill gate. Clear the hill, and the great gate opens; the procession with the crown is seen going over the ridge at the beginning of C.
+How they come: out of the earth in front of stones, out of coffins that stand against the walls, hounds over the fence, Candleheads two by two through the gates with their flames in the fog.
+No boss. Prize: a pumpkin for the head whose face changes (grin, fright, asleep), lit from inside.
+Looks after: no narrow lanes, graves never higher than the knee of a big one, houses solid, nothing floats, no statues.
+
+## Boss of 37: the Headless Knight
+On the horse (to 50 %): `pass` (past you along a lane, sword out, turns, twice more; each lane anew), `leap` (round mark, hooves of fire), `head` (throws his burning head: three bounces, a mark each, it comes back to his hand), `ring of fire` NOT; `trail` (rides an arc and leaves fire behind him: jump it), `rear` (a fan in front). Then the horse throws him and runs off. On foot: a two-handed sword in one hand, his head held out in the other: it looks at you whatever the body does. `cuts` (three, each aimed anew), `bowl` (bowls the head: it rolls after you in curves and snaps; jump), `lost` (the head lies somewhere and shouts; the body swings about blindly on marks), `hunt` (the head laughs: riders of smoke go through the square on three lanes). Under 25 % he has put his head on the wrong way round. End: body runs off to look for the head; the horse has it between its teeth and trots away with it.
+Time stopped holds him only for 1.5 s.
+
+## Boss of 39: Father Tallow
+Thin, very tall hood made of wax that has run and set; each finger a candle; a beard of drops; a crown of five candles. `fingers` (flicks five flames, each aimed anew), `pour` (wax from above on marks; what sets is a stump you can stand behind), `lights` (chandeliers come down on marks), `melt` (runs into a puddle that slides along the floor and stands up somewhere else), `play` (sits down at the organ: keys of the floor light up in patterns and burst), `pages` (his book). Later he pours himself over and has four arms; plays with two and fights with two. End: the windows blow open, his flames go out one by one, he looks at his fingers; smoke.
+
+## Lord Marrow (40)
+Act 1 **the giant**: out of the grave to the waist, leans on the rim so that his skull is low; crown on. Hands that slam, a forearm that sweeps (jump), flicks standing stones, one hand that walks off on its fingers and hunts you, pulls out a rib and throws it so that it comes back. He falls to pieces, silence, the skull looks about, laughs; the bones fly together:
+Act 2 **the spider**: ribs as eight legs, spine as a sting, skull in front. Stabs, jumps, sting along a lane, rolls up into a wheel of bones. Falls to pieces again:
+Act 3 **the cage**: his ribs come up out of the ground all round the field, his heart of green fire hangs in the middle, the skull looks in from outside, the hands reach through. Ribs stab across on lanes, hands drum on marks, the skull breathes along a lane, the ribs lean in (stay in the middle). Then the sun comes up between the ribs.
+End: bones in the grass, the king climbs out of the crown, tries the skull for a seat; roosters.
+
+## Before anything else
+- `tools/blender/bone_kit.py` (skull, jaw, ribs, spine, limbs, hands), `wax_kit` (hoods, drops, flames). Gaits exist (`folk_moves.js`); new: float (Mourner, from the Jelly), a dog (from the wolf or the boar).
+- `props_hollow.js`: crooked houses, pumpkins, iron fences, graves, crypts, bare trees, lamps.
+- A third board for the map (36 to 40, room for one more chapter).
+- Sounds: packs of their own (`pk_hollow` ...), bones, wax, bells far away, owls, wind in the fence; an organ.
+
+## Order
+1. Kit, the first five of the folk, 36. 2. 37 and the Knight. 3. 38. 4. 39 and Father Tallow. 5. 40 and Lord Marrow. Each one goes live when it has passed CHECKLIST.md, with pictures for the player.

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { G as UNI, LXU, LX_GLSL } from './render.js';
 import { getParts } from './puppet.js';
 import { smoothPart } from './blight_smooth.js';
+import { Book, BOOK_GLSL } from './ledger.js';
 
 // Strains: each sector the mold has reached grows its own. cap = the caps and hides, flesh = stalks and gills,
 // glow = eyes, pores and veins (unshaded).
@@ -89,6 +90,29 @@ function decodeFile(url) {
 
 // The material: lit in the world's two bands like everything else, the strain mixed in per instance, the glow unshaded.
 let MAT = null;
+// (NOTES 606) One of them is drawn whole: all its parts are one mesh, each corner knows its part (aN.w), and looks up in the book (ledger.js) where that part is and how far it is bent.
+// A creature's place in the book: its tint and how much it flashes, a status's glow, the strain's three colours; then four dots for each part: the rows of its matrix, and its joint
+export const HEAD = 5;
+const PART_GLSL = /* glsl */`
+      attribute vec4 aN; ${BOOK_GLSL}
+      // from the part's own room into the world. (NOTES 365) a knee or an elbow: b is where the joint is (up, forward), how far it is bent, and the way the lower limb runs with its softness packed in
+      void part(int s, inout vec3 p, inout vec3 n) {
+        int o = s + ${HEAD} + int(aN.w * 32767.0 + 0.5) * 4; vec4 x = bk(o), y = bk(o + 1), z = bk(o + 2), b = bk(o + 3);
+        if (b.z != 0.0) { float k = floor(b.w * 0.01), da = b.w - k * 100.0 - 10.0; vec2 q = p.yz - b.xy; float t = smoothstep(-k, k, dot(q, vec2(cos(da), sin(da)))), a = b.z * t, c = cos(a), s = sin(a); mat2 R = mat2(c, s, -s, c); p.yz = b.xy + R * q; n.yz = R * n.yz; }
+        n /= max(vec3(dot(vec3(x.x, y.x, z.x), vec3(x.x, y.x, z.x)), dot(vec3(x.y, y.y, z.y), vec3(x.y, y.y, z.y)), dot(vec3(x.z, y.z, z.z), vec3(x.z, y.z, z.z))), vec3(1e-9));
+        n = normalize(vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)) + vec3(0.0, 1e-12, 0.0)); p = vec3(dot(x, vec4(p, 1.0)), dot(y, vec4(p, 1.0)), dot(z, vec4(p, 1.0)));
+      }`;
+// its shadow: the same, with no colours to it (folk.js draws it, with the others')
+let SHM = null; export const blightShadow = (top) => SHM || (SHM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, colorWrite: false, uniforms: { uBook: Book.u, uTop: top }, vertexShader: `varying float vY; ${PART_GLSL} void main() { vec3 p = position, n = aN.xyz; part(mine(), p, n); vY = p.y; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`, fragmentShader: 'uniform float uTop; varying float vY; void main() { if (vY > uTop) discard; gl_FragColor = vec4(1.0); }' }));
+// the parts put together into one: pick says which mesh of each part. at: where each part's corners begin, for other lists of triangles on the same corners (wholeIndex)
+export function wholeOf(list, pick) {
+  const V = list.map(pick), at = []; let nv = 0; for (const g of V) { at.push(nv); nv += g.attributes.position.count; } const P = new Float32Array(nv * 3), N = new Int16Array(nv * 4), C = new Uint8Array(nv * 4), A = new Uint8Array(nv * 4), by = (x) => Math.max(0, Math.min(255, x + 0.5));
+  V.forEach((g, part) => { const a = g.attributes, n = a.position.count, p = a.position.array, nr = a.normal.array, nk = nr instanceof Int8Array ? 32767 / 127 : 32767, c = a.color.array, ck = c instanceof Uint8Array ? 1 : 255, w = a.aW && a.aW.array, wk = w instanceof Uint8Array ? 1 : 255, o = a.aAo && a.aAo.array, ok = o instanceof Uint8Array ? 1 : 255, v = at[part];
+    P.set(n * 3 === p.length ? p : p.subarray(0, n * 3), v * 3);
+    for (let i = 0; i < n; i++) { const t = i * 3, q = (v + i) * 4; N[q] = nr[t] * nk; N[q + 1] = nr[t + 1] * nk; N[q + 2] = nr[t + 2] * nk; N[q + 3] = part; C[q] = by(c[t] * ck); C[q + 1] = by(c[t + 1] * ck); C[q + 2] = by(c[t + 2] * ck); if (w) { A[q] = by(w[t] * wk); A[q + 1] = by(w[t + 1] * wk); A[q + 2] = by(w[t + 2] * wk); } A[q + 3] = o ? by(o[i] * ok) : 255; } });
+  return { at, nv, position: new THREE.BufferAttribute(P, 3), aN: new THREE.BufferAttribute(N, 4, true), aCol: new THREE.BufferAttribute(C, 4, true), aWt: new THREE.BufferAttribute(A, 4, true) };
+}
+export function wholeIndex(W, I) { let n = 0, k = 0; for (const q of I) n += q.count; const X = new (W.nv > 65535 ? Uint32Array : Uint16Array)(n); I.forEach((q, part) => { const a = q.array, v = W.at[part]; for (let i = 0; i < q.count; i++) X[k++] = a[i] + v; }); return new THREE.BufferAttribute(X, 1); }
 // How the sculpted creatures are drawn, so they can be brought in line with the rest of the game's look:
 //   x clean    0..1  the sculpt's painted detail simplified to a few flat tones, its shading darkness lifted, colour richer
 //   y facet    0/1   lit by its flat faces, like the world's low-poly props, instead of smoothly
@@ -130,19 +154,14 @@ export function blightOutlineMaterial() {
 export function blightMaterial() {
   if (MAT) return MAT;
   MAT = new THREE.ShaderMaterial({
-    uniforms: { ...LXU, sunDir: UNI.sunDir, litTint: UNI.litTint, shadowTint: UNI.shadowTint, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint, bStyle: BLIGHT_STYLE, uGrade: UNI.grade },
+    uniforms: { ...LXU, uBook: Book.u, sunDir: UNI.sunDir, litTint: UNI.litTint, shadowTint: UNI.shadowTint, fogColor: UNI.fogColor, fogParams: UNI.fogParams, spriteTint: UNI.spriteTint, bStyle: BLIGHT_STYLE, uGrade: UNI.grade },
     vertexShader: /* glsl */`
-      uniform vec4 bStyle; attribute vec3 color; attribute vec3 aW; attribute float aAo; attribute vec4 iTint; attribute vec3 iCap; attribute vec3 iFlesh; attribute vec3 iGlow; attribute vec4 iStat; attribute vec4 iBend;
+      uniform vec4 bStyle; attribute vec4 aCol; attribute vec4 aWt; ${PART_GLSL}
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying vec2 vWt; varying vec3 vCap; varying vec3 vFlesh; varying float vGlow; varying float vAo; varying vec4 vTint; varying vec3 vGlowC; varying vec4 vStat;
       void main() {
-        vec3 lp = position, ln = normal;
-        // (NOTES 365) a knee or an elbow: iBend is where the joint is (up, forward), how far it is bent, and the way the lower limb runs with its softness packed in
-        if (iBend.z != 0.0) { float k = floor(iBend.w * 0.01), da = iBend.w - k * 100.0 - 10.0; vec2 q = lp.yz - iBend.xy; float t = smoothstep(-k, k, dot(q, vec2(cos(da), sin(da)))), a = iBend.z * t, c = cos(a), s = sin(a); mat2 R = mat2(c, s, -s, c); lp.yz = iBend.xy + R * q; ln.yz = R * ln.yz; }
-        vec4 w = modelMatrix * instanceMatrix * vec4(lp, 1.0); vW = w.xyz;
-        mat3 im = mat3(instanceMatrix);
-        vN = normalize(mat3(modelMatrix) * (im * (ln / vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2])))));
-        vCol = color; vWt = aW.xy; vCap = iCap; vFlesh = iFlesh; vGlow = aW.z; vGlowC = iGlow; vAo = mix(aAo, 1.0, bStyle.x * 0.32); vTint = iTint; vStat = iStat;
-        gl_Position = projectionMatrix * viewMatrix * w;
+        int s = mine(); vec3 lp = position, ln = aN.xyz; part(s, lp, ln); vW = lp; vN = ln;
+        vCol = aCol.rgb; vWt = aWt.xy; vTint = bk(s); vStat = bk(s + 1); vCap = bk(s + 2).rgb; vFlesh = bk(s + 3).rgb; vGlowC = bk(s + 4).rgb; vGlow = aWt.z; vAo = mix(aWt.w, 1.0, bStyle.x * 0.32);
+        gl_Position = projectionMatrix * viewMatrix * vec4(lp, 1.0);
       }`,
     fragmentShader: /* glsl */`
       uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 fogColor; uniform vec4 fogParams; uniform vec3 spriteTint; uniform vec4 bStyle; uniform vec4 uGrade;

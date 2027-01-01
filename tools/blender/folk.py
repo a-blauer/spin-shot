@@ -261,7 +261,7 @@ class Folk(Carve):
     def write(self, name, height, reach=None, lean=1.0, reachk=1.0, beast=False, floor=0.30, keep=0.08, kids=None, tris=(8200, 2300, 2000, 760), vox=None, fillet=1.0, waist=None, ground=0.4):
         P0 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'folk'); os.makedirs(P0, exist_ok=True); k = height / 150.0; vox = vox or 0.62 * k ** 0.9; tris = tuple(int(x) for x in os.environ['TRIS'].split(',')) if os.environ.get('TRIS') else tris; body = self.piv['Body']; self.waist = waist if waist is not None else body[1] + 0.13 * height; self.tags = getattr(self, 'tag_', {})
         self.JAWS = set(self.JAWS) | set(getattr(self, 'jawtags', ()) or ()); X = {r: self.turn(r) for r in ROLES}; X = {r: f for r, f in X.items() if f}; Xi = {r: self.turn(r, True) for r in X}; held = lambda q: any(a <= q < (self.n if b is None else b) for a, b in self.held_)
-        skin = [q for q in self.src if (q['tag'] in self.hide if self.hide else q['mat'] == GSKIN and q['tag'] not in self.NOMERGE) and not held(q['pid'])]; SK = 5 if self.hide else 4; groups = [('skin', skin, tris, fillet, 260)]
+        skin = [q for q in self.src if (q['tag'] in self.hide if self.hide else q['mat'] == GSKIN and q['tag'] not in self.NOMERGE) and not held(q['pid'])]; SK = getattr(self, 'skinkind', 5 if self.hide else 4); groups = [('skin', skin, tris, fillet, 260)]
         for g, tags, t, soft, n in self.sewn: L_ = [q for q in self.src if q['tag'] in tags and q['mat'] != GSKIN and not (self.hide and q['tag'] in self.hide) and not held(q['pid'])]; groups.append((g, L_, t, soft, n))
         dead = {q['pid'] for _, L_, *_ in groups for q in L_}; wh = []; wh_mat = {g[0]: (g[1][0]['mat'] if g[1] else CLOTH) for g in groups}
         self.F = [f for f in self.F if self.K[f[0]] not in dead]; self.lo.F = [f for f in self.lo.F if self.lo_of.get(self.lo.K[f[0]]) not in dead]
@@ -349,7 +349,7 @@ class Folk(Carve):
                             r_ = max(M.W[i].items(), key=lambda q: q[1])[0]; f_ = turns.get(r_); p, n = (f_(M.P[i]), f_(M.N[i], True)) if f_ else (M.P[i], M.N[i]); bw = acc_bones(M, i); m = int(M.T[i][2]) // 256; t = self.tags.get(M.K[i] if M is self else self.lo_of.get(M.K[i]), ''); kind = 1 if m == GSKIN else 2 if m == CLOTH and t not in PL else 0; T_ = M.T[i]; tx = (T_[0] * 32, T_[1] * 32, T_[2], T_[3] * 100)
                         if w_ and g != 'skin' and g.startswith('plain'): kind = 0
                         if g_: a, cc, kind = 1.0, V(c), 3
-                        elif kind in (1, 4): a, cc = dye(c, 1)
+                        elif kind in (1, 4, 6): a, cc = dye(c, 1)
                         elif kind == 2: a, cc = dye(c, 2)
                         else: a, cc = 0.0, V(c)
                         b = sorted(bw.items(), key=lambda q: -q[1])[:4]; s_ = sum(x for _, x in b) or 1.0; qb = [int(round(x / s_ * 255)) for _, x in b]; qb[0] += 255 - sum(qb); ib = [fw.BI[a_] for a_, _ in b]; qb += [0] * (4 - len(qb)); ib += [0] * (4 - len(ib))
