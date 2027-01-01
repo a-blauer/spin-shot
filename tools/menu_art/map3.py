@@ -47,6 +47,14 @@ if 36 in HAVE:
     at('mg_hollow', ox, ou, 180, s, sat=.98, val=1.10); q = lambda a, b: (ox - a * s / 100, ou + b * s / 100 / K)
     fx, fu = q(0, -330); lamp(fx, fu, .32, '#ff9c40', 34, .12); [lamp(*q(a, b), z, c, e) for a, b, z, c, e in ((760, -200, .36, '#ffb45a', 12), (-600, 200, .36, '#ffb45a', 12), (560, -760, .34, '#ffb45a', 9), (-330, -760, .34, '#ffb45a', 9), (-2520, -40, .50, '#ffc070', 13), (-1790, -480, .30, '#58f0a0', 11), (-3350, 360, .30, '#58f0a0', 11), (-2860, 760, .42, '#ffd090', 10))]
     for nm, a, b, r_, h in (('f_RatGrave', -2030, -500, 10, .20), ('f_RatWalk', -2250, -610, 40, .20), ('f_RatHit', -2700, -600, -20, .20), ('f_RatWalk', -3060, -420, 30, .20), ('f_Guard', -2950, 120, 20, .26), ('f_Hound', -2120, -980, 70, .15), ('f_Pall', -3260, -140, -30, .38), ('f_Mourner', -2040, 250, 20, .27), ('f_RatWalk', -1900, -760, 60, .20)): at(nm, *q(a, b), r_, h=h, dz=.02 if nm != 'f_Mourner' else .10)
+# ---- Thirteen O'Clock: the tower, its square, and who rides there; its dial shines green
+x, u = L[37]; s = .076; cx7, cu7 = x, u + .06
+if 37 in HAVE:
+    at('mg_clock', cx7, cu7, 180, s, sat=1.0, val=1.16); q = lambda a, b: (cx7 - a * s / 100, cu7 + b * s / 100 / K); zz = lambda a, b: zat(*(lambda p: (p[0], p[1] * K))(q(a, b)))
+    gx, gu = q(0, 1180 - 414 * .74); lamp(gx, gu - .17, 1.02, '#7affc0', 12, .10)
+    for a, b, z, c, e in ((0, -700, .60, '#9fd8d0', 5), (820, -1120, .22, '#ffb45a', 9), (-760, -1150, .22, '#ffb45a', 9), (-1500, -640, .36, '#ffc060', 10), (1560, -930, .26, '#ffc46a', 9), (1150, -330, .36, '#58f0a0', 4), (-1140, -330, .36, '#58f0a0', 4), (0, 560, .16, '#58f0a0', 5)): lamp(*q(a, b), z, c, e)
+    at('f_Ride13', *q(60, -330), 222, h=.66, sat=1.1, val=1.35)
+    for nm, a, b, r_, h in (('f_RatWalk', -420, -900, 20, .17), ('f_RatHit', 330, -930, -20, .17), ('f_RatWalk', -1080, -1180, 40, .17), ('f_Guard', 1180, -1260, -14, .22), ('f_RatWalk', 560, -560, 200, .17), ('f_Hound', -560, -560, 130, .12)): at(nm, *q(a, b), r_, h=h)
 # ---- the procession on the road, with the crown: two by two, a light on every head
 def walk(t0, step, names):
     d = np.cumsum([0] + [float(np.hypot(*(road[i + 1] - road[i]))) for i in range(len(road) - 1)])

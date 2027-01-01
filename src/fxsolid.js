@@ -73,10 +73,11 @@ export class Billows {
     this.list.push({ pos: o.pos.clone(), vel: o.vel ? o.vel.clone() : new THREE.Vector3(), drag: o.drag || 0, g: o.gravity || 0, life: Math.max(0.12, o.life || 0.4), age: 0, delay: o.delay || 0, s0: (o.size0 || 50) * thin, s1: (o.size1 || o.size0 || 50) * thin,
       c0, c1, hot: o.hot || null, heat: o.heat ?? (o.hot ? 1 : 0), cool: o.cool || 0.7, flame: o.flame || 0, thin: a0 < 0.6 ? 1 - a0 : 0, seed: Math.random(), yaw: rnd(0, 6.28), tilt: o.flame ? 0 : rnd(-0.5, 0.5), spin: o.flame ? 0 : rnd(-1.1, 1.1), sq: rnd(0.88, 1.14) });
   }
-  update(dt, cam) {
+  update(dt0, cam) {
     const N = [0, 0, 0, 0], keep = [];
     if (cam && this.list.length > 1) { for (const P of this.list) P.d = P.pos.distanceToSquared(cam); this.list.sort((a, b) => b.d - a.d); }   // far ones first, for the soft ones
     for (const P of this.list) {
+      const dt = P.hang ? 0 : dt0;   // (NOTES 607)
       if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
       P.age += dt; if (P.age >= P.life) continue; keep.push(P);
       if (P.drag) P.vel.multiplyScalar(Math.exp(-P.drag * dt)); P.vel.y -= P.g * dt; P.pos.addScaledVector(P.vel, dt); P.yaw += P.spin * dt;
@@ -124,9 +125,10 @@ export class Chips {
     const P = { kind: o.kind || 0, pos: o.pos.clone(), vel: o.vel ? o.vel.clone() : new THREE.Vector3(), g: o.gravity ?? 2100, s: o.size || 20, sx: o.sx || 1, life: o.life || 6, age: 0, delay: o.delay || 0, floor: o.floor ?? -1e9, c: o.c || [1, 1, 1], inn: o.inner || o.c || [1, 1, 1], glow: o.glow || 0, drag: o.drag || 0, q: new THREE.Quaternion().setFromAxisAngle(vrand(), rnd(0, 6.28)), ax: vrand(), w: rnd(5, 14) * (Math.random() < 0.5 ? -1 : 1), still: false, onLand: o.onLand || null, grow: o.grow || 0, seed: Math.random() * 9 };
     if (o.q) { P.q.copy(o.q); P.w = 0; } this.list.push(P); return P;
   }
-  update(dt, cam) {
+  update(dt0, cam) {
     const N = this.M.map(() => 0), keep = [], dq = new THREE.Quaternion();
     for (const P of this.list) {
+      const dt = P.hang ? 0 : dt0;   // (NOTES 607)
       if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
       P.age += dt; if (P.age >= P.life) continue; keep.push(P);
       if (!P.still) { P.vel.y -= P.g * dt; if (P.drag) P.vel.multiplyScalar(Math.max(0, 1 - P.drag * dt)); if ((P.kind === 4 || P.kind === 5) && P.g && P.vel.y < -190) { P.vel.y += (-190 - P.vel.y) * Math.min(1, dt * 7); P.vel.x *= 1 - 0.7 * dt; P.vel.z *= 1 - 0.7 * dt; const w = P.age * 4.6 + P.seed * 5; P.pos.x += Math.cos(w) * 95 * dt; P.pos.z += Math.sin(w * 0.8) * 95 * dt; } P.pos.addScaledVector(P.vel, dt); if (P.kind === 6) { const v = P.vel.length(); if (v > 1) P.q.setFromUnitVectors(UP, _ax.copy(P.vel).divideScalar(-v)); P.st = 1 + Math.min(1.5, v / 900); } else if (P.w) { dq.setFromAxisAngle(P.ax, P.w * dt); P.q.premultiply(dq); }

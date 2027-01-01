@@ -16,7 +16,8 @@
 //             to face whoever it is after instead of always facing you.
 //  COST       Each part of each kind of creature is one instanced mesh, so a room of sixty enemies of eight kinds is some
 //             sixty draw calls and no per-frame geometry work; a creature is two to four thousand triangles.
-import { actorFor } from './bossact.js';
+import { SORTS } from './sorts.js';
+import { actorFor, trailsTidy } from './bossact.js';
 import * as THREE from 'three';
 import { thin, Eye } from './lod.js';
 import { Atlas, G as UNI, toonMaterial, LXU, LX_GLSL, sprite, Cam } from './render.js';
@@ -305,6 +306,8 @@ function wholeFor(creature, list, BL) {
   }
   for (const Q of W.Q) if (Q.m.parent !== SCENE) SCENE.add(Q.m); if (W.S.m.parent !== SH) SH.add(W.S.m); list.whole = W;
 }
+// (NOTES 607) one of each, never seen: where all the enemies are folk (folk.js), the first body drawn this way is the boss's, and the picture stood still as he came
+SORTS.push(() => { const g = (L) => { const q = new THREE.InstancedBufferGeometry(); for (const [k, n] of L) q.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n)); q.setIndex([0, 1, 2]); return q; }; return [bookMesh(g([['position', 3], ['aN', 3], ['aCol', 3], ['aWt', 4]]), blightMaterial()), bookMesh(g([['position', 3], ['aN', 3]]), blightShadow(SHTOP), true)]; });
 function kindFor(creature) {
   let list = KINDS.get(creature); if (list) return list;
   list = [];
@@ -333,7 +336,7 @@ export function bodies3dBegin(cam) {   // with the camera: creatures wholly outs
 const SKINS = new Set();   // (NOTES 457) the boned skins that are drawn in place of some creatures' parts, each by whoever moves it (boss_toad.js)
 export function bodies3dEnd() {
   for (const S of SKINS) { const on = S.seen === FRAME; S.show(on); if (!on && FRAME - S.seen > 200) { S.undress(); SKINS.delete(S); } }
-  Affix.end(); folkEnd();
+  Affix.end(); folkEnd(); trailsTidy();
   if (HOLES) { HOLES.m.count = HOLES.n; HOLES.m.visible = HOLES.n > 0; if (HOLES.n) HOLES.m.instanceMatrix.needsUpdate = true; } if (PUDS) { PUDS.m.count = PUDS.n; PUDS.m.visible = PUDS.n > 0; if (PUDS.n) PUDS.m.instanceMatrix.needsUpdate = true; }
   if (TEETH) { TEETH.mesh.count = TEETH.n; if (TEETH.n) TEETH.mesh.instanceMatrix.needsUpdate = true; }
   if (EYEF) { EYEF.m.count = EYEF.n; if (EYEF.n) { send(EYEF.m.instanceMatrix, EYEF.n); send(EYEF.m.instanceColor, EYEF.n); } }

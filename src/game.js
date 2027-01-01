@@ -31,6 +31,7 @@ import { Village } from './village.js';
 import { Quest } from './quest.js';
 import { Mech } from './mech.js';
 import { Projectiles, Hazards, Pickups } from './entities.js';
+import { Halt } from './halt.js';
 import { G as UNI, updateCamBasis, Cam, sprite } from './render.js';
 import { Lights } from './lights.js';
 import { Bloom } from './post.js';
@@ -87,7 +88,7 @@ export class Game {
     if (typeof location !== 'undefined' && /[?&](scan|all)=1/.test(location.search)) for (const i of DEST_ARENAS) ensureArena(i);   // (tests that look through every level's pieces)
     if (this.onLoad) await this.onLoad(0.75);
     this.projectiles = new Projectiles(this, this.scene);
-    this.hazards = new Hazards(this, this.scene);
+    this.hazards = new Hazards(this, this.scene); this.halt = new Halt(this);   /* (NOTES 607) time can stand still */
     this.pickups = new Pickups(this, this.scene);
     this.vm = new ViewModel(this);
     this.player = new Player(this);
@@ -508,6 +509,7 @@ export class Game {
     S.swarm = true; S.baseSpeed *= 1.3; S.money = Math.max(1, Math.round(S.money * 0.35)); S.fromSpawner = true; this.spawned++; this.toSpawn++; if (this.descent) this.descent.stageN++; return S;
   }
   tickRound(dt) {
+    if (this.halt.on) return;   // (NOTES 607)
     this.spawnTimer -= dt;
     const alive = this.aliveCount();
     // Pacing. A round is a steady press, not one burst and a clean-up: a fifth of the horde comes straight away and the
@@ -751,7 +753,8 @@ export class Game {
     if (this.round >= (this.descent && HORDE ? 2 : 4) && DATA.enemies[type].ai !== 'Gilded') elite = Math.random() < (this.descent && HORDE ? (Math.min(0.04 + 0.006 * (this.round - 2), 0.14) + INF_ELITE * (INFECTION && this.player.inf ? this.player.inf.lv : 0)) * eliteK(DATA.enemies[type].ai) : Math.min(0.03 + 0.01 * (this.round - 4), 0.25));   // with the bigger hordes a smaller share are elites
     // (NOTES 263) a swarm: six small, quick, weak ones in a line, where this stretch of the valley sends them
     { const Q = !plain && this.descent && this.descent.level ? asksOf(this.descent.level) : null, ai = DATA.enemies[type].ai;
-      if (Q && (Q.swarm || this.forceSwarm > 0) && !elite && !fly && ai !== 'Brute' && ai !== 'Gilded' && this.toSpawn - this.spawned >= 6 && (this.forceSwarm > 0 || Math.random() < Q.swarm)) {
+      const cp = this.descent && this.descent.roster && this.descent.roster.cap ? this.descent.roster.cap[DATA.enemies[type].model] : 0;   // (NOTES 607) and never six of a kind there must only be a few of: it could be six witches, or six Chanters
+      if (Q && (Q.swarm || this.forceSwarm > 0) && !elite && !fly && ai !== 'Brute' && ai !== 'Gilded' && !(cp && cp < 10) && this.toSpawn - this.spawned >= 6 && (this.forceSwarm > 0 || Math.random() < Q.swarm)) {
         if (this.forceSwarm > 0) this.forceSwarm--;   // (NOTES 279) a swarm surge asks for them
         const a = Math.random() * 6.283, sx = Math.cos(a), sz = Math.sin(a); let n = 0;
         for (let k = 0; k < 6; k++) { const at = loc.clone().add(V3(sx * (k - 2.5) * 70, 0, sz * (k - 2.5) * 70)), [cx, cy] = this.cellOf(at.x, at.z); const S = this.spawnEnemy(type, this.navFree(cx, cy) ? at : loc.clone(), false, -1, SWARM_SIZE, 0.3, 0, false); if (S) { S.swarm = true; S.baseSpeed *= 1.3; S.money = Math.max(1, Math.round(S.money * 0.35)); S.fromSpawner = true; n++; if (Ru) Ru.born(S); } }
@@ -900,7 +903,9 @@ export class Game {
     // (NOTES 444) with more than 120 about: from 13 m on it is every other frame, past 30 m every third, past 45 m every fourth; on the
     // frames in between its body is slid along the way it was going, so it does not judder
     const crowd = this.enemies.length > 80, big = (this.packed = this.enemies.length > 120), lodF = (this._lodF = ((this._lodF || 0) + 1) % 12);
+    const halt = this.halt; if (halt.on) for (const E of this.enemies) if (!E.haltK) halt.hold(E);   /* (NOTES 607) */
     for (const E of this.enemies) {
+      if (E.haltK) continue;
       if (crowd && !E.dead && !E.isBoss && !E.remote && !E.raidHeart) {
         const dx = E.pos.x - P.pos.x, dz = E.pos.z - P.pos.z, d2 = dx * dx + dz * dz, k = !big ? (d2 > 4840000 ? 2 : 1) : d2 > 20250000 ? 4 : d2 > 9000000 ? 3 : d2 > 1690000 ? 2 : 1;
         if (k > 1 && (E.id + lodF) % k && (E.lodDt || 0) + dt < 0.09) { E.lodDt = (E.lodDt || 0) + dt; const f = E.puppet && E.puppet.feet; if (f && big && E.grounded && !(E.emerge > 0)) { f.x += E.vel.x * dt; f.z += E.vel.z * dt; } continue; }
@@ -909,18 +914,18 @@ export class Game {
     }
     this.tickFinal(dt);
     this.quest.tick(dt); this.mech.tick(dt); this.questHeat = Math.max(0, (this.questHeat || 0) - dt);
-    if (this.map.ambient && !this.inVault(P.pos)) this.map.ambient(this, dt);
-    if (this.descent) { const A = this.descent.A(); if (A && A.dest && A.dest.ambient) A.dest.ambient(this, dt, A); }   // a destination's own air (spores, seeds, drips)
+    if (this.map.ambient && !halt.on && !this.inVault(P.pos)) this.map.ambient(this, dt);
+    if (this.descent) { const A = this.descent.A(); if (A && A.dest && A.dest.ambient && !halt.on) A.dest.ambient(this, dt, A); }   // a destination's own air (spores, seeds, drips)
     this.net.tick(dt);
     this.tips(dt);
     if (this.pings) { for (const p of this.pings) p.t += dt; this.pings = this.pings.filter((p) => p.t < 7); }
     if (!this.net.active && this.player.input && this.player.input.ping && !this.player.dead && !this.player.inMenu()) this.ping();
     this.guard.bodies(dt);   // (NOTES 463)
-    if (this.net.role !== 'client') { this.separate(dt); this.unstick(dt); this.tickStragglers(dt); }
+    if (this.net.role !== 'client' && !halt.on) { this.separate(dt); this.unstick(dt); this.tickStragglers(dt); }
     this.enemies = this.enemies.filter((E) => !E.remove);
-    kinWorld(this);
+    if (!halt.on) kinWorld(this);
     this.projectiles.update(dt);
-    this.hazards.update(dt);
+    if (!halt.on) this.hazards.update(dt);
     traitsPlayerTick(this, dt);
     this.pickups.update(dt);
     for (const I of this.interactables) I.update(dt);
@@ -934,6 +939,7 @@ export class Game {
     const z = this.zoneAt(P.pos);
     if (z >= 0) this.zone = z;
     this.env.update(dt, this.camera.position, this.map.palette ? (this.inVault(P.pos) ? 'vault' : (this.zones[this.zone] ? this.zones[this.zone].group : this.env.zone)) : this.inVault(P.pos) ? 7 : this.zone);
+    halt.tick(this.rawDt);
     // audio listener + ambience
     const fwd = new THREE.Vector3(); this.camera.getWorldDirection(fwd);
     this.audio.setListener(this.camera.position, fwd, V3(0, 1, 0));
@@ -1085,7 +1091,7 @@ export class Game {
     { // how far the Blight has crept over this room, and in which strain's colours (NOTES 200): none in the village, more the deeper the room
       const D = this.descent, inV = !!(this.villageRT && this.villageRT.on), S = UNI.surf.value; let z = 0;
       if (D && !inV && D.room > 0 && this.mapId === 6 && !this.noCreep) { const lv = D.level ? D.level.n : D.room; z = D.level && AIR.creep !== null ? AIR.creep : Math.min(0.6, 0.1 + 0.5 * Math.min(1, (lv - 1) / 18));   /* by level: 1 (Bramble Farm) to 19 (the last) */ try { const R0 = D.regionOf(); const s0 = this.strainNow(); if (R0 && s0 !== undefined && this.creepStrain !== s0) { this.creepStrain = s0; const [cap, flesh, glow] = strainRGB(s0); UNI.blCap.value.setRGB(cap[0], cap[1], cap[2]); UNI.blFlesh.value.setRGB(flesh[0], flesh[1], flesh[2]); UNI.blGlow.value.setRGB(glow[0], glow[1], glow[2]); } } catch (e) { /* no region: the default strain */ } }
-      S.z += (z - S.z) * 0.05; S.w = performance.now() / 1000 % 1000;
+      S.z += (z - S.z) * 0.05; S.w = (performance.now() / 1000 - this.halt.lost) % 1000;
       // (NOTES 378) shade is a colour, and each region has its own: the Vale plum, the Wildwood deep green, the Works oxblood, Under the Hill indigo, the Rot bruise; the village violet
       { const own = !inV && D && D.level && ((D.rule && D.rule.shade) || AIR.shade); if (own && !own.c) own.c = shade(own); const q = own ? own.c : inV ? VSHADE : !D || !D.level ? SHADES[5] : D.level.behemoth ? BSHADES[D.level.behemoth] || SHADES[5] : SHADES[D.regionOf() ? (D.level.region ?? 0) : 0] || SHADES[0]; const A = UNI.art.value; UNI.artShade.value.lerp(q[0], 0.06); A.w += (q[1] - A.w) * 0.06; A.z += (q[2] - A.z) * 0.06; }
     }

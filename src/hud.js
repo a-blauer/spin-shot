@@ -374,8 +374,15 @@ export class Hud {
     for (let i = 1; i <= 12; i++) { const a = i / 12 * Math.PI * 2, x = Math.sin(a), y = -Math.cos(a), on = k >= i / 12 - 0.004, q = i % 3 === 0, r0 = R - (q ? 17 : 12) * S, r1 = R - 6 * S; for (const [w, c] of [[(q ? 7.5 : 6) * S, 'rgba(34,18,4,0.55)'], [(q ? 4 : 2.8) * S, on ? '#ffe9a8' : 'rgba(255,214,110,0.32)']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(x * r0, y * r0); g.lineTo(x * r1, y * r1); g.stroke(); } }
     g.restore();
   }
+  // (NOTES 607) time stands still: thirteen strokes round the crosshair, and they go out one by one. t: how much of it is left, T: how long it is
+  drawStill(cx, cy, S, t, T, age) {
+    const g = this.g, N = 13, left = t / T * N, pop = Math.max(0, 1 - age / 0.22), R = (66 + 16 * pop) * S, low = t < 1 ? 0.5 + 0.5 * Math.sin(t * 19) : 0; g.save(); g.translate(cx, cy); g.lineCap = 'round';
+    for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * Math.PI * 2, x = Math.sin(a), y = -Math.cos(a), f = Math.max(0, Math.min(1, left - (N - 1 - i))), q = f > 0 && f < 1, r0 = R - (f > 0 ? 18 : 11) * S, r1 = R; for (const [w, c] of [[9 * S, `rgba(10,18,36,${f > 0 ? 0.62 : 0.34})`], [4.8 * S, f > 0 ? `rgba(${Math.round(190 + 65 * low)},${Math.round(232 - 40 * low)},${Math.round(255 - 130 * low)},${q ? 0.35 + 0.6 * f : 0.96})` : 'rgba(150,176,214,0.22)']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(x * r0, y * r0); g.lineTo(x * r1, y * r1); g.stroke(); } }
+    g.restore();
+  }
   drawCrosshair(game, P, W, H, S) {
     const g = this.g, cx = W / 2, cy = H / 2;
+    if (game.halt && game.halt.on) this.drawStill(cx, cy, S, game.halt.t, game.halt.T, game.halt.T - game.halt.t);
     if (P.noonK > 0) this.drawNoon(cx, cy, S, P.noonK, P.noonFl || 0);
     if (game.vm.scoped) return;
     const ads = game.vm.aimA;

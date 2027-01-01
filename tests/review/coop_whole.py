@@ -57,6 +57,8 @@ async def main():
             del logs[:]
             for pg in (A, B): await pg.evaluate("(n)=>{__Meta.setLevelPick(n);}", n)
             for pg in (A, B): await pg.evaluate("async(k)=>{const D=(__levels().find(q=>q.key===k)||{}),A=__dmh&&window.__ARENAS?__ARENAS[D.arena]:null,F={redroad:['gob1'],fling:['gob1','gob2','gobwolf'],bowl:['gob1','gob2','gob3','gobtiny'],granny:['gob1','gob2','gob3','gobgran'],bigthrone:['gob1','gobking'],harbor:['sea1','sea2'],fleet:['sea1','sea2','seacap'],reef:['sea1','sea2']}[k]||[];for(const q of F)try{await __loadFolk(q);}catch(e){}if(k==='fling')await __loadBoss('B_Skarn');void A;}", key)
+            for q in [x for x in os.environ.get('FOLK', '').split(',') if x]:
+                for pg in (A, B): await pg.evaluate('(q)=>__loadFolk(q)', q)   # (NOTES 607) the bodies of the level's folk: without them a boss made of folk is never moved
             if first:
                 await A.evaluate("async()=>{await __dmh.net.host('Hosty');}"); await A.wait_for_timeout(600); code = await A.evaluate('__dmh.net.code'); await B.evaluate("async(c)=>{await __dmh.net.join(c,'Joiner');}", code); await B.wait_for_timeout(600); first = False
             await A.evaluate("__beginRun()"); await A.evaluate("__sim(20)"); await B.wait_for_timeout(500); await B.evaluate("__beginRun()"); await B.wait_for_timeout(500)

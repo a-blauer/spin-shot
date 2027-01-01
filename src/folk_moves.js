@@ -5,6 +5,8 @@
 import * as THREE from 'three';
 import { FOLK, NB } from './folk.js';
 import { WolfGait } from './wolf.js';
+import { HorseGait } from './horse.js';
+import { KnightGait } from './knight.js';
 import { TinyGait } from './tiny.js';
 import { GrannyGait } from './granny.js';
 import { CapGait } from './captain.js';
@@ -253,4 +255,4 @@ const ROLE = ['Body', 'Body', 'Body', 'Head', 'Head', 'Ears', 'Ears', 'ArmFront'
 const turned = (F) => { const X = []; for (const [r, b, sd] of LIMBS) { const a = (F.spread[r] || 0) * sd * D2R, q = F.at[r]; if (!a || !q) continue; const m = new THREE.Matrix4().makeRotationZ(-a); m.premultiply(new THREE.Matrix4().makeTranslation(q.p[0], q.p[1], q.p[2])); m.multiply(new THREE.Matrix4().makeTranslation(-q.p[0], -q.p[1], -q.p[2])); X[b] = X[b + 1] = X[b + 2] = m; } return X; };
 export const folkFrame = (n) => { FR.n = n; };
 let SEA = null;
-export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : B.creature === 'King' ? new KingGait(B) : B.creature === 'Captain' ? new CapGait(B) : B.creature === 'Siren' ? new SirGait(B) : B.creature === 'Maw' ? new MawGait(B) : /^Clatter/.test(B.creature) ? new ClatGait(B) : new ((SEA || (SEA = { ...seaGaits(Gait), ...boneGaits(Gait) }))[B.creature] || Gait)(B));
+export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Cinder' ? new HorseGait(B) : B.creature === 'Knight' ? new KnightGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : B.creature === 'King' ? new KingGait(B) : B.creature === 'Captain' ? new CapGait(B) : B.creature === 'Siren' ? new SirGait(B) : B.creature === 'Maw' ? new MawGait(B) : /^Clatter/.test(B.creature) ? new ClatGait(B) : new ((SEA || (SEA = { ...seaGaits(Gait), ...boneGaits(Gait) }))[B.creature] || Gait)(B));

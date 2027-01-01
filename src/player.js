@@ -2323,7 +2323,7 @@ export class Player {
     if (fromProc && numColor === WHITE) c = [0.75, 0.55, 1];
     if (crit) c = [1, 0.85, 0.2];
     if (head) c = [1, 0.3, 0.25]; if (mark === 'crit') c = [1, 0.58, 0.12]; else if (mark === 'shield' && !crit) c = [0.74, 0.74, 0.8];
-    if (dealt >= 0.5) G.hud.floater(at.clone().add(V3(Math.random() * 30 - 15, Math.random() * 30 - 15, Math.random() * 30 - 15)), `${Math.round(dealt)}${crit ? '!' : ''}`, c, mark === 'crit' ? 1.4 : mark === 'shield' ? 0.9 : crit || head ? 1.3 : 0.95, mark);   // (NOTES 295) a sliver under half a point showed as "0"
+    if (E.haltK) G.halt.mark(E, dealt, at, crit || head); else if (dealt >= 0.5) G.hud.floater(at.clone().add(V3(Math.random() * 30 - 15, Math.random() * 30 - 15, Math.random() * 30 - 15)), `${Math.round(dealt)}${crit ? '!' : ''}`, c, mark === 'crit' ? 1.4 : mark === 'shield' ? 0.9 : crit || head ? 1.3 : 0.95, mark);   // (NOTES 295) a sliver under half a point showed as "0"
     if (!fromProc && !killed) this.addMoney(Math.max(1, Math.round(10 * Math.min(1, procCoef * 1.5))) + moneyPerHit, true);
     if (crit && this.S.CritHeal) this.combatHeal(this.S.CritHeal);
     if (!killed && E.elite && !E.isBoss && this.S.EliteExecute && E.health < E.maxHealth * Math.min(0.3, this.S.EliteExecute)) { G.hud.floater(E.pos.clone().add(V3(0, 60, 0)), 'CULLED', [1, 0.2, 0.25], 1.2); E.kill(this, false); }

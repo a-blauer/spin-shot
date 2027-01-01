@@ -168,7 +168,7 @@ export class Projectiles {
   update(dt) {
     const G = this.game, player = G.player;
     for (const P of this.list) {
-      if (P.done) continue;
+      if (P.done || (P.hostile && G.halt.on)) continue;   // (NOTES 607) what was thrown at you hangs there
       P.age += dt;
       if (P.ghost && P.gb) { if (P.age > 9) this.kill(P); else this.ghostBoom(P, dt); continue; }
       if (P.ghost && P.gh) { this.ghostHaul(P, dt); continue; }

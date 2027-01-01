@@ -44,6 +44,7 @@ export class Enemy {
     this.digT = this.thinkAcc = this.physAcc = this.animAcc = this.lodDt = this.shockT = this.markUntil = this.vulnT = this.pinT = this.tetherUntil = this.sgVenom = this.dropV = this.faceR = this.sawT = this.pgT = this.stuckSum = this.wallT = this.slideT = this.pennedT = this.sideT = this.rayY = this._fd = this.upT = -0; this.hdAt = -9.5;
     this.lodN = this.physN = this.inT = this.inWall = this.lode = this.statN = this.launched = 0; this.hurry = this.lodFar = this.noProg = this.lnOk = this.losV = this.kcOk = this.offCell = this.backing = this.dotHit = this.dotRaw = this.weakK = this.airUp = this.variant = this.hiAt = false;
     this.dartDir = this.remote = this.cs = this.note = this.lnV = this.lkP = this.aimAt = this.swoop = this.collides = this.losAt = this.lpAt = this.lpSee = this.raidShape = this.near = this.armorK = this.mount = this.raidHeart = this.bub = this.diveK = this.heldV = this.bossMoveOverride = this.sgBuf = this.tetherTo = this.pinAt = this.doing = this.footP = undefined;
+    this.haltK = this.haltSum = this.haltHp = 0; this.haltDue = this.haltHead = false; this.haltBy = this.haltV = this.haltTint = this.haltRim = null;   // (NOTES 607)
     this.stance = this.pgPos = this.anchorAt = this.stuckAt = this.slideTo = this._netHit = this.dotPeer = this._role = this.rayRole = this.dropTo = this.fromSpawner = this.highT = this.jumper = this.squad = this.carrier = this.champion = this.boss = this.bodyPending = this.emergeDur = this.surface = this.act = undefined;
     this.backT = this.beatT = this.goneT = this.spT = this.rollT = this.rollCd = this.fallT = this.cowT = this.cut2 = this.door = this.doorS = this.turnK = -0; this.pud = this.ghost = this.noLoot = this.noPay = this.risen = this.headKill = this.backS = this.grown = this.kinIn = this.smoked = this.roll = false; this.k = this.flung = this.swingAt = this.hitMark = this.lkK = this.size0 = this.rider = this.growT = undefined;   /* (NOTES 605) and what the folk of the other realms come to have */
     this.defIndex = Math.max(0, Math.min(DATA.enemies.length - 1, defIndex));
@@ -970,6 +971,7 @@ export class Enemy {
     }
     const dealt = dmg;
     if (this.shield > 0) { const k = this.hitEl === 'shock' ? 3 : 1, a = Math.min(this.shield, dmg * k); this.shield -= a; dmg -= a / k; }   // (NOTES 263) lightning tears a shield three times as fast
+    if (this.haltK) { this.haltBy = this._netHit || null; this.haltHead = !!headshot; }
     if (this.holdHp > 0) dmg = Math.min(dmg, Math.max(0, this.health - this.holdHp));   // (NOTES 379) the fight says when she may die
     const before = this.health;
     this.health -= dmg;
@@ -1001,7 +1003,7 @@ export class Enemy {
 
   // a boss on its way down: it bursts here and there along the body, quicker and quicker, and then all at once
   fallApart(dt) {
-    if (this.raidHeart || this.boss.mech === 'captain' || this.boss.mech === 'siren' || this.boss.mech === 'skarn' || this.boss.mech === 'granny') { if (this.deathAge > 2.05) { this.puppet.visible = false; this.remove = true; } return; }   // (NOTES 572) a Behemoth's end is its fight's own to show: no ball of fire in the middle of it
+    if (this.raidHeart || this.boss.mech === 'captain' || this.boss.mech === 'siren' || this.boss.mech === 'headless' || this.boss.mech === 'skarn' || this.boss.mech === 'granny') { if (this.deathAge > 2.05) { this.puppet.visible = false; this.remove = true; } return; }   // (NOTES 572) a Behemoth's end is its fight's own to show: no ball of fire in the middle of it
     const G = this.game, at = this.feet(), h = this.puppet.heightCm || 300, r = (this.puppet.bodyR || 100) * 1.1, BP = this.puppet.parts.find((P) => P.role === 'Body' && P.visible), mid = BP ? this.puppet.partWorld(BP) : at, sap = this.sap, gl = sap ? sap.glow : [1, 0.6, 0.3];
     this.burstT -= dt;
     if (this.burstT <= 0 && this.deathAge < 1.9) {
@@ -1017,6 +1019,7 @@ export class Enemy {
   }
   kill(killer, headshot) {
     if (this.dead || (this.remote && !this.netDying)) return;
+    if (this.haltK) { this.health = Math.min(this.health, 1); this.haltHead = !!headshot; this.haltBy = this._netHit || null; return; }   // (NOTES 607) not before time goes on
     this.dead = true; this.headKill = !!headshot;
     if (this.isBoss && this.boss.tier) deathX(this);
     const G = this.game, loc = this.pos.clone();
@@ -1038,7 +1041,7 @@ export class Enemy {
       G.fx.withSap(this.sap, () => G.fx.gibs(loc, this.bodyColor, this.bodyScale, this.isBoss ? 34 : this.elite ? 16 : 10));
       this.puppet.visible = false;
       G.audio.playAt('S_Gib', loc, 1, 1, 0.1);
-    } else if (this.bossFall && (this.boss.mech === 'captain' || this.boss.mech === 'siren' || this.boss.mech === 'skarn' || this.boss.mech === 'granny')) {   // (NOTES 577, 579) the level shows it: he only falls off his wolf (rules_fling.js)
+    } else if (this.bossFall && (this.boss.mech === 'captain' || this.boss.mech === 'siren' || this.boss.mech === 'headless' || this.boss.mech === 'skarn' || this.boss.mech === 'granny')) {   // (NOTES 577, 579) the level shows it: he only falls off his wolf (rules_fling.js)
       this.puppet.startDeath(hitDir);
     } else if (this.bossFall) {
       G.fx.withSap(this.sap, () => { G.fx.gibs(loc, this.bodyColor, this.bodyScale, 10); G.fx.bloodBurst(loc, 240, this.sap ? this.sap.flesh : undefined); });

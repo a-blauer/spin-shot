@@ -108,6 +108,7 @@ export class Fx {
     FT.value = (FT.value + dt) % 1000; this.waves.update(dt); this.bolts.update(dt); this.puffs.update(dt, this.game.camera && this.game.camera.position); this.chips.update(dt, this.game.camera && this.game.camera.position);
     this.tickPins(dt); const keep = [];
     for (const P of this.parts) {
+      if (P.hang) { keep.push(P); continue; }   // (NOTES 607) time stands still
       if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
       P.age += dt;
       if (P.age >= P.life) continue;
