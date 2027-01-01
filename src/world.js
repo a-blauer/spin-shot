@@ -127,11 +127,10 @@ const HEWN = [
 export const hewnOf = (key) => { const L = HEWN.filter((q) => q[0].test(key)); return L.length ? L : null; };   // more than one may fit: a corner goes by the first whose colours it has
 // everything a shape is drawn with, by its name and by what its corners say (hewn 2: for what moves)
 export const geoLook = (g, moves = false) => { const U = g.userData; return { ...(U.gold ? { gold: true } : {}), ...lookOf(U.shape || ''), ...(U.grain ? { grain: 1 } : {}), ...(U.cut ? { cut: 1 } : {}), ...(U.hewn ? { hewn: moves ? 2 : 1 } : {}), ...(U.camp ? { camp: 1 } : {}) }; };
-export function shapeId(key, build) {
-  let id = SHAPES.get(key); if (id !== undefined) return id;
+function fill(g, key, build) {
   const { pos, col, idx, kind, lod, grn, cut, mat, noShade } = build(), v = new Float32Array(pos.length);
   for (let i = 0; i < pos.length; i += 3) { v[i] = pos[i]; v[i + 1] = pos[i + 2]; v[i + 2] = pos[i + 1]; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('position', new THREE.BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); g.userData.shape = key; if (noShade) g.userData.noShade = true;
   // (NOTES 364) what each corner is, for the world shader: 1 leaves (propkit.js marks them), 2 open water (the level's streams,
   // ponds and pools by name: corners that face up and are blue or green-black, so the mud and stone round them stay dry)
@@ -143,7 +142,22 @@ export function shapeId(key, build) {
   if (cut) { const L = lookOf(key); if ((!L.bark || L.only) && !L.rock && !L.wall && !g.userData.water) { g.setAttribute('aCut', new THREE.BufferAttribute(cut, 4)); g.userData.cut = true; } }
   { const Hs = hewnOf(key), n = pos.length / 3; if (Hs || mat) { const A = new Uint8Array(n * 4); let any = false; for (let i = 0; i < n; i++) { const H = Hs && !(mat && mat[i]) && !(kind && kind[i] > 0.3) ? Hs.find((q) => q[2](col[i * 3], col[i * 3 + 1], col[i * 3 + 2])) : null, m = mat && mat[i] ? mat[i] : H ? H[1] : 0; if (m) { A[i * 4] = m; any = true; if (m > 22.5 && m < 25.5) g.userData.camp = true; } } if (any) { g.setAttribute('aMat', new THREE.BufferAttribute(A, 4)); g.userData.hewn = true; } } }
   if (grn && lookOf(key).bark) { g.setAttribute('aGrn', new THREE.BufferAttribute(grn, 3)); g.userData.grain = true; }
-  id = GEOS.push(g) - 1; SHAPES.set(key, id); return id;
+  return g;
+}
+export function shapeId(key, build, level = false) {   // level: it is part of a level as it is built, and may sleep (below). Never for what the rules make while one plays: how that is made holds on to the whole rule, creatures and all
+  let id = SHAPES.get(key); if (id !== undefined) return id;      // (if somebody else made it first, it stays awake: it might have been made in another way)
+  const g = fill(new THREE.BufferGeometry(), key, build); if (level) g.userData.again = () => fill(g, key, build); id = GEOS.push(g) - 1; SHAPES.set(key, id); return id;
+}
+// (NOTES 610) The shapes of a level stayed in memory for good once one had been there, some fifty megabytes a level. Now they go to sleep when it is left behind: corners and triangles are thrown away, the name and how it is made stay.
+// Whoever asks for them (three.js as it draws, a thrown pumpkin that looks like the one in the village) wakes the shape: it is made again, the same to the last corner
+const ASLEEP = new WeakSet(), PARTS2 = ['attributes', 'index'];
+export function wakeShape(g) {
+  if (!ASLEEP.has(g)) return false; ASLEEP.delete(g); for (const k of PARTS2) Object.defineProperty(g, k, { value: k === 'index' ? null : {}, writable: true, configurable: true, enumerable: true });
+  const U = g.userData; delete U.lod; g.setDrawRange(0, Infinity); U.again(); return true;
+}
+export function sleepShape(g) {
+  const U = g.userData; if (!U.again || ASLEEP.has(g)) return false; g.dispose(); ASLEEP.add(g); if (U.coarse) U.coarse.dispose(); delete U.coarse; delete U.guard; delete U.hulls;   /* what was worked out from its corners: shadow.js, guard.js */
+  for (const k of PARTS2) Object.defineProperty(g, k, { configurable: true, enumerable: true, get() { wakeShape(g); return g[k]; }, set(v) { wakeShape(g); g[k] = v; } }); return true;
 }
 
 export class World {
@@ -292,7 +306,7 @@ export class World {
   Oct(center, size, color, collide = true, nav = true, rot = null) { this.AddInstance(7, center, size, rot || R(0, 0, 0), color, collide, false, nav); }
   Ring(center, size, color, rot = null) { this.AddInstance(8, center, size, rot || R(0, 0, 0), color, false, false, false); }
   // a sculpted shape (see shapeId) at `center`, turned by rot, scaled by s (a number or a UVec), tinted by color
-  Shape(key, build, center, rot = null, color = 0xffffff, s = 1, glow = false) { this.AddInstance(shapeId(key, build), center, typeof s === 'number' ? V(s, s, s) : s, rot || R(0, 0, 0), color, false, glow, false); }
+  Shape(key, build, center, rot = null, color = 0xffffff, s = 1, glow = false) { this.AddInstance(shapeId(key, build, true), center, typeof s === 'number' ? V(s, s, s) : s, rot || R(0, 0, 0), color, false, glow, false); }
   // local-frame helper: position from an object's base, yaw and a local offset
   L(base, yaw, x, y, z) { return base.add(R(0, yaw, 0).RotateVector(V(x, y, z))); }
   // (NOTES 457) a level's ground runs on a long way past its edges, for the eye. What can be stood on stops a little past them (this.edge, set
@@ -1023,7 +1037,10 @@ export class World {
   offCard(c) {
     if (!(c >= 0)) return; const home = this.chunked; if (c !== home) this.lastLv = c; const keep = (q) => { const k = Math.floor(q); return k === c || k === home || k === this.lastLv; }, live = new Set();
     for (const m of this.chunkMeshes || []) if (keep(m.userData.chunk)) { live.add(m.geometry); m.userData.off = false; }
-    for (const m of this.chunkMeshes || []) { if (keep(m.userData.chunk) || m.userData.off) continue; m.userData.off = true; if (m.isInstancedMesh) m.dispose(); if (!live.has(m.geometry)) m.geometry.dispose(); }
+    for (const m of this.chunkMeshes || []) { if (keep(m.userData.chunk) || m.userData.off) continue; m.userData.off = true; if (m.isInstancedMesh) m.dispose(); if (!live.has(m.geometry)) { m.geometry.dispose(); (this.left || (this.left = new Set())).add(m.geometry); } }
+    // (NOTES 610) what nobody in the picture has any more goes to sleep; what stands where we are going is woken now, and not when it is first seen
+    const own = new Set(this.chunkMeshes || []), used = new Set(live); if (this.left && this.left.size) { this.scene.traverse((o) => { if (o.geometry && !own.has(o)) used.add(o.geometry); }); for (const g of this.left) if (!used.has(g)) sleepShape(g); this.left.clear(); }
+    for (const g of live) wakeShape(g);
   }
   showChunk(c) {
     if (c >= 0 && c !== this.lxShown) { this.letGo(c); this.offCard(c); this.side = 0; }

@@ -72,7 +72,7 @@ let busy = [], made = null, rest = 3, queue = null, for_ = -1, had = 0; const se
 export function warmIdle(game, dt, arena) {
   const R = game.renderer; if ((rest -= dt) > 0 || !R.extensions.has('KHR_parallel_shader_compile')) return;
   if (busy.length) { busy = busy.filter((m) => !done(R, m)); if (busy.length) { rest = 0.1; return; } if (made) drawOnce(game, [made]); made = null; rest = 0.05; return; }   // (NOTES 553) and drawn with, here, where nothing is going on: most of it need not be waited for behind the first loading screen
-  const A = game.world.chunkMeshes || []; if (!queue || for_ !== arena || A.length !== had) { for_ = arena; had = A.length; const o = (m) => (m.userData.chunk === arena ? -1 : m.userData.chunk); queue = sorts([...A.slice().sort((a, b) => o(a) - o(b)), ...spare], new Set()).filter((q) => !seen.has(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : ''))); }
+  const A = game.world.chunkMeshes || []; if (!queue || for_ !== arena || A.length !== had) { for_ = arena; had = A.length; const o = (m) => (m.userData.chunk === arena ? -1 : m.userData.chunk); queue = sorts([...A.filter((m) => !m.userData.off).sort((a, b) => o(a) - o(b)), ...spare], new Set()).filter((q) => !seen.has(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : ''))); }
   const q = queue.shift(); if (!q) { const n = spare.length; if (more()) { queue = sorts(spare.slice(n)); rest = 0.05; return; } rest = 4; return; } seen.add(q.material.id + (q.isInstancedMesh ? 'i' : '') + (q.instanceColor ? 'c' : '')); busy = ask(game, [q]); made = q; rest = 0.14;
 }
 if (typeof window !== 'undefined') window.__fadeOf = fadeOf;   // (for tests/review/late_use.py)
