@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { DATA, lin } from './data.js';
 import { ST } from './folk_moves.js';
 import { seaKin, seep } from './kin_sea.js';
+import { boneKin } from './kin_bone.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), R = Math.random, rnd = (a, b) => a + R() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pick = (L) => L[Math.floor(R() * L.length)];
 const flat = (v) => { const l = Math.hypot(v.x, v.z); return l > 1e-4 ? V3(v.x / l, 0, v.z / l) : V3(0, 0, 0); }, side = (d) => V3(-d.z, 0, d.x);
 const floor = (G, at) => { const h = G.phys.raycastDown(V3(at.x, at.y + 260, at.z), 1800, true); return h ? h.point : V3(at.x, at.y - 90, at.z); };
@@ -12,7 +13,7 @@ const all = (G) => [G.player, ...G.net.ghosts.values()].filter((T) => !T.dead);
 let INDEX = null; export const defOf = (model) => { if (!INDEX) INDEX = new Map(DATA.enemies.map((e, i) => [e.folk ? e.model : '', i])); return INDEX.has(model) ? INDEX.get(model) : -1; };
 export const stance = (E, n) => { if (!n) E.stance = null; else if (!E.stance || E.stance.n !== n) E.stance = { n, t: 0 }; };
 export const stanceNo = (E) => (E.stance ? Math.max(0, ST.indexOf(E.stance.n)) : 0);
-const SMALL = new Set(['Basher', 'Nipper', 'Slinger', 'Slicer', 'Digger', 'Finling', 'Puffer']), is = (E, m) => E.def.model === m;
+const SMALL = new Set(['Basher', 'Nipper', 'Slinger', 'Slicer', 'Digger', 'Finling', 'Puffer', 'Candlehead']), is = (E, m) => E.def.model === m;
 const cry = (E, s, v = 0.8, p = 1) => E.game.audio.playAt(s, E.pos, v, p * rnd(0.92, 1.1), 0.06);
 const knock = (E, role, v) => { const B = E.puppet, P = B && B.parts.find((q) => q.role === role); if (P && P.visible && !P.fly && B.feet) B.fling(P, B.partWorld(P), v); };
 const LATER = []; const later = (G, t, f) => LATER.push({ G, t: G.time + t, f });
@@ -188,6 +189,7 @@ export function grow(Q) {
 }
 
 { const Q = seaKin({ stance, cry, prop, floor, all, flat, side, rnd, clamp, defOf, is, later, boom, panic }); const say = () => 'S_SeaTalk' + Math.floor(Math.random() * 4), T = { Finling: [say, 0.6, 0.95, 1.2], Puffer: [say, 0.55, 0.62, 0.74], Eel: [say, 0.6, 0.55, 0.66], Harpooner: [say, 0.65, 0.5, 0.6], Brinewitch: [say, 0.6, 0.8, 0.92], Angler: ['S_AngGrunt', 0.8, 0.92, 1.08], Sharkman: ['S_ShaGrowl', 0.7, 0.92, 1.08], Pincher: ['S_CrabSnap', 0.35, 1.1, 1.3], Hoarder: ['S_HoaRattle', 0.6, 0.9, 1.1], Jelly: null }; for (const k in Q) { Q[k].dig = seep; Q[k].talk = T[k] || null; } Object.assign(KIN, Q); }   // (NOTES 584) the seafolk
+{ const Q = boneKin({ stance, cry, prop, floor, all, flat, side, rnd, clamp, defOf, is, later, boom, panic, knock }), rat = () => 'S_RatTalk' + Math.floor(Math.random() * 3), can = () => 'S_CanMutter' + Math.floor(Math.random() * 3), T = { Rattler: [rat, 0.6, 0.94, 1.14], BoneHound: ['S_HouGrowl', 0.6, 0.92, 1.1], Headpitcher: [rat, 0.6, 0.74, 0.86], GraveGuard: [rat, 0.7, 0.58, 0.68], Moneybones: [rat, 0.5, 1.1, 1.25], Candlehead: [can, 0.6, 0.95, 1.1], Chanter: [can, 0.7, 0.78, 0.86], CenserMonk: [can, 0.6, 0.7, 0.8], Pallbearer: ['S_PalGrunt', 0.8, 0.94, 1.06], Mourner: ['S_MouSob', 0.6, 0.94, 1.08] }; for (const k in Q) Q[k].talk = T[k] || null; Object.assign(KIN, Q); }   // (NOTES 605) the dead and the Candleheads
 export const kinOf = (D) => (D.folk ? KIN[D.model] || {} : null);
 // before it decides anything else. Returns true when what it does this time is settled here
 export function kinThink(E, dt, C) {
@@ -200,6 +202,7 @@ export function kinThink(E, dt, C) {
 export function kinTick(E, dt) {
   const K = E.kin; if (E.stance) E.stance.t += dt;
   if (!E.kinIn) { E.kinIn = true; if (!E.remote && K.born) K.born(E); }
+  if (K.smoke && !E.smoked && E.puppet) { const k = E.emerge > 0 ? E.emerge / (E.emergeDur || 1.5) : 0; E.puppet.visible = k < 0.42; if (k <= 0) E.smoked = true; }      // (NOTES 605) first there is only the smoke
   if (E.growT !== undefined && E.growT < 1) { E.growT = Math.min(1, E.growT + dt / 0.55); const t = E.growT, s = 1 + 0.45 * (1 - (1 - t) ** 3) + 0.10 * Math.sin(t * Math.PI * 3) * (1 - t); sized(E, s); }
   if (E.flung && !E.remote) { const F = E.flung; F.t += dt; const u = Math.min(1, F.t / F.T); E.heldT = E.game.time + 0.2; E.pos.set(F.a.x + (F.b.x - F.a.x) * u, F.a.y + (F.b.y - F.a.y) * u + 4 * u * (1 - u) * (F.arc !== undefined ? F.arc : 120 + 0.16 * F.a.distanceTo(F.b)), F.a.z + (F.b.z - F.a.z) * u); if (E.dead) { if (F.H) F.H.damage = 0; E.flung = null; } else if (u >= 1) { E.flung = null; E.heldT = 0; E.collides = true; E.grounded = true; E.vel.set(0, 0, 0); E.fallT = 0.5; E.game.fx.dust(E.feet(), lin(0.45, 0.35, 0.25), 80); } }
   if (E.mount && !E.remote) { if (E.mount.dead || E.mount.remove) KIN.Lancer.thrown(E); else KIN.Lancer.sit(E); }

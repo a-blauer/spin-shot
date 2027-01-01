@@ -224,6 +224,7 @@ export const Net = {
   targetOf(E) {
     const P = this.game.player;
     { const L = this.game.descent && this.game.descent.rule && this.game.descent.rule.lure; if (L && !E.isBoss && L.until > this.game.time && E.pos.distanceTo(L.pos) < L.r) return L.target; }   // (NOTES 377)
+    if (!E.isBoss) { const Q = this.game.descent && this.game.descent.rule, T = Q && Q.lureFor ? Q.lureFor(E) : null; if (T) return T; }   // (NOTES 605) the dead who fight for you (raised.js)
     { const L = P.lure; if (L && L.until > this.game.time && E.pos.distanceTo(L.pos) < L.r) return L.target; }   // Decoy and Smoke Step
     if (this.role !== 'host' || !this.ghosts.size) return P;
     for (const G of this.ghosts.values()) { const L = G.lure; if (L && L.until > this.game.time && E.pos.distanceTo(L.pos) < L.r) return L.target; }

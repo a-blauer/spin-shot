@@ -2315,7 +2315,7 @@ export class Player {
       if (head) this.play('S_Headshot', 0.75, 1, 0.06); else if (crit || mark === 'crit') this.play('S_Crit', mark === 'crit' ? 0.75 : 0.55, 1, 0.06);
       // (NOTES 411) the hit is as heavy as what made it: the body is shoved, the sound is lower and fuller, some guns add a voice of their own
       const T = this.meleeHitting ? touchOf(null) : touchOf(this.slot && this.slot.def >= 0 ? this.W : null), hw = T.w * (head ? 1.25 : 1) * (fromProc ? 0.5 : 1); if (dir && E.puppet && E.puppet.jolt) E.puppet.jolt(dir.x, dir.z, hw);
-      if (mark === 'shield') G.audio.playAt('S_HitWall', at, 0.5, 1.55, 0.12); else G.audio.playAt(Math.random() < 0.5 ? 'S_HitFlesh' : 'S_HitFlesh2', at, 0.6 + 0.22 * Math.min(1.6, T.w), clamp(1.24 - 0.26 * T.w, 0.72, 1.24), 0.1);
+      if (mark === 'shield') G.audio.playAt('S_HitWall', at, 0.5, 1.55, 0.12); else G.audio.playAt(E.kin && E.kin.hitS ? E.kin.hitS : Math.random() < 0.5 ? 'S_HitFlesh' : 'S_HitFlesh2', at, 0.6 + 0.22 * Math.min(1.6, T.w), clamp(1.24 - 0.26 * T.w, 0.72, 1.24), 0.1);
       if (T.snd && !fromProc && G.time - (this.sndT || -9) > 0.07) { this.sndT = G.time; G.audio.playAt(T.snd[0], at, T.snd[1], T.snd[2], 0.08); }
       this.play('S_HitMarker', 0.35, killed ? 0.8 : 1, 0.04);
     }

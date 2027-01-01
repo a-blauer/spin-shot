@@ -4,7 +4,7 @@
 from gob_kit import *
 import folk_whole as fw
 EARTH = hexc(0x4a3a28); WAX, WAXD, WAXL = hexc(0xe6d6a8), hexc(0xb89a62), hexc(0xf6ecc8); EMB = (hexc(0xff8a2a), hexc(0xffd66a)); DEEP = hexc(0x1c100c); BNT = hexc(0xe2d2a0)
-BONES_DYE = [0xe6d8b2, 0xd8c69a, 0xeee2c4, 0xccb88c]
+BONES_DYE = [0xe9e1cc, 0xddd3ba, 0xf1ebdd, 0xd2c7a8]
 fw.SOFT.update({'rib': 0.16, 'vert': 0.30, 'bone': 0.34, 'knob': 0.42, 'brow': 0.80, 'zyg': 0.34, 'sock': 0.0, 'gash': 0.0, 'sternum': 0.30, 'pelvis': 0.45, 'bfinger': 0.02, 'tcav': 0.0})
 
 def bpaint(M, tone=0, dirt=0.0, y0=0.0, y1=30.0, k=1.0):

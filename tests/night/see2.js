@@ -1,0 +1,12 @@
+try{
+const c=A.c,H=(x,y)=>A.terrain?A.terrain.H(x,y):0,log=window.__LOG=[],X=(x)=>c[0]+x,Z=(y)=>c[1]+y;D.stageN=0;g.toSpawn=0;g.pickSpawn=()=>null;for(const E of g.enemies)if(!E.dead)E.kill(P,false);sim(1);P.god=true;
+const R=D.rule,L=R.lamps.L;const face=(p)=>{P.yaw=Math.atan2(-(p.x-P.pos.x),-(p.z-P.pos.z));P.pitch=Math.atan2(p.y-P.pos.y-55,Math.hypot(p.x-P.pos.x,p.z-P.pos.z));};
+P.pos.set(X(0),0,Z(-9300));P.pos.y=H(P.pos.x,P.pos.z)+92;sim(0.5);
+{const e=L[0],p=e.p;await shot('lamp ready',[p.x-120,p.y-20,p.z-190,p.x,p.y-10,p.z]);R.lamps.light(0,null);sim(0.9);await shot('lamp burning',[p.x-120,p.y-20,p.z-190,p.x,p.y-10,p.z]);e.st=2;e.e=0;sim(1);}
+const idx=(m)=>__DATA.enemies.findIndex(e=>e.model===m);P.pos.set(c[0],0,c[1]-2600);P.pos.y=H(P.pos.x,P.pos.z)+92;sim(0.4);const Z0=P.pos.clone();
+const spawn=(m,y,k=1,x=0)=>{const p=V(Z0.x+x,0,Z0.z+y);p.y=H(p.x,p.z)+100;const E=g.spawnEnemy(idx(m),p,false,-1,1,k,0,true);if(E){E.emerge=0;E.noLoot=true;}return E;};
+const near=(E,r=430,up=60,front=0.5)=>{const a=E.pos,b=P.pos,d=b.clone().sub(a);d.y=0;d.normalize();const n=V(-d.z,0,d.x);return [a.x+n.x*r+d.x*r*front,a.y+up,a.z+n.z*r+d.z*r*front,a.x+d.x*30,a.y-10,a.z+d.z*30];};
+{const E=spawn('GraveGuard',620);sim(0.5,()=>face(E.pos));await shot('guard',near(E,330,40,0.9));let n=0;const d=()=>P.pos.clone().sub(E.pos).setY(0).normalize().negate();while(E.door>0&&n<80){E.takeHit(E.maxHealth*0.05,E.pos.clone().add(V(0,10,0)),d(),false);n++;sim(0.03,()=>face(E.pos));}log.push('guard: hits until the lid broke '+n+', health left '+(E.health/E.maxHealth).toFixed(2));sim(0.06);await shot('lid breaks',near(E,330,40,0.9));sim(0.25);await shot('lid flies',near(E,330,40,0.9));sim(0.7,()=>face(E.pos));await shot('angry',near(E,330,40,0.9));E.kin={};E.kill(P,false);sim(1);}
+{const F=[];for(let i=0;i<16;i++)F.push(spawn('Rattler',1500+40*i,1,-700+90*i));const E=spawn('Chanter',900);let t=0;while(t<20&&!(E.stance&&E.stance.n==='cast')){sim(0.05,()=>{face(E.pos);for(const q of F)if(!q.dead&&q.pos.distanceTo(P.pos)<700)q.pos.z+=300;});t+=0.05;}log.push('chanter casts after '+t.toFixed(1)+', alive '+g.enemies.filter(e=>!e.dead).length);let q=0;for(const x of [0.3,0.9,1.5,2.4]){sim(x-q,()=>face(E.pos));q=x;await shot('chanter '+x+' alive '+g.enemies.filter(e=>!e.dead).length,near(E,460,90,0.9));}}
+return log;
+}catch(e){return ['TOP '+String(e&&e.stack||e).slice(0,600),...(window.__LOG||[])];}

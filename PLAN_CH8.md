@@ -1,7 +1,7 @@
 # Chapter 8: The Long Night (levels 36 to 40, region 7). Undead, skeletons, cultists
 User, 2026-12-31 11:33: "After the sea chapter, let's make a spooky themed one that's undead, skeletons, cultists and such." And 12-29 14:00, for every chapter past 25: all enemies new, harder with every level, "Keep in mind all that we learned and what our standard is visually and mechanically for our game. These should be built just as well." New since then (12-31 14:33): few flyers at once, more big elites, not many elites in number.
 
-Written 2026-12-31 16:30, before building. Nothing here is built yet.
+Written 2026-12-31 16:30, before building. Built so far: 36 (NOTES 605). Chanter and Censer Monk are made and come in with 37.
 
 ## The thread through it
 In the moor country of Gravemoor the sun has not come up for weeks. A cult, the Candleheads, has put out every other light, so that the dead can walk. They are after one thing: a giant lies under the hill, and a giant needs a crown of his size. King Pipsqueak's is the only one there is; that is why the hands of bone came out of the sand at the end of level 35. The cult carries the crown through the whole chapter, always one place ahead of you (in 36 and 37 in the distance, a procession of candles; in 39 it hangs on chains over the altar), and now and then somebody screams out of it: the king is still in there. In 40 the giant puts it on. At the end the sun comes up.

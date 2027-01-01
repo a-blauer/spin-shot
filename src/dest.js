@@ -43,6 +43,7 @@ import { buildBowl, bowlAir } from './ch6_bowl.js';
 import { buildGranny, grannyAir } from './ch6_granny.js';
 import { buildThrone, throneAir } from './ch6_throne.js';
 import { buildWrecks, wrecksAir } from './ch7_wrecks.js';
+import { buildHollow, hollowAir } from './ch8_hollow.js';
 import { buildHarbor, harborAir } from './ch7_harbor.js';
  import { buildFleet, fleetAir } from './ch7_fleet.js';
 import { buildReef, reefAir } from './ch7_reef.js';
@@ -154,6 +155,9 @@ export const DEST_DEFS = [
   // (NOTES 602) Low tide at sunrise. A hermit crab as wide as a house front lives in one of the wrecks (oldclatter.js). after: the level it comes behind
   { key: 'wrecks', behemoth: 'clatter', foe: 'Old Clatter', after: 'stage', pw: 42, region: 6, name: 'The Beach of Wrecks', hx: 5200, hy: 5400, H: 5200, flip: 1, bed: 'S_AmbWrecks', build: buildWrecks, ambient: wrecksAir, folk: ['gobking', 'seaclat'],
     air: { own: true, dusk: 0.8, creep: 0, sky: 0x46549c, fog: 0xe4a4a2, fogStart: 6500, fogDensity: 0.000024, fogMax: 0.56, sun: [0.80, 0.34, 0.40], lit: [0.98, 0.84, 0.89, 1.02], shadow: [0.40, 0.40, 0.66, 0.88], sprite: [1.02, 0.98, 0.96], shade: [0.27, 0.27, 0.40, 0.3, 1.2] } },
+  // (NOTES 605) Chapter 8: the dead. The last village with lights in it, at dusk, its churchyard, the hill with the crypts (rules_hollow.js)
+  { key: 'hollow', horde: 0.8, pw: 43, region: 7, name: 'Lantern Hollow', hx: 5200, hy: 11700, H: 4800, flip: 1, bed: 'S_AmbHollow', build: buildHollow, ambient: hollowAir, cast: { s: ['Rattler', 'Rattler', 'BoneHound'], m: ['Rattler', 'Candlehead', 'Headpitcher', 'GraveGuard'], h: ['Pallbearer'], f: ['Mourner'], gold: ['Moneybones'], hv: 0.085, cap: { Pallbearer: 4, GraveGuard: 6, Headpitcher: 9, BoneHound: 14, Candlehead: 12, Mourner: 3 } }, folk: ['bon1', 'cul1'],
+    air: { own: true, dusk: 0.9, creep: 0, sky: 0x54407e, fog: 0xe89058, fogStart: 4600, fogDensity: 0.00004, fogMax: 0.66, sun: [0.62, -0.42, 0.40], lit: [1.28, 0.93, 0.64, 1.04], shadow: [0.46, 0.39, 0.62, 0.87], sprite: [1.03, 0.92, 0.86], shade: [0.30, 0.22, 0.36, 0.3, 1.2] } },
 ];
 // (NOTES 462) five to a row, each row as deep as its deepest map and each column as wide as its widest (they were squares of 20,000 before)
 const COLX = [], ROWY = []; { const wide = (c) => Math.max(...DEST_DEFS.filter((_, i) => i % 5 === c).map((D) => D.hx)), deep = (r) => Math.max(...DEST_DEFS.filter((_, i) => Math.floor(i / 5) === r).map((D) => D.hy)); let x = 0, y = -10800; for (let c = 0; c < 5; c++) { if (c) x += wide(c - 1) + APART + wide(c); COLX.push(x); } for (let r = 0; r * 5 < DEST_DEFS.length; r++) { y -= deep(r); ROWY.push(y); y -= deep(r) + APART; } }

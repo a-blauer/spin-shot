@@ -5,7 +5,7 @@
 // fetched when a level that has them in it is entered. What a creature wears comes in several colours: its skin and its cloth are dyed as it is born (DYES).
 import * as THREE from 'three';
 import { G as UNI, LXU, LX_GLSL } from './render.js';
-import { CARVE2, CARVE1S, SKIN3, HIDE3 } from './carve2.js';
+import { CARVE2, CARVE1S, SKIN3, HIDE3, WAX3 } from './carve2.js';
 import { getParts } from './puppet.js';
 import { BLIGHT } from './blight.js';
 import { SunShadow } from './shadow.js';
@@ -15,6 +15,8 @@ const rgb = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) /
 // skin, cloth: one of each is picked for each creature. sap: what comes out of it when it is hit
 const DYES = {
   gob: { skin: [0x6f9a46, 0x5f8e4a, 0x7f9a40, 0x528a58, 0x7c9450, 0x648a3c], cloth: [0x9a4a32, 0x7c5a34, 0x5e6a4a, 0x8a6a2e, 0x5c4a66, 0x3e5a62, 0x86402e], eye: 0xffc83a, sap: 0x7aa03c },
+  bon: { skin: [0xe6d8b2, 0xd8c69a, 0xeee2c4, 0xccb88c], cloth: [0x7a3038, 0x4a5a3a, 0x6a4a7a, 0x8a5a2a], eye: 0xffa03a, sap: 0xd8c8a0 },      // (NOTES 605) the dead: what comes out of them is dust and splinters
+  cul: { skin: [0xc8a488, 0xa87e62, 0xd8b898, 0x8a6650], cloth: [0x8e2430, 0x7a1e2c, 0x9c3a2a, 0x6c2440], eye: 0xffc050, sap: 0xe8d4a0 },      // and the Candleheads
   sea: { skin: [0x4a8a8c, 0x3e7a94, 0x5a9a86, 0x4a6e96, 0x6a8aa0], cloth: [0x8a5a3a, 0x4a5a72, 0x7a6a42, 0x5a4a5e], eye: 0x9affe8, sap: 0x3a9aa0 },
 };
 const SETS = new Map(), DYE = (set) => DYES[set.slice(0, 3)];      // set (gob1, gob2, sea1 ...: a file) -> its promise
@@ -59,7 +61,7 @@ export function folkMaterial() {
       varying vec3 vN; varying vec3 vW; varying vec3 vCol; varying float vK; varying vec4 vTint; varying vec3 vRaw; varying vec4 vStat; varying vec4 vT;
       void main() {
         int s = mine(); mat3x4 M = bones(s); s += ${NB * 3}; vec4 p = vec4(position, 1.0); vW = vec3(dot(M[0], p), dot(M[1], p), dot(M[2], p)); vN = normalize(vec3(dot(M[0].xyz, normal), dot(M[1].xyz, normal), dot(M[2].xyz, normal)));
-        float kd = floor(aW.y / 40.0 + 0.5); vK = kd; vRaw = color; vCol = color + (kd == 1.0 || kd > 3.5 ? bk(s + 1).rgb : kd == 2.0 ? bk(s + 2).rgb : vec3(0.0)) * (aW.x / 255.0);      // kd: 0 as it is painted, 1 skin, 2 cloth, 3 lit by itself, 4 skin that is one whole surface, 5 hide that is
+        float kd = floor(aW.y / 40.0 + 0.5); vK = kd; vRaw = color; vCol = color + (kd == 1.0 || kd > 3.5 ? bk(s + 1).rgb : kd == 2.0 ? bk(s + 2).rgb : vec3(0.0)) * (aW.x / 255.0);      // kd: 0 as it is painted, 1 skin, 2 cloth, 3 lit by itself, 4 skin that is one whole surface, 5 hide that is, 6 wax
         vTint = bk(s); vStat = bk(s + 3); vT = kd > 3.5 ? vec4(aTex.xyz * 0.03125, aTex.w * 0.01) : vec4(aTex.xy * 0.03125, aTex.z, aTex.w * 0.01);
         gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
       }`,
@@ -72,7 +74,9 @@ export function folkMaterial() {
         float dist = distance(vW, cameraPosition);
         if (dist < 32.0) { float keep = smoothstep(12.0, 32.0, dist); vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float th = (q.x * 4.0 + mod(q.y * 2.0 + q.x * 3.0, 4.0) + 0.5) / 16.0; if (keep < fract(th + q.y * 0.25)) discard; }   // right up against the eye it thins out
         vec3 n = normalize(vN), col = vCol; if (!gl_FrontFacing) { n = -n; col *= 0.62; } float chn = 0.0, glow = step(2.5, vK) * step(vK, 3.5);
-        if (vK > 4.5) {
+        if (vK > 5.5) {
+${WAX3}
+        } else if (vK > 4.5) {
 ${HIDE3}
         } else if (vK > 3.5) {
 ${SKIN3}

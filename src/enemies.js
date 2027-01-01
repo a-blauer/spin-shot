@@ -45,6 +45,7 @@ export class Enemy {
     this.lodN = this.physN = this.inT = this.inWall = this.lode = this.statN = this.launched = 0; this.hurry = this.lodFar = this.noProg = this.lnOk = this.losV = this.kcOk = this.offCell = this.backing = this.dotHit = this.dotRaw = this.weakK = this.airUp = this.variant = this.hiAt = false;
     this.dartDir = this.remote = this.cs = this.note = this.lnV = this.lkP = this.aimAt = this.swoop = this.collides = this.losAt = this.lpAt = this.lpSee = this.raidShape = this.near = this.armorK = this.mount = this.raidHeart = this.bub = this.diveK = this.heldV = this.bossMoveOverride = this.sgBuf = this.tetherTo = this.pinAt = this.doing = this.footP = undefined;
     this.stance = this.pgPos = this.anchorAt = this.stuckAt = this.slideTo = this._netHit = this.dotPeer = this._role = this.rayRole = this.dropTo = this.fromSpawner = this.highT = this.jumper = this.squad = this.carrier = this.champion = this.boss = this.bodyPending = this.emergeDur = this.surface = this.act = undefined;
+    this.backT = this.beatT = this.goneT = this.spT = this.rollT = this.rollCd = this.fallT = this.cowT = this.cut2 = this.door = this.doorS = this.turnK = -0; this.pud = this.ghost = this.noLoot = this.noPay = this.risen = this.headKill = this.backS = this.grown = this.kinIn = this.smoked = this.roll = false; this.k = this.flung = this.swingAt = this.hitMark = this.lkK = this.size0 = this.rider = this.growT = undefined;   /* (NOTES 605) and what the folk of the other realms come to have */
     this.defIndex = Math.max(0, Math.min(DATA.enemies.length - 1, defIndex));
     this.round = Math.max(1, round);
     this.bossIndex = bossIndex;
@@ -427,7 +428,7 @@ export class Enemy {
       if (!this.isBoss && this.pos.distanceToSquared(this.netPos) > 6250000) this.pos.copy(this.netPos); else this.pos.lerp(this.netPos, Math.min(1, dt * 9));   // (NOTES 475) 25 m in one go is not a walk: it is somewhere else now
       this.vel.set((this.pos.x - px) / Math.max(dt, 1e-3), 0, (this.pos.z - pz) / Math.max(dt, 1e-3));
       this.grounded = this.ai !== 'Flyer' && !this.bub; this.groundY = this.pos.y - this.feetOffset; if (G.water && G.water.swims(this)) { this.grounded = false; this.groundY = G.water.floor(this.pos); }
-      if (this.emerge > 0) this.emerge -= dt;
+      if (this.emerge > 0) { this.emerge -= dt; if (this.kin && this.kin.dig && this.ai !== 'Flyer' && (this.digT = (this.digT || 0) - dt) <= 0) { this.digT = 0.16; this.kin.dig(this); } }
       if (this.burrowed && this.diveK < 1) this.diveK = Math.min(1, this.diveK + dt / 0.6);
       if (this.burrowed && this.anchored && Math.hypot(this.vel.x, this.vel.z) > 60) this.tunnelFx(dt, this.isBoss ? 2.5 : 1);   // the guest sees the ground churn too
       this.animate(dt);
@@ -497,7 +498,7 @@ export class Enemy {
     this.puppet.shieldOn = this.shield > 0;
     const S = this.doing || (this.doing = { vel: null, grounded: false, stagger: false, flying: false, crawler: false, faceToward: null, windup: 0, lunge: 0, sink: 0, digging: 0, frenzy: 0, speedRef: 0, stance: null }), up = this.emerge > 0;      // (kept, and filled in again)
     S.vel = this.vel; S.grounded = this.grounded; S.stagger = this.staggerT > 0; S.flying = this.ai === 'Flyer'; S.crawler = this.ai === 'Crawler' || this.ai === 'Burrower'; S.faceToward = this.looksAt(G.net.targetOf(this)); S.windup = this.windup > 0 ? 1 : 0; S.lunge = this.lungeT > 0 ? 1 : 0;
-    S.sink = this.burrowed ? (this.diveK === undefined ? 1 : this.diveK) : up ? Math.pow(Math.min(1, Math.max(0, this.emerge / (this.emergeDur || (this.isBoss ? 2 : 1.5)))), 1.6) : 0; S.digging = (up && !this.burrowed) || (this.burrowed && this.diveK < 1) ? 1 : 0; S.frenzy = this.frenzyT > 0 ? 1 : 0; S.speedRef = Math.max(180, this.baseSpeed * 0.8); S.stance = this.stance || null;
+    S.sink = this.burrowed ? (this.diveK === undefined ? 1 : this.diveK) : up && !(this.kin && this.kin.smoke) ? Math.pow(Math.min(1, Math.max(0, this.emerge / (this.emergeDur || (this.isBoss ? 2 : 1.5)))), 1.6) : 0; S.digging = (up && !this.burrowed) || (this.burrowed && this.diveK < 1) ? 1 : 0; S.frenzy = this.frenzyT > 0 ? 1 : 0; S.speedRef = Math.max(180, this.baseSpeed * 0.8); S.stance = this.stance || null;
     this.puppet.tick(dt, (this.footP || (this.footP = new THREE.Vector3())).set(this.pos.x, this.pos.y - this.feetOffset, this.pos.z), S);
     this.groan -= dt;
     if (this.groan <= 0) {
@@ -1016,7 +1017,7 @@ export class Enemy {
   }
   kill(killer, headshot) {
     if (this.dead || (this.remote && !this.netDying)) return;
-    this.dead = true;
+    this.dead = true; this.headKill = !!headshot;
     if (this.isBoss && this.boss.tier) deathX(this);
     const G = this.game, loc = this.pos.clone();
     this.bossFall = this.isBoss && this.puppet.is3D && this.boss.mech !== 'split';   // (NOTES 366) a boss goes down where all can see it, coming apart, and then it bursts
@@ -1044,12 +1045,12 @@ export class Enemy {
       this.puppet.deathRate = 0.55; this.puppet.startDeath(hitDir); this.burstT = 0.35;
       G.audio.playAt('S_EnemyDie', loc, 1, 0.55, 0.05); G.audio.playAt(voiceOf(this), loc, 0.8, 0.7);
     } else {
-      G.fx.withSap(this.sap, () => { G.fx.fleshHit(loc, hitDir, this.bodyScale, true); G.fx.bloodPool(loc, 110 * this.bodyScale); });
+      G.fx.withSap(this.sap, () => { G.fx.fleshHit(loc, hitDir, this.bodyScale, true); if (!(this.kin && this.kin.dry)) G.fx.bloodPool(loc, 110 * this.bodyScale); });
       if (!this.kin) { const limb = this.puppet.popPart(['ArmFront', 'ArmBack', 'LegFront', 'LegBack']);   // something always comes off
         if (limb && limb.sculpted) this.puppet.fling(limb, this.puppet.partWorld(limb), hitDir.clone().multiplyScalar(300).add(new THREE.Vector3(0, 480, 0)).addScaledVector(randDir(), 200)); else if (limb) G.fx.debris(limb.tex, this.puppet.partWorld(limb), hitDir.clone().multiplyScalar(300).add(new THREE.Vector3(0, 480, 0)).addScaledVector(randDir(), 200), limb.size[0] * this.puppet.baseScale, 8, frandRange(-600, 600), true, limb.spr, this.ckind, this.puppet.facing < 0); }
       { const hx = hitDir.x, hz = hitDir.z, l = Math.hypot(hx, hz); let room = 240; if (l > 0.1 && G.phys) { const w = G.phys.raycast(loc, new THREE.Vector3(hx / l, 0, hz / l), 300); if (w) room = Math.max(0, w.distance - 60); }
         const by = killer && killer.W ? killer.W.cls : ''; this.puppet.startDeath(hitDir, { room, push: by === 'Shotgun' || by === 'Sniper' || by === 'Launcher' ? 1.5 : by === 'SMG' || by === 'LMG' ? 0.8 : 1 }); if (this.kin && this.lastHitExplosive && this.puppet.go) { const g = this.puppet.go; g.v.x *= 1.8; g.v.z *= 1.8; g.v.y = 620 + 260 * Math.random(); g.lim += Math.PI * 114.6; g.w = 6; g.room = Math.max(g.room, 520); } }   // thrown as hard as the gun hits, and never through a wall
-      G.audio.playAt('S_EnemyDie', loc, 0.8, Math.min(1.3, Math.max(0.7, 1.1 / Math.max(this.bodyScale, 0.5))), 0.12);
+      if (this.kin && this.kin.dieS) G.audio.playAt(this.kin.dieS, loc, 0.9, Math.min(1.3, Math.max(0.7, 1.1 / Math.max(this.bodyScale, 0.5))), 0.12); else G.audio.playAt('S_EnemyDie', loc, 0.8, Math.min(1.3, Math.max(0.7, 1.1 / Math.max(this.bodyScale, 0.5))), 0.12);
     }
     this.vel.set(0, 0, 0);
     if (this.remote) return;   // mirrors only play the death; the host owns the consequences

@@ -43,6 +43,7 @@ export const LEVEL_LINE = {
  reef: 'The seafolk\u2019s own city on the bottom of the sea. Half of Gull Harbor has been dragged down there. Shoot the pearls that hold the houses down and they float back up.',
   stage: 'The seafolk\u2019s opera house. Shoot the big conches: they blow enemies off their feet. The Siren sings here tonight, and there is more to her than you can see.', 
   wrecks: 'Low tide at sunrise. A hermit crab as big as a house lives in one of the shipwrecks. When you break his house, he finds a new one.',
+  hollow: 'The last village with lights on, at dusk. The dead are climbing out of their graves. Shoot a green grave lamp, and enemies that die in its light fight for you.',
   cistern: 'The flooded hall at the bottom of the well. The old kings kept a giant axolotl here as a pet. Nobody has fed it for a thousand years.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room

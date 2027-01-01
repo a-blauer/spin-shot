@@ -12,6 +12,7 @@ import { SirGait, MawGait } from './siren.js';
 import { ClatGait } from './clatter.js';
 import { KingGait } from './king.js';
 import { seaStyles, seaGaits, seaStances } from './sea_moves.js';
+import { boneStyles, boneGaits, boneStances } from './bone_moves.js';
 const D2R = Math.PI / 180, R2D = 180 / Math.PI, TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, clamp = (x, a, b) => max(a, min(b, x)), mix = (a, b, t) => a + (b - a) * t;
 export const ease = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, eout = (t) => { t = 1 - clamp(t, 0, 1); return 1 - t * t * t; }, ein = (t) => { t = clamp(t, 0, 1); return t * t * t; };
 // where each number lives in a pose
@@ -114,11 +115,11 @@ export const STYLE = {
     hit(o, G, h) { const k = eout(h / 0.10), b = ease((h - 0.18) / 0.4); add(o, HD, mix(30, -44, k) * (1 - b), mix(14, -26, k) * G.sd * (1 - b), mix(8, -20, k) * G.sd * (1 - b)); o[TR] += mix(7, -9, k) * (1 - b); o[JAW] += 28 * (1 - b); o[FWD] += 14 * k * (1 - b); } },
 };
 
-Object.assign(STYLE, seaStyles(BASE));   // (NOTES 584) the seafolk
+Object.assign(STYLE, seaStyles(BASE), boneStyles(BASE));   // (NOTES 584) the seafolk, (605) the dead and the Candleheads
 
 // what one of them is in the middle of, told by name (kin.js: S.stance = { n, t }) and laid over all the rest. seat: he sits, his legs do not walk; spin: how far his whole body has
 // turned over (degrees); order: what goes over the wire is the place in ST
-export const ST = ['', 'ride', 'couch', 'lift', 'hurl', 'held', 'flee', 'cast', 'roll', 'cheer', 'toss', 'push', 'sit', 'light', 'wave', 'cower', 'doze', 'puff', 'gulp', 'saw', 'charge', 'aim', 'throw', 'whizz', 'sting', 'shot', 'bite', 'sawb', 'row', 'jeer', 'leap', 'rush', 'bowl', 'slide', 'swim', 'dart', 'coil', 'seat', 'peek'];
+export const ST = ['', 'ride', 'couch', 'lift', 'hurl', 'held', 'flee', 'cast', 'roll', 'cheer', 'toss', 'push', 'sit', 'light', 'wave', 'cower', 'doze', 'puff', 'gulp', 'saw', 'charge', 'aim', 'throw', 'whizz', 'sting', 'shot', 'bite', 'sawb', 'row', 'jeer', 'leap', 'rush', 'bowl', 'slide', 'swim', 'dart', 'coil', 'seat', 'peek', 'behead', 'swing', 'wail', 'grave', 'pounce', 'slam', 'rib', 'zeal', 'four'];
 export const STANCES = {
   // on a boar: the lance held high as he goes, his free hand on the horn of the saddle
   ride(o, G, t) { G.seat = 1; const b = sin(G.t * 9 + G.k); set(o, AF, -26 + 4 * b, 0, 16, -44, -34); set(o, AB, -34, 22, -6, -34 + 4 * b, 0); o[TR] = 6 + 3 * b; o[TR + 1] = 0; o[TR + 2] = 3 * sin(G.t * 4.5); o[HD] = -4 - 3 * b; o[UP] = 0; o[JAW] = 6 + 5 * abs(b); },
@@ -147,7 +148,7 @@ export const STANCES = {
   cower(o, G, t) { const k = ease(t / 0.2), a = sin(G.t * 26); set(o, AF, -112 * k, -30, 16, -120 * k, 0); set(o, AB, -112 * k, 30, -16, -120 * k, 0); add(o, TR, 30 * k + a, 0, a); o[HD] = 26 * k; o[UP] -= 0.26 * k; o[JAW] = 10 + 6 * a; },
 };
 
-Object.assign(STANCES, seaStances);
+Object.assign(STANCES, seaStances, boneStances);
 
 // ------------------------------------------------------------------------------------------------ one creature
 export class Gait {
@@ -232,7 +233,7 @@ export class Gait {
     for (const [r, b, sd] of LIMBS) { const P = R[r]; if (!P) continue; const q = at(r), a = B.pose(P), leg = r.startsWith('Leg') || four, fl = P.flapped === undefined ? (P.flapped = !!(B.kind[B.parts.indexOf(P)] || {}).flap) : P.flapped; round(M[b], leg ? SP : M[2], q.p, a, leg ? a[4] || 0 : 0, leg ? a[2] : 0);      // (the legs carry their own height)
       
       if (!q.j) { M[b + 1].copy(M[b]); M[b + 2].copy(M[b]); continue; } const f = B.flex(P); if (fl) { flapAt(M[b + 1], M[b], q.j[0][0], q.j[0][1], go ? 0 : f * sd); M[b + 2].copy(M[b + 1]); } else { hinge(M[b + 1], M[b], q.j[0][1], q.j[0][2], f); const f2 = this.flex2(P); if (f2) hinge(M[b + 2], M[b + 1], q.j[1][1], q.j[1][2], f2); else M[b + 2].copy(M[b + 1]); } }
-    if (R.Tail) { if (this.tl && !go) { const p = at('Tail').p; _e.set(this.tl[0] * D2R, this.tl[1] * D2R, 0, 'XYZ'); M[19].makeRotationFromQuaternion(_q.setFromEuler(_e)); M[19].setPosition(p[0], p[1] + up, p[2]).multiply(_a.makeTranslation(-p[0], -p[1], -p[2])); M[19].premultiply(M[1]); } else round(M[19], M[1], at('Tail').p, B.pose(R.Tail)); } if (R.Prop) { const on = F.kids.Prop, a = B.pose(R.Prop); round(M[20], on === 'Head' ? M[3] : on === 'ArmFront' ? M[9] : M[2], at('Prop').p, a, a[4] || 0, 0); }
+    if (R.Tail) { if (this.tl && !go) { const p = at('Tail').p; _e.set(this.tl[0] * D2R, this.tl[1] * D2R, 0, 'XYZ'); M[19].makeRotationFromQuaternion(_q.setFromEuler(_e)); M[19].setPosition(p[0], p[1] + up, p[2]).multiply(_a.makeTranslation(-p[0], -p[1], -p[2])); M[19].premultiply(M[1]); } else round(M[19], M[1], at('Tail').p, B.pose(R.Tail)); } if (R.Prop) { const on = F.kids.Prop, a = B.pose(R.Prop); round(M[20], on === 'Head' ? M[3] : on === 'ArmFront' ? M[9] : on === 'ArmBack' ? M[12] : M[2], at('Prop').p, a, a[4] || 0, 0); }
     const g = go ? 0 : o[RAG] * D2R; hinge(M[21], M[1], J.rag[1], J.rag[2], g); hinge(M[22], M[2], J.cape[1], J.cape[2], g); if (g && R.Tail) { hinge(_m1, M[19], at('Tail').p[1], at('Tail').p[2], g * 0.5); M[19].copy(_m1); }
     return M;
   }
@@ -252,4 +253,4 @@ const ROLE = ['Body', 'Body', 'Body', 'Head', 'Head', 'Ears', 'Ears', 'ArmFront'
 const turned = (F) => { const X = []; for (const [r, b, sd] of LIMBS) { const a = (F.spread[r] || 0) * sd * D2R, q = F.at[r]; if (!a || !q) continue; const m = new THREE.Matrix4().makeRotationZ(-a); m.premultiply(new THREE.Matrix4().makeTranslation(q.p[0], q.p[1], q.p[2])); m.multiply(new THREE.Matrix4().makeTranslation(-q.p[0], -q.p[1], -q.p[2])); X[b] = X[b + 1] = X[b + 2] = m; } return X; };
 export const folkFrame = (n) => { FR.n = n; };
 let SEA = null;
-export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : B.creature === 'King' ? new KingGait(B) : B.creature === 'Captain' ? new CapGait(B) : B.creature === 'Siren' ? new SirGait(B) : B.creature === 'Maw' ? new MawGait(B) : /^Clatter/.test(B.creature) ? new ClatGait(B) : new ((SEA || (SEA = seaGaits(Gait)))[B.creature] || Gait)(B));
+export const gaitFor = (B) => (!FOLK.has(B.creature) ? null : B.creature === 'Grimtooth' ? new WolfGait(B) : B.creature === 'Tiny' ? new TinyGait(B) : B.creature === 'Granny' ? new GrannyGait(B) : B.creature === 'King' ? new KingGait(B) : B.creature === 'Captain' ? new CapGait(B) : B.creature === 'Siren' ? new SirGait(B) : B.creature === 'Maw' ? new MawGait(B) : /^Clatter/.test(B.creature) ? new ClatGait(B) : new ((SEA || (SEA = { ...seaGaits(Gait), ...boneGaits(Gait) }))[B.creature] || Gait)(B));

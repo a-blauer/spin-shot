@@ -25,10 +25,10 @@ export function terraKit(M, T, O, seed0 = 1) {
   // a sculpted piece ([key, build]) on the ground, dz above it; put: at a height of its own; lie: turned to the slope
   // (NOTES 450) and it stands there: a squat thing leans with the slope under it, a tall one stays upright, and either goes down
   // until no part of its foot is in the air. What is as wide as a house wants level ground instead (Terrain pads).
-  const S = (p, x, y, yaw = 0, s = 1, dz = 0) => { const F = feetOf(p), r = F.r * s, a = yaw * Math.PI / 180, c = Math.cos(a), q = Math.sin(a); let tf = 0, tr = 0;
+  const S = (p, x, y, yaw = 0, s = 1, dz = 0, lit = null) => { const F = feetOf(p), r = F.r * s, a = yaw * Math.PI / 180, c = Math.cos(a), q = Math.sin(a); let tf = 0, tr = 0;
     if (r > 30 && r < 330 && F.tall * s < r * 2.4) { const e = r * 0.8; tf = clamp((h(x + c * e, y + q * e) - h(x - c * e, y - q * e)) / (2 * e), -0.26, 0.26); tr = clamp((h(x - q * e, y + c * e) - h(x + q * e, y - c * e)) / (2 * e), -0.26, 0.26); }
     let air = 0; const g = h(x, y) + dz; for (const [u, v, z] of F.l) { const X = x + (u * c - v * q) * s, Y = y + (u * q + v * c) * s; air = Math.max(air, g + (z + u * tf + v * tr) * s - h(X, Y)); }
-    return M.Shape(p[0], p[1], V(x, y, g - Math.min(air, Math.max(40, F.tall * s * 0.34))), R(Math.atan(tf) * 57.3, yaw, -Math.atan(tr) * 57.3), 0xffffff, s); };
+    const at = V(x, y, g - Math.min(air, Math.max(40, F.tall * s * 0.34))), rot = R(Math.atan(tf) * 57.3, yaw, -Math.atan(tr) * 57.3); if (lit) M.Shape(lit[0], lit[1], at, rot, 0xffffff, s, true);   /* (NOTES 605) what shines in it goes where it goes */ return M.Shape(p[0], p[1], at, rot, 0xffffff, s); };
   // (NOTES 522) a carved figure (World.Statue) on the ground: down to the lowest place under its foot, r its half width there; or at a height z of its own
   const figure = (file, piece, x, y, yaw = 0, s = 1, { z = null, r = 90, tint = 0xffffff } = {}) => { let g = z; if (g === null) { g = h(x, y); for (const [u, v] of [[-r, -r], [r, -r], [r, r], [-r, r]]) g = Math.min(g, h(x + u * s, y + v * s)); g -= 2; } O.world.Statue(file, piece, V(x, y, g), yaw, s, tint); };
   // the kings of Thistlekeep in stone (k: 0 the one who held it, 1 the one who built it) and its suits of armour, as big as the old pieces they stand in for

@@ -47,3 +47,8 @@ export const HIDE3 = /* glsl */`
           vec3 w3 = p3 + (svn(p3 * 0.13 + 5.0) - 0.5) * 5.0; float hr = svn(vec3(w3.x * 1.25, w3.y * 0.62, w3.z * 0.24)), h2 = svn(vec3(w3.x * 0.55 + 9.0, w3.y * 0.30, w3.z * 0.10)), bl = svn(p3 * 0.07 + 3.0);
           col *= 1.0 + fine * (0.13 * smoothstep(0.54, 0.70, hr) - 0.15 * smoothstep(0.46, 0.30, hr)) + broad * (0.05 * smoothstep(0.50, 0.70, h2) - 0.06 * smoothstep(0.48, 0.30, h2) + 0.03 * smoothstep(0.52, 0.66, bl) - 0.03 * smoothstep(0.46, 0.32, bl));
           col *= mix(vec3(1.0), vec3(0.52, 0.47, 0.47), smoothstep(-0.10, -0.80, cv) * 0.9); col = mix(col, col * vec3(1.42, 1.34, 1.22) + vec3(0.03, 0.026, 0.02), smoothstep(0.20, 0.85, cv) * 0.75);`;
+// wax (kind 6, NOTES 605): smooth, a little of the light goes through it: no freckles, no cracks; slow clouds in it, warm in the hollows, pale on the edges
+export const WAX3 = /* glsl */`
+          vec3 p3 = vT.xyz; float cv = vT.w, px = length(fwidth(p3)), broad = 1.0 - smoothstep(1.4, 4.5, px), fine = 1.0 - smoothstep(0.25, 0.85, px);
+          float bl = svn(p3 * 0.060 + 3.0), fl = svn(vec3(p3.x * 0.30, p3.y * 0.06, p3.z * 0.30) + 11.0); col *= 1.0 + broad * (0.05 * smoothstep(0.50, 0.66, bl) - 0.06 * smoothstep(0.48, 0.34, bl)) + fine * (0.05 * smoothstep(0.55, 0.72, fl) - 0.05 * smoothstep(0.45, 0.30, fl));
+          col *= mix(vec3(1.0), vec3(0.80, 0.62, 0.46), smoothstep(-0.10, -0.80, cv) * 0.85); col = mix(col, col * vec3(1.20, 1.18, 1.10) + vec3(0.04, 0.036, 0.022), smoothstep(0.18, 0.80, cv) * 0.75);`;

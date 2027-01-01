@@ -56,7 +56,7 @@ export class Projectiles {
   constructor(game, scene) { this.game = game; this.scene = scene; this.list = []; this.tails = []; }
   spawn(o) {
     const P = Object.assign({ hostile: false, gravity: 0, damage: 10, splash: 0, life: 5, slow: 0, burn: 0, chains: 0, moneyPerHit: 0, critBonus: 0, procCoef: 1,
-      fromProc: false, pierce: 0, bounces: 0, bounceDamp: 0.5, fuse: 0, homing: 0, target: null, kind: 'Orb', color: [1, 1, 1], radius: 14, age: 0, hit: new Set(), trail: 0 }, o);
+      fromProc: false, pierce: 0, bounces: 0, bounceDamp: 0.5, fuse: 0, homing: 0, target: null, kind: 'Orb', color: [1, 1, 1], radius: 14, age: 0, hit: new Set(), trail: 0 }, o); if (KINDS[P.kind] && KINDS[P.kind].set) Object.assign(P, KINDS[P.kind].set);
     if (P.gravity > 20) P.gravity /= 980;   // (NOTES 594) some bosses give it in units a second squared: what they threw was in the ground one picture later, and nobody ever saw it fly
     const g = new THREE.Group();
     const D = P.radius * 2;
@@ -126,6 +126,7 @@ export class Projectiles {
       } else if (P.gtype != null) G.player.grenadeBlast(P.gtype, at, P);
       else { const pc = G.player.shotCtx; G.player.shotCtx = P.sx || null; const wn = P.sx && P.sx.W ? P.sx.W.legendOf || P.sx.W.name : '', jump = wn === 'Boomtown' || wn === 'Fireworks Finale' || !!(P.sx && P.sx.sig && P.sx.sig.leap && (P.feet || P.byKey));   /* (NOTES 248, 429) rockets throw you, Dynamite Dan's sticks only once it is evolved, and nothing else does */ G.player.explodeAt(at, P.splash, P.damage, P.procCoef, P.fromProc, jump, P.color, P.hit, P.soft); G.player.shotCtx = pc; }   // whoever the round hit directly already took its damage: the blast is for everyone else
     } else if (P.kind === 'Stone' && P.hostile) this.broke(P, at);
+    else if (KINDS[P.kind] && KINDS[P.kind].end) KINDS[P.kind].end(G, P, at);
     else G.fx.flash(at, P.color, Math.max(20, P.radius * 2.5), 0.15, false);
     this.scene.remove(P.group);
   }
