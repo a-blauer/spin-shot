@@ -44,7 +44,7 @@ import { buildGranny, grannyAir } from './ch6_granny.js';
 import { buildThrone, throneAir } from './ch6_throne.js';
 import { buildWrecks, wrecksAir } from './ch7_wrecks.js';
 import { buildHollow, hollowAir } from './ch8_hollow.js';
-import { buildClock, clockAir } from './ch8_clock.js';
+import { buildClock, clockAir } from './ch8_clock.js'; import { buildMirror, mirrorAir } from './ch8_mirror.js';
 import { buildHarbor, harborAir } from './ch7_harbor.js';
  import { buildFleet, fleetAir } from './ch7_fleet.js';
 import { buildReef, reefAir } from './ch7_reef.js';
@@ -162,6 +162,9 @@ export const DEST_DEFS = [
   // (NOTES 607) the town of the clockmakers, in the middle of the night (rules_clock.js)
   { key: 'clock', horde: 0.8, pw: 44, region: 7, name: "Thirteen O'Clock", hx: 5200, hy: 11500, H: 5200, flip: 1, bed: 'S_AmbClock', build: buildClock, ambient: clockAir, boss: 'The Headless Knight', cast: { s: ['Rattler', 'Rattler', 'BoneHound'], m: ['Rattler', 'Candlehead', 'CenserMonk', 'GraveGuard', 'Chanter'], h: ['Pallbearer'], f: ['Mourner'], gold: ['Moneybones'], hv: 0.09, cap: { Pallbearer: 4, GraveGuard: 6, CenserMonk: 5, Chanter: 2, BoneHound: 14, Candlehead: 12, Mourner: 3 } }, folk: ['bon1', 'cul1', 'bon2'],
     air: { own: true, dusk: 0.0, creep: 0, sky: 0x1d2c5c, fog: 0x5f7cae, fogStart: 5200, fogDensity: 0.000034, fogMax: 0.62, sun: [-0.42, 0.62, 0.50], lit: [0.90, 1.00, 1.22, 1.02], shadow: [0.36, 0.42, 0.68, 0.87], sprite: [0.86, 0.94, 1.06], shade: [0.20, 0.24, 0.44, 0.3, 1.2] } },
+  // (NOTES 609) a manor on the moor and the night of its last ball: two sides of one place (rules_mirror.js)
+  { key: 'mirror', horde: 0.8, pw: 45, region: 7, name: 'The Other Side', hx: 5200, hy: 11500, H: 5200, flip: 1, bed: 'S_AmbMoor', build: buildMirror, ambient: mirrorAir, castTop: 1100, cast: { s: ['Rattler', 'Rattler', 'BoneHound', 'BoneHound'], m: ['Rattler', 'Headpitcher', 'GraveGuard', 'Candlehead', 'CenserMonk'], h: ['Pallbearer'], f: [], gold: ['Moneybones'], hv: 0.09, cap: { Pallbearer: 5, GraveGuard: 6, CenserMonk: 5, BoneHound: 20, Headpitcher: 13, Candlehead: 12 } }, folk: ['bon1', 'cul1', 'gho1'],
+    air: { own: true, dusk: 0.2, creep: 0, sky: 0x0e1a28, fog: 0x3d5a62, fogStart: 3600, fogDensity: 0.00005, fogMax: 0.70, sun: [-0.48, -0.58, 0.66], lit: [0.80, 1.00, 1.10, 1.0], shadow: [0.30, 0.40, 0.56, 0.87], sprite: [0.86, 0.98, 1.02], shade: [0.14, 0.22, 0.34, 0.3, 1.2] } },
 ];
 // (NOTES 462) five to a row, each row as deep as its deepest map and each column as wide as its widest (they were squares of 20,000 before)
 const COLX = [], ROWY = []; { const wide = (c) => Math.max(...DEST_DEFS.filter((_, i) => i % 5 === c).map((D) => D.hx)), deep = (r) => Math.max(...DEST_DEFS.filter((_, i) => Math.floor(i / 5) === r).map((D) => D.hy)); let x = 0, y = -10800; for (let c = 0; c < 5; c++) { if (c) x += wide(c - 1) + APART + wide(c); COLX.push(x); } for (let r = 0; r * 5 < DEST_DEFS.length; r++) { y -= deep(r); ROWY.push(y); y -= deep(r) + APART; } }

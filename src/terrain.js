@@ -70,12 +70,17 @@ export class Terrain {
 
   // ---- shown and let go
   show() {
-    if (!this.mat) { if (this.bare) this.floor(); return; } this.floor(); if (this.tex) return; const c = (this.cv = document.createElement('canvas')); c.width = Math.min(4096, Math.round(2 * this.X / this.px)); c.height = Math.min(4096, Math.round(2 * this.Y / this.px)); const g = c.getContext('2d', { willReadFrequently: true });
-    g.setTransform(c.width / (2 * this.X), 0, 0, c.height / (2 * this.Y), c.width / 2, c.height / 2); g.lineJoin = g.lineCap = 'round'; const P = new Paint(g, this); try { this.paint(P); } catch (e) { console.error('paint', e); }
-    if (P.lay) { const q = (this.tex2 = new THREE.CanvasTexture(P.lay.canvas)); q.format = THREE.RGFormat; q.colorSpace = THREE.NoColorSpace; q.flipY = false; q.anisotropy = 8; q.generateMipmaps = true; q.minFilter = THREE.LinearMipmapLinearFilter; q.wrapS = q.wrapT = THREE.ClampToEdgeWrapping; q.onUpdate = () => { q.image = null; q.onUpdate = null; }; this.mat.uniforms.uJoint.value = q; }   // (NOTES 521) where the stones of its floors part
-    const t = (this.tex = new THREE.CanvasTexture(c)); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; this.mat.uniforms.uPaint.value = t;
+    if (!this.mat) { if (this.bare) this.floor(); return; } this.floor(); if (this.tex) return; [this.tex, this.tex2, this.cv] = this.picture(this.paint); if (this.paint2) [this.texB, this.texB2] = this.picture(this.paint2); this.turn(0);
   }
-  letGo() { if (this.tex2) { this.tex2.dispose(); this.tex2 = null; this.mat.uniforms.uJoint.value = null; } if (this.tex) { this.tex.dispose(); this.tex = null; this.mat.uniforms.uPaint.value = null; } this.cv = null; this.dots = null; }
+  // (NOTES 609) paint2: what the same ground looks like on the level's other side (world.js flip); turn: which of the two is shown
+  turn(side) { this.sd = side; if (!this.mat || !this.tex) return; const U = this.mat.uniforms, B = side && this.texB; U.uPaint.value = B ? this.texB : this.tex; if (U.uJoint) U.uJoint.value = B ? this.texB2 : this.tex2; U.uRock.value.setHex(B && this.rockB !== undefined ? this.rockB : this.rock, THREE.NoColorSpace); U.uRock2.value.setHex(B && this.rockB2 !== undefined ? this.rockB2 : this.rock2, THREE.NoColorSpace); }
+  picture(paint) {
+    let q = null; const c = document.createElement('canvas'); c.width = Math.min(4096, Math.round(2 * this.X / this.px)); c.height = Math.min(4096, Math.round(2 * this.Y / this.px)); const g = c.getContext('2d', { willReadFrequently: true });
+    g.setTransform(c.width / (2 * this.X), 0, 0, c.height / (2 * this.Y), c.width / 2, c.height / 2); g.lineJoin = g.lineCap = 'round'; const P = new Paint(g, this); try { paint.call(this, P); } catch (e) { console.error('paint', e); }
+    if (P.lay) { q = new THREE.CanvasTexture(P.lay.canvas); q.format = THREE.RGFormat; q.colorSpace = THREE.NoColorSpace; q.flipY = false; q.anisotropy = 8; q.generateMipmaps = true; q.minFilter = THREE.LinearMipmapLinearFilter; q.wrapS = q.wrapT = THREE.ClampToEdgeWrapping; { const Q = q; q.onUpdate = () => { Q.image = null; Q.onUpdate = null; }; } }   // (NOTES 521) where the stones of its floors part
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return [t, q, c];
+  }
+  letGo() { for (const k of ['texB', 'texB2']) if (this[k]) { this[k].dispose(); this[k] = null; } if (this.tex2) { this.tex2.dispose(); this.tex2 = null; this.mat.uniforms.uJoint.value = null; } if (this.tex) { this.tex.dispose(); this.tex = null; this.mat.uniforms.uPaint.value = null; } this.cv = null; this.dots = null; }
   // the picture's own dots, for the grass (grass.js)
   pixels() { if (!this.cv) this.show(); if (!this.dots) this.dots = this.cv.getContext('2d').getImageData(0, 0, this.cv.width, this.cv.height).data; return { px: this.dots, w: this.cv.width, h: this.cv.height, X: this.X, Y: this.Y }; }
   // the heights, for marks laid on the ground (render.js uTerr)
@@ -134,6 +139,8 @@ export class Paint {
   // one flat piece, w by d about (x, y), turned: a square of a floor, a brick, a board
   slab(x, y, w, d, turn, c, gap = 3) { const g = this.g; g.save(); g.translate(x, y); if (turn) g.rotate(turn * Math.PI / 180); g.fillStyle = css(c); const go = (q, e) => q.rect(-w / 2 + gap + e, -d / 2 + gap + e, Math.max(1, w - 2 * gap - 2 * e), Math.max(1, d - 2 * gap - 2 * e)); g.beginPath(); go(g, this.T.stones ? -gap : 0); g.fill(); this.bed((q) => go(q, -gap)); this.stone(go, Math.min(w, d) / 2 - gap); g.restore(); }
   // the same by its corner; and a place outside which nothing is laid until free()
+  // (NOTES 609) a board: flat to its edges, and a thin dark line round it (slab() is a stone: its edges are worn)
+  board(x, y, w, d, c, gap = 1.5) { const g = this.g; g.fillStyle = css(c); g.fillRect(x - w / 2 + gap, y - d / 2 + gap, w - 2 * gap, d - 2 * gap); const q = this.second(); if (!q) return; q.fillStyle = `rgb(255,${this.num()},0)`; q.fillRect(x - w / 2 + gap, y - d / 2 + gap, w - 2 * gap, d - 2 * gap); }
   tile(x, y, w, h, c, gap = 3) { this.slab(x + w / 2, y + h / 2, w, h, 0, c, gap); }
   clip(x, y, w, h) { const g = this.g, q = this.second(); for (const k of [g, q]) if (k) { k.save(); k.beginPath(); k.rect(x, y, w, h); k.clip(); } }
   free() { this.g.restore(); if (this.lay) this.lay.restore(); }

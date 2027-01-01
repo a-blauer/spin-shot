@@ -23,7 +23,7 @@ export const Lights = {
     const want = [], fl = [];
     for (let i = this.flashes.length - 1; i >= 0; i--) { const f = this.flashes[i]; f.t += dt; if (f.t >= f.dur) { this.flashes.splice(i, 1); continue; } const k = 1 - f.t / f.dur; fl.push({ p: f.p, c: f.c, rad: f.rad, pow: f.pow * k, score: f.p.distanceTo(at) - f.rad * k }); }
     for (const q of world.lights || []) {
-      if (!(q.ch < 0 || shown < 0 || q.ch === shown)) continue;
+      if (!(q.ch < 0 || shown < 0 || world.shows(q.ch, shown))) continue;
       // (NOTES 490) one that a level has set down itself (terrakit.js light) says how wide and how strong it is and from how far it is seen, and goes before the little ones
       const d = q.p.distanceTo(eye), f1 = q.far || FAR1, f0 = q.far ? q.far * 0.66 : FAR0; if (d > f1) continue;
       const fade = 1 - Math.min(1, Math.max(0, (d - f0) / (f1 - f0)));     // gone before it can be dropped from the eight

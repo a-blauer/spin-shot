@@ -1014,26 +1014,32 @@ export class World {
       if (!Q || !Q[F.piece]) { F.sent = false; return; } const g = lodGeo(Q[F.piece], [[1500, 3], [3800, 8], [9000, 20]]), mats = this.figMats || (this.figMats = new Map()); let mat = mats.get(F.tint); if (!mat) mats.set(F.tint, (mat = stoneMat(F.tint))); g.userData.keep = true; g.userData.shape = 'figure|' + F.piece;
       const M = new THREE.Mesh(g, mat); M.matrixAutoUpdate = false; M.matrix.copy(F.m); M.onBeforeRender = lodPick; M.updateMatrixWorld(true); M.userData.chunk = F.ch; const k = F.m.getMaxScaleOnAxis(); M.userData.ball = g.boundingSphere.clone().applyMatrix4(F.m);   /* (NOTES 532) in the world. Kept on the mesh itself, three moved it by the statue's own place once more, and it vanished as soon as THAT was out of sight */ M.userData.far = 1200 + g.boundingSphere.radius * k * 230; M.visible = this.lxShown === undefined || this.lxShown < 0 || this.lxShown === F.ch; this.scene.add(M); (this.chunkMeshes = this.chunkMeshes || []).push(M); const U = this.game.guard; if (U && U.ch === F.ch) U.add(g, F.m, null); }); }
   }
+  // (NOTES 609) A level may have two sides (the manor of level 38, as it is and as it was): what is on one of them alone has a chunk of its own, the level's number and a quarter (side 0) or a half (side 1)
+  shows(k, c = this.lxShown) { return k === c || (k > c && k < c + 1 && k === c + (this.side ? 0.5 : 0.25)); }
+  flip(side) { this.side = side ? 1 : 0; const c = this.lxShown; for (const m of this.chunkMeshes || []) if (m.userData.chunk > c && m.userData.chunk < c + 1) m.visible = this.shows(m.userData.chunk); this.shownChunk = undefined; this.sprites(c); }
   // draw only one chunk of a chunked map (the room you are in); -1 shows them all
   // (NOTES 598) What stands in a level you have left stays in the computer's memory, but goes off the graphics card: each level visited had left some 80 MB there for the rest of the evening. Come back and three.js
   // sends it there again, behind the loading screen. The town stays, and the level you were in last
   offCard(c) {
-    if (!(c >= 0)) return; const home = this.chunked; if (c !== home) this.lastLv = c; const keep = (k) => k === c || k === home || k === this.lastLv, live = new Set();
+    if (!(c >= 0)) return; const home = this.chunked; if (c !== home) this.lastLv = c; const keep = (q) => { const k = Math.floor(q); return k === c || k === home || k === this.lastLv; }, live = new Set();
     for (const m of this.chunkMeshes || []) if (keep(m.userData.chunk)) { live.add(m.geometry); m.userData.off = false; }
     for (const m of this.chunkMeshes || []) { if (keep(m.userData.chunk) || m.userData.off) continue; m.userData.off = true; if (m.isInstancedMesh) m.dispose(); if (!live.has(m.geometry)) m.geometry.dispose(); }
   }
   showChunk(c) {
-    if (c >= 0 && c !== this.lxShown) { this.letGo(c); this.offCard(c); }
+    if (c >= 0 && c !== this.lxShown) { this.letGo(c); this.offCard(c); this.side = 0; }
     this.lxShown = c; this.game.phys.use(c); { const T = this.terrains && this.terrains.get(c); if (T) T.show(); else Terrain.none(); }   // (NOTES 446)
-    for (const m of this.chunkMeshes || []) m.visible = c < 0 || m.userData.chunk === c; this.raise(c);
+    for (const m of this.chunkMeshes || []) m.visible = c < 0 || this.shows(m.userData.chunk, c); this.raise(c);
     // the signs too: a place's sign must not stand on the next place's skyline
     for (const m of (this.signs && this.signs.children) || []) m.visible = c < 0 || !(m.userData.chunk >= 0) || m.userData.chunk === c;
     // the static sprites (lamp halos, ground glows, decals) of this chunk and of none: an open place must not see
     // every other room's lamps on its horizon
+    this.sprites(c);
+  }
+  sprites(c) {
     if (this.staticRec && this.shownChunk !== c) {
       this.shownChunk = c;
       for (const b of Object.values(this.statics)) b.begin();
-      for (const [kind, spr, cc, rr, uu, w, h, t, ch] of this.staticRec) if (c < 0 || ch < 0 || ch === c) this.statics[kind].pushBasis(spr, cc, rr, uu, w, h, t[0], t[1], t[2], t[3], 0, 0, kind === 'add' ? 1 : 0);
+      for (const [kind, spr, cc, rr, uu, w, h, t, ch] of this.staticRec) if (c < 0 || ch < 0 || this.shows(ch, c)) this.statics[kind].pushBasis(spr, cc, rr, uu, w, h, t[0], t[1], t[2], t[3], 0, 0, kind === 'add' ? 1 : 0);
       for (const b of Object.values(this.statics)) b.end();
     }
   }
@@ -1041,13 +1047,13 @@ export class World {
   // likely); the rest are let go and sent again if you go back. It used to keep every place you had been to.
   letGo(c) {
     const R = this.recent = [c, ...(this.recent || []).filter((k) => k !== c)], old = new Set(R.splice(3)); if (this.terrains) for (const [k, T] of this.terrains) if (k !== c && k !== R[1]) T.letGo(); if (!old.size) return;
-    const keep = new Set(); for (const m of this.chunkMeshes || []) if (!old.has(m.userData.chunk)) keep.add(m.geometry);
-    for (const m of this.chunkMeshes || []) if (old.has(m.userData.chunk)) { const g = m.geometry; if (m.dispose) m.dispose(); if (!keep.has(g)) { keep.add(g); g.dispose(); if (g.userData.coarse) g.userData.coarse.dispose(); } }
+    const keep = new Set(); for (const m of this.chunkMeshes || []) if (!old.has(Math.floor(m.userData.chunk))) keep.add(m.geometry);
+    for (const m of this.chunkMeshes || []) if (old.has(Math.floor(m.userData.chunk))) { const g = m.geometry; if (m.dispose) m.dispose(); if (!keep.has(g)) { keep.add(g); g.dispose(); if (g.userData.coarse) g.userData.coarse.dispose(); } }
   }
   // what is too small to make out from here is not drawn (looked at a few times a second)
   tinyCull(eye, k = 1) {
     if (((this._tc = (this._tc || 0) + 1) & 7) !== 1) return; const c = this.lxShown;
-    for (const m of this.chunkMeshes || []) if (c < 0 || c === undefined || m.userData.chunk === c) { const B = m.userData.ball || m.boundingSphere; m.visible = B.center.distanceTo(eye) - B.radius < m.userData.far / k; }
+    for (const m of this.chunkMeshes || []) if (c < 0 || c === undefined || this.shows(m.userData.chunk, c)) { const B = m.userData.ball || m.boundingSphere; m.visible = B.center.distanceTo(eye) - B.radius < m.userData.far / k; }
   }
   // what has been laid so far becomes meshes and collision: the town (and any old map) first, then each level when somebody goes there (ch: its chunk; map_descent.js ensureArena, NOTES 535)
   finish(ch = null) {

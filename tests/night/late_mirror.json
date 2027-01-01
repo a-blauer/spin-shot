@@ -1,0 +1,30 @@
+[
+ [
+  "over the mirror",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};R.cue('mx',[0,1]);go(20);"
+ ],
+ [
+  "ghosts come",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};go(60);"
+ ],
+ [
+  "their weapons",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);for(const m of ['Belle','Beau','Footman','Duchess','Portrait'])for(let i=0;i<3;i++){const E=g.spawnEnemy(df(m),P.pos.clone().add(new V(i*260-260,40,-620-120*i)),false,-1,1,1,0,false);if(E){E.hereT=1;E.attackCd=0;}}go(70);"
+ ],
+ [
+  "ghosts die",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};for(const E of g.enemies)if(!E.dead)E.takeHit&&E.takeHit(1e6,E.pos,new V(0,0,-1),false);go(8);"
+ ],
+ [
+  "and back",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};R.cue('mx',[0,0]);go(20);"
+ ],
+ [
+  "doorbell and gong",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};R.open(0,true);go(16);P.pos.set(D.A().c[0],300,D.A().c[1]-1500);go(8);R.cue('mx',[3,1]);go(24);R.cue('mx',[3,0]);go(12);R.open(1,true);go(16);P.pos.set(D.A().c[0],300,D.A().c[1]+6000);go(8);R.cue('mx',[7,1]);go(30);"
+ ],
+ [
+  "the end",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};R.end(true);go(230);"
+ ]
+]

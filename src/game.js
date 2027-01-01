@@ -745,6 +745,7 @@ export class Game {
   }
   // at: where (rules.js puts creatures where it likes); plain: never a swarm. Gives back the creature
   spawnOne(at = null, plain = false) {
+    { const Ru = this.descent && this.descent.rule; if (Ru && Ru.comes) { const r = Ru.comes(at); if (r !== undefined) return r; } }   // (NOTES 609) a level may have somebody of its own who comes next (rules_mirror.js)
     const type = this.pickEnemyType();
     const fly = DATA.enemies[type].ai === 'Flyer', Ru = this.descent && this.descent.rule;
     const loc = at || (Ru && Ru.spawnAt(fly, type)) || this.pickSpawn(fly);
@@ -1083,7 +1084,7 @@ export class Game {
     this.drawCable();
     { // lamp halos: one small soft glow per lamp, always facing the eye, gone when you are right up against it (NOTES 204)
       const H = this.world.halos, sh = this.world.lxShown === undefined ? -1 : this.world.lxShown, spr = H && H.length ? sprite('FX_Glow') : null, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-      if (spr) for (const q of H) { if (!(q.ch < 0 || sh < 0 || q.ch === sh)) continue; const d = q.p.distanceTo(cam.position); if (d > 3200) continue;
+      if (spr) for (const q of H) { if (!(q.ch < 0 || sh < 0 || this.world.shows(q.ch, sh))) continue; const d = q.p.distanceTo(cam.position); if (d > 3200) continue;
         const a = 0.32 * ss(90, 420, d) * (1 - ss(2400, 3200, d)); if (a > 0.01) B.add.pushBasis(spr, q.p, Cam.right, Cam.up, q.s, q.s, q.c.r, q.c.g, q.c.b, a); }
     }
     this.fx.end();

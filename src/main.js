@@ -1290,7 +1290,8 @@ async function loadLevel() {
     try { P.handsReady(); } catch (e) { console.warn('hands', e); } await paint(); if (my !== loadN) return;   // (NOTES 590) the hands on every gun you carry, here and not at the first swap
     const w = await warmLevel(G, (k) => curtain.set(0.26 + 0.54 * k)); if (my !== loadN) return; const yaw = P.yaw, pitch = P.pitch;
     SunShadow.pace = 400;   // (all that the wide shadows are cast by, made in one go)
-    for (let k = 1; k <= 4; k++) { P.yaw = yaw + k * Math.PI / 2; P.pitch = 0; P.updateCamera(0.016); G.render(); curtain.set(0.8 + 0.05 * k); await paint(); if (my !== loadN) return; } P.yaw = yaw; P.pitch = pitch; P.updateCamera(0.016); G.render(); await paint(); window.__loaded = { ...w, all: performance.now() - t0 };
+    { const Ru = G.descent && G.descent.rule, J = Ru && Ru.loadJobs ? Ru.loadJobs() : []; let n = 0; for (const f of J) { try { f(); } catch (e) { console.warn('loadJobs', e); } curtain.set(0.8 + 0.04 * ++n / J.length); await paint(); if (my !== loadN) return; } }   // (NOTES 609) what a level has to do before anybody sees it (the pictures in the mirrors)
+    for (let k = 1; k <= 4; k++) { P.yaw = yaw + k * Math.PI / 2; P.pitch = 0; P.updateCamera(0.016); G.render(); curtain.set(0.84 + 0.04 * k); await paint(); if (my !== loadN) return; } P.yaw = yaw; P.pitch = pitch; P.updateCamera(0.016); G.render(); await paint(); window.__loaded = { ...w, all: performance.now() - t0 };
   } catch (e) { console.error(e); } finally { SunShadow.pace = 0; if (my === loadN) { holdOn = false; last = performance.now(); P.invuln = Math.max(P.invuln || 0, 2.5); G.hud.hurtWhite = 0; G.hud.roundFlash = 0; keys.clear(); lookX = lookY = 0; curtain.hide(); } }
 }
 async function beginRun() {

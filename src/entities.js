@@ -186,11 +186,12 @@ export class Projectiles {
       P.vel.y -= 980 * P.gravity * dt;
       const start = P.pos.clone(), end = start.clone().addScaledVector(P.vel, dt);
       let moved = false;
-      if (P.hostile) {
+      if (P.looks) { P.pos.copy(end); moved = true; }   /* (NOTES 609) only to be seen: it touches nobody */ else if (P.hostile) {
         if (!player.dead && segCapsule(start, end, player.pos, 45 * ((player.body && player.body.hit) || 1) + P.radius, 95 + P.radius)) {
+          if (P.through) { if (!P.hitMe) { P.hitMe = true; player.receiveDamage(P.damage, P, false, P.slow, P.slow > 0 ? 2 : 0); if (P.through !== true) G.audio.playAt(P.through, P.pos, 1, 1); } } else {   /* (NOTES 609) through: it goes on its way, and hits nobody twice */
           player.receiveDamage(P.damage, P, false, P.slow, P.slow > 0 ? 2 : 0);
           this.detonate(P, player.pos.clone());
-          continue;
+          continue; }
         }
       } else {
         // enemies first (closest along the segment)

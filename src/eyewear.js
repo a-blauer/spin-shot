@@ -6,7 +6,7 @@
 import { add, sub, mul, nrm, dot, cross, cl, sh, mx } from './nets.js';
 const PI = Math.PI, TAU = PI * 2;
 // which eyes a piece is for: 2 both, 1 the one on +x, -1 the other
-export const EYES = { specs: 2, shades: 2, googly: 2, twotone: 2, pincenez: 2, goggles: 2, monocle: 1, spyglass: 1, loupe: 1, eyepatch: -1 };
+export const EYES = { specs: 2, shades: 2, googly: 2, twotone: 2, pincenez: 2, goggles: 2, monocle: 1, spyglass: 1, loupe: 1, eyepatch: -1, mothmask: 2 };
 export const STRAPPED = ['goggles', 'spyglass', 'loupe', 'eyepatch'];
 const LIFT = { boonie: 2, bucket: 1.2, runehelm: 1.2, scholar: 1.1, halo: 0.7, curl: 0.7, straight: 0.5, candles: 0.6 };   // brims that hang down in front
 export const hatOver = (id, hat) => { const e = EYES[id], l = LIFT[hat] || 0; return !e ? null : e === 2 ? { y: 24.3 + l, z: -1.3, back: 0.13, side: 0 } : { y: 23.5 + l, z: -1.3, back: 0.12, side: 0.12 * e }; };
@@ -88,6 +88,25 @@ export function eyewear(T, { id, a, b, skin, nose, hair = 0x9a9a9a, fem = false 
       T.net('c', 44, R.length - 1, (u, v) => { const r = R[Math.round(v * (R.length - 1))], [p, n] = on(u * TAU, r); return [p, sh(a, r > 0.9 ? 1.5 : 1.12 + 0.35 * (1 - r)), n]; }, true);
       for (let i = 0; i < 18; i++) { const h = (i + 0.5) / 18 * TAU, [p, n] = on(h, 0.8, 0.05), q = on(h, 0.7, 0.05)[0]; T.dash(p, nrm(sub(p, q)), n, 0.62, 1.9, 0.8, b); }
       break; }
+    // (NOTES 609) a half mask from the winter ball: a moth with its wings open over both eyes, a hole in each to see through, gilt along every edge
+    case 'mothmask': {
+      const key = [[0, 9.3], [30, 14.2], [56, 8.3], [90, 6.5], [135, 8.1], [160, 10.5], [180, 10.3], [200, 10.7], [226, 7.7], [270, 6.3], [308, 9.6], [334, 7.9], [360, 9.3]], R_ = (d) => { d = ((d % 360) + 360) % 360; for (let i = 1; i < key.length; i++) if (d <= key[i][0]) { const [d0, r0] = key[i - 1], [d1, r1] = key[i], t = (d - d0) / (d1 - d0), k = t * t * (3 - 2 * t); return r0 + (r1 - r0) * k; } return 9.3; }, hole = (d) => { const c = Math.cos(d / 57.3), q = Math.sin(d / 57.3); return 1 / Math.sqrt((c / 5.5) ** 2 + (q / 4.1) ** 2); };
+      // on the face as far as there is face, and past the temples on by itself, a little back
+      const on = (s, x, y, l) => { const m = 18.4; if (x <= m) return skin(s * x, y, l)[0]; const p = skin(s * m, y, l)[0], o = x - m; return [p[0] + s * o * 0.90, p[1], p[2] - o * 0.40]; }, nq = (s, x, y) => { const q = skin(s * Math.min(18.4, x), y, 0)[1]; return x > 18.4 ? nrm(add(q, [s * 0.1, 0, 0.5])) : q; }, E = [10.3, 17.1], cream = a, teal = 0x2c8f90, rose = 0xb84a5a;
+      for (const s of [-1, 1]) {
+        const P = (d, v, l) => { const r0 = hole(d), r1 = R_(d), r = r0 + (r1 - r0) * v; return on(s, Math.max(0.05, E[0] + Math.cos(d / 57.3) * r), E[1] + Math.sin(d / 57.3) * r, l); }, NN = (d, v) => { const r0 = hole(d), r = r0 + (R_(d) - r0) * v, f = (v - 0.45) * 0.9; return nrm(add(nq(s, Math.max(0.05, E[0] + Math.cos(d / 57.3) * r), E[1] + Math.sin(d / 57.3) * r), [s * Math.cos(d / 57.3) * f, Math.sin(d / 57.3) * f, 0])); }, dome = (v) => 0.75 + 0.95 * Math.sin(PI * Math.min(1, v * 0.9 + 0.08));
+        T.net('c', 64, 6, (u, v) => { const d = u * 360, f = Math.max(0, Math.cos((d - 32) / 57.3)), low = Math.max(0, Math.cos((d - 306) / 57.3)); return [P(d, v, dome(v)), mx(mx(sh(cream, 0.84 + 0.20 * v), teal, v > 0.42 ? 0.72 * f ** 6 : 0), rose, v > 0.5 ? 0.62 * low ** 9 : 0), NN(d, v)]; });
+        const line = (v, l, r, c, n = 72) => T.loft('m', Array.from({ length: n + 1 }, (_, i) => P(i / n * 360, v, l)), () => r, c, { sides: 6, step: 0.9 }); line(1, 0.72, 0.58, b); line(0, 0.72, 0.46, sh(b, 1.12)); T.net('c', 48, 1, (u, v) => [P(u * 360, 0.0, v ? -0.4 : 0.7), sh(b, 0.55), [-s * Math.cos(u * TAU), -Math.sin(u * TAU), 0.2]]);   // (the inside of the hole)
+        // and the eye that looks out of it, in the shade of the mask
+        T.net('c', 40, 7, (u, v) => { const d = u * 360, k = v * 1.03, h = hole(d) * k, x = E[0] + Math.cos(d / 57.3) * h, y = E[1] + Math.sin(d / 57.3) * h; return [on(s, x, y, 0.06 + 0.62 * (1 - v * v)), sh(0xf3ead8, 0.98 - 0.42 * Math.max(0, (y - E[1]) / 4.1 + 0.25) - 0.30 * v ** 4), nq(s, x, y)]; }); { const x = E[0] - 0.9, y = E[1] - 0.15, n = nq(s, x, y), p = (l) => on(s, x, y, l); T.dome('c', p(0.55), n, 2.55, 0.34, 0x2a6e74); T.dome('c', p(0.80), n, 1.9, 0.2, 0x49a8a6); T.dome('g', p(0.93), n, 1.12, 0.2, 0x140f12); T.dome('g', on(s, x + 0.85, y + 0.95, 1.02), n, 0.48, 0.16, 0xffffff); T.net('c', 22, 4, (u, v) => { const x = E[0] + (u - 0.5) * 2 * 5.35, q = Math.sqrt(Math.max(0, 1 - ((x - E[0]) / 5.5) ** 2)), t = 4.05 * q, lo = 1.75 - 0.9 * ((x - E[0]) / 5.5) ** 2 - 0.16 * (x - E[0]), y = E[1] + Math.min(t, lo + (t - lo) * (1 - v)); return [on(s, x, y, 0.62 + 0.52 * v), sh(0x7c5444, 0.66 + 0.5 * v), nq(s, x, y)]; }); T.loft('c', [176, 155, 130, 105, 80, 55, 30, 8].map((d) => { const q = ((d + 360) % 360), h = hole(q) * 0.97; return on(s, E[0] + Math.cos(q / 57.3) * h, E[1] + Math.sin(q / 57.3) * h, 0.5); }), (q) => 0.62 * Math.sin(PI * (0.12 + 0.76 * q)), 0x3a2620, { sides: 6, step: 0.8 }); }
+        for (const [d, t] of [[12, 0.96], [30, 0.96], [48, 0.94], [292, 0.95], [312, 0.96]]) T.loft('m', [0.12, 0.4, 0.7, t].map((v) => P(d + (v - 0.5) * 5, v, dome(v) + 0.10)), (q) => 0.30 * (1 - 0.35 * q), sh(b, 0.94), { sides: 5, step: 0.9 });
+        { const d = 31, p = P(d, 0.66, 1.7), n = skin(s * 17, 21, 0)[1]; T.dome('c', p, n, 1.75, 0.5, 0xf6ecd6); T.dome('c', add(p, mul(n, 0.34)), n, 1.1, 0.42, 0x1f5f68); T.dome('m', add(p, mul(n, 0.62)), n, 0.5, 0.3, sh(b, 1.3)); }
+        // a feeler, curled up on the brow
+        T.loft('m', [[0.7, 21.4], [2.6, 23.2], [5.6, 24.0], [8.2, 23.5], [8.9, 22.3], [7.9, 21.9], [7.3, 22.6]].map(([x, y]) => on(s, x, y, 1.9)), (q) => 0.52 * (1 - 0.5 * q), b, { sides: 6, step: 0.6 });
+        // (the ribbon that holds it goes all round the head, with a bow behind: character.js ribbonR)
+      }
+      // her body between the eyes, in rings
+      T.loft('m', [[22.9, 1.6], [21, 2.0], [19, 2.1], [16.8, 2.0], [14.9, 1.7], [13.6, 1.3]].map(([y, l]) => skin(0, y, l)[0]), (q) => 1.5 * Math.sin(PI * (0.16 + 0.76 * q)) * (1 + 0.16 * Math.sin(q * 26)), sh(b, 0.82), { sides: 9, step: 0.35 }); T.dome('m', skin(0, 23.3, 1.2)[0], skin(0, 23, 0)[1], 1.35, 1.1, sh(b, 1.05)); break; }
     default: break;
   }
 }

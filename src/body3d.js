@@ -26,7 +26,7 @@ import { barkShell } from './blight_gear.js';
 import { Puppet, getParts } from './puppet.js';
 import { BLIGHT, blightMaterial, blightShadow, strainRGB, wholeOf, wholeIndex, HEAD } from './blight.js';
 import { Book, bookMesh } from './ledger.js';
-import { isFolk, isSea, dyeOf, folkInit, folkBegin, folkDraw, folkEnd, folkStats, folkAhead, SH, SHTOP } from './folk.js';
+import { isFolk, isSea, dyeOf, ghostOf, folkInit, folkBegin, folkDraw, folkEnd, folkStats, folkAhead, SH, SHTOP } from './folk.js';
 import { gaitFor, folkFrame } from './folk_moves.js';
 
 const D2R = Math.PI / 180;
@@ -412,7 +412,7 @@ export class Body3D extends Puppet {
     const B = this.parts.find((p) => p.role === 'Body') || this.parts[0];
     this.bodyR = Math.max(18, B.size[0] * 0.42) * scale;
     if (creature === 'B_Barkhide' || creature === 'B_Gatekeeper') this.plates = 4;
-    if (isFolk(creature)) { this.folk = true; this.strainC = dyeOf(creature); this.gait = gaitFor(this); }
+    if (isFolk(creature)) { this.folk = true; this.strainC = dyeOf(creature); this.gait = gaitFor(this); this.gh = ghostOf(creature); this.here = 1; }
     this.actor = actorFor(this);   // (NOTES 448) a boss of the chapters moves by its own poses (bossact.js)
   }
   setStrain(i) { if (this.folk) return; if (this.creature === 'B_Furnace') i = 4; this.strain = i; this.strainC = strainRGB(i); }   // the Furnace burns: it is Char whatever stretch it turns up in
@@ -528,7 +528,7 @@ export class Body3D extends Puppet {
     this.leanF = interpTo(this.leanF || 0, Math.min(1, sp / Math.max(S.speedRef || 200, 1)), dt, 5);
     { const w = S && S.windup || 0; if (w > 0.05 && !this._wound) { this._wound = true; this.hand = Math.random() < 0.5 ? 1 : -1; } else if (w <= 0.01 && this.lunge < 0.1) this._wound = false; }   // which hand it strikes with, picked afresh each time
     if (this.dying) { if (this.deathRate) { this.deathT -= dt * (1 - this.deathRate); dt *= this.deathRate; }   // a boss goes down slowly
-      if (!this.go) this.letGo(_v.set(0, 0, 0), {}); this.goTick(dt); this.feet = feet.clone().add(this.go.off); }
+      if (this.gh > 0) { this.here = Math.max(0, 1 - this.deathT / 0.85); this.feet = feet.clone(); this.feet.y += 70 * this.deathT * this.deathT; }   /* (NOTES 609) a ghost does not fall: it comes apart, going up */ else { if (!this.go) this.letGo(_v.set(0, 0, 0), {}); this.goTick(dt); this.feet = feet.clone().add(this.go.off); } }
   }
   // ---- (NOTES 397) going down. A body used to stop dead, swing over stiff as a board in a third of a second and lie there.
   // Now it is let go of. It is thrown by what hit it, or its own run carries it on over its feet; it tips slowly and then

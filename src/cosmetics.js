@@ -278,7 +278,7 @@ export const COSMETICS = {
     { id: 'pincenez', name: 'Pince-nez', a: 0xc9a43a, fresh: true, price: 300 }, { id: 'clown', name: 'Clown Nose', a: 0xe8241e, fresh: true, price: 260 },
     { id: 'straw', name: 'Wheat Straw', a: 0xe0c070, fresh: true, price: 200 }, { id: 'goggles', name: 'Goggles', a: 0x6a4a32, b: 0xc9a43a, fresh: true, need: ['airKills', 900] },
     // (NOTES 481) what challenges give (ch, meta.js), made in challenge_cos.js
-    { id: 'eyepatch', name: 'Eyepatch', a: 0x1c1a20, b: 0x8a6a42, ch: 'boss1' }, { id: 'googly', name: 'Wide-Eyed Specs', a: 0xbc3226, ch: 'asc6' }, { id: 'twotone', name: 'Two-Color Specs', a: 0xd8281e, b: 0x2a8ad0, ch: 'dnm' }, { id: 'loupe', name: 'Tinkerer\u2019s Loupe', a: 0x6a4a32, b: 0xc9963e, ch: 'fit50' },
+    { id: 'eyepatch', name: 'Eyepatch', a: 0x1c1a20, b: 0x8a6a42, ch: 'boss1' }, { id: 'mothmask', name: 'Moth Mask', a: 0xf2e6cc, b: 0xd9a23a, ch: 'lvgun38' }, { id: 'googly', name: 'Wide-Eyed Specs', a: 0xbc3226, ch: 'asc6' }, { id: 'twotone', name: 'Two-Color Specs', a: 0xd8281e, b: 0x2a8ad0, ch: 'dnm' }, { id: 'loupe', name: 'Tinkerer\u2019s Loupe', a: 0x6a4a32, b: 0xc9963e, ch: 'fit50' },
   ],
   back: [
     { id: 'none', name: 'None' }, { id: 'pack', name: 'Bedroll', a: 0x6a4a32, b: 0xbc3226 }, { id: 'shotgun', name: 'Slung Shotgun', a: 0x3a2a22, b: 0x46464e, need: ['kills', 900] },

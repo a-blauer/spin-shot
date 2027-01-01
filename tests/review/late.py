@@ -15,6 +15,7 @@ ACT = [('creatures', "const R=D.roster;for(const k of ['s','m','h','f','o'])for(
   ('blast', "g.fx.explosion(P.pos.clone().add(new V(0,0,-600)),300,[1,.6,.2],true,true);__sim(6);"),
   ('spells', "if(P.classSpells)P.classSpells();for(let k=0;k<4;k++){try{P.castSlot&&P.castSlot(k);}catch(e){}__sim(16);}"),
   ('boss', "try{D.spawnBoss();}catch(e){}__sim(30);await new Promise(r=>setTimeout(r,900));for(let i=0;i<6;i++){__sim(40);g.render();}")]
+if os.environ.get('ACTS'): ACT += [tuple(x) for x in json.load(open(os.environ['ACTS']))]      # what only this level has: [[name, js], ...]
 async def main():
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=D)); threading.Thread(target=s.serve_forever, daemon=True).start()
     async with async_playwright() as p:

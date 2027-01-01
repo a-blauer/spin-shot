@@ -323,7 +323,7 @@ export class Puppet {
       this.drawHole(150 * this.baseScale * Math.min(1, this.dig * 1.5), fxBatch);
     }
     // blob shadow
-    const sh = this.dying ? Math.max(0, 1 - this.deathT) : 1;
+    const sh = this.gh > 0 ? 0 : this.dying ? Math.max(0, 1 - this.deathT) : 1;   /* (NOTES 609) a ghost has none */
     const up = this.actor && this.actor.shift;   // (NOTES 577) up on something, away from where he counts as standing
     if (sh > 0 && this.groundY !== undefined && !(up && up.y > 60)) {
       _c.set(this.feet.x + (up ? up.x : 0), this.groundY + 1.5, this.feet.z + (up ? up.z : 0));

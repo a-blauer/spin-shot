@@ -251,11 +251,14 @@ export class Audio {
         const src = this.ctx.createBufferSource(), R = LOOPS[name];
         src.buffer = buf; src.loop = true;
         if (R) { src.loopStart = R[0]; src.loopEnd = Math.min(R[1], buf.duration - 0.05); }
-        src.connect(L.gain); src.start(0, R ? R[0] : 0); L.started = true;
+        src.connect(L.gain); src.start(0, R ? R[0] : 0); L.started = true; L.t0 = this.ctx.currentTime; L.len = src.loopEnd - src.loopStart;
       });
     }
-    L.gain.gain.setTargetAtTime(vol * (TRIM[name] || 1), this.ctx.currentTime, 0.8);
+    L.gain.gain.setTargetAtTime(vol * (TRIM[name] || 1), this.ctx.currentTime, this.ctx.currentTime < (this.quick || 0) ? 0.1 : 0.8);
   }
+  // (NOTES 609) how far into its loop a bed is; null: it is not playing. And swap(): the next change of bed is a cut, not a slow change
+  loopAt(name) { const L = this.ctx && this.loops.get(name); return L && L.started && L.len > 0 ? (this.ctx.currentTime - L.t0) % L.len : null; }
+  swap() { if (this.ctx) this.quick = this.ctx.currentTime + 0.9; }
   // one bed of room tone at a time: the named one comes up, the others go down
   ambience(name, vol) { for (const n of Object.keys(LOOPS)) if (n !== 'S_AmbCasino') this.loop(n, n === name ? vol : 0); }
 }

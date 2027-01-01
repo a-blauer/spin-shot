@@ -55,6 +55,12 @@ if 37 in HAVE:
     for a, b, z, c, e in ((0, -700, .60, '#9fd8d0', 5), (820, -1120, .22, '#ffb45a', 9), (-760, -1150, .22, '#ffb45a', 9), (-1500, -640, .36, '#ffc060', 10), (1560, -930, .26, '#ffc46a', 9), (1150, -330, .36, '#58f0a0', 4), (-1140, -330, .36, '#58f0a0', 4), (0, 560, .16, '#58f0a0', 5)): lamp(*q(a, b), z, c, e)
     at('f_Ride13', *q(60, -330), 222, h=.66, sat=1.1, val=1.35)
     for nm, a, b, r_, h in (('f_RatWalk', -420, -900, 20, .17), ('f_RatHit', 330, -930, -20, .17), ('f_RatWalk', -1080, -1180, 40, .17), ('f_Guard', 1180, -1260, -14, .22), ('f_RatWalk', 560, -560, 200, .17), ('f_Hound', -560, -560, 130, .12)): at(nm, *q(a, b), r_, h=h)
+# ---- The Other Side: the manor by two lights, in ruins under the moon and lit for the ball in the snow, and who dances in front of it
+x, u = L[38]; s = .068; cx8, cu8 = x, u + .02
+if 38 in HAVE:
+    at('mg_manor', cx8, cu8, 180, s, sat=1.02, val=1.12, dz=.035); q = lambda a, b: (cx8 - a * s / 100, cu8 + b * s / 100 / K)
+    for a, b, z, c, e in ((-950, 60, .62, '#ffb45a', 15), (-1500, 80, .62, '#ffb45a', 12), (0, -40, .46, '#ffb45a', 12), (-640, -380, .30, '#ffc46a', 6), (-640, -1180, .30, '#ffc46a', 6), (0, -1060, .42, '#a8e4ff', 5), (1100, 60, .9, '#7ea0e0', 6)): lamp(*q(a, b), z, c, e)
+    for nm, a, b, r_, h, em in (('f_Belle', -830, -760, 70, .27, .10), ('f_Beau', -965, -800, -110, .27, .10), ('f_Belle2', -1500, -900, 150, .27, .10), ('f_Beau', -1455, -1030, -30, .27, .10), ('f_Duchess', -1110, -1190, 24, .38, .10), ('f_Footman', -800, -1330, 14, .28, .10), ('f_RatWalk', 560, -1040, 10, .24, 0), ('f_RatHit', 1010, -820, -24, .24, 0), ('f_RatWalk', 1290, -1180, 34, .24, 0), ('f_Guard', 700, -540, -12, .30, 0), ('f_RatGrave', 1560, -700, 20, .24, 0)): at(nm, *q(a, b), r_, h=h, em=em, dz=.035)
 # ---- the procession on the road, with the crown: two by two, a light on every head
 def walk(t0, step, names):
     d = np.cumsum([0] + [float(np.hypot(*(road[i + 1] - road[i]))) for i in range(len(road) - 1)])

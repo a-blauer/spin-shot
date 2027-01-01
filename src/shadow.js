@@ -59,7 +59,8 @@ export const SunShadow = {
     { const sunNow = G.sunDir.value, now = performance.now(), dt = Math.min(0.1, (now - (this.tLast || now)) / 1000); this.tLast = now;
       if (!this.sunPrev) this.sunPrev = sunNow.clone();
       const moved = this.sunPrev.angleTo(sunNow) > 0.0006 || this.basePrev !== this.base; this.sunPrev.copy(sunNow); this.basePrev = this.base;
-      if (moved) { this.still = 0; this.str = 0; if (this.casc) for (const c of this.casc) c.drawn = false; } else this.still = (this.still || 0) + dt;
+      if (this.jump > 0) { this.jump--; this.still = Math.max(this.still || 0, 1); this.str = 1; if (this.casc && this.jump === 2) for (const c of this.casc) c.drawn = false; }   /* (NOTES 609) another place in the blink of an eye (rules_mirror.js): its shadows are there with it */
+      else if (moved) { this.still = 0; this.str = 0; if (this.casc) for (const c of this.casc) c.drawn = false; } else this.still = (this.still || 0) + dt;
       this.str = this.still > 0.25 ? Math.min(1, (this.str || 0) + dt * 2) : 0; }
     if (!this.casc) this.make();
     const qk = (this.q || 0) >= 1 ? 2 : 1;   /* (NOTES 210) a notch down in quality: each map is redrawn half as often */

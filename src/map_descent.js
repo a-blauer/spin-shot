@@ -82,7 +82,7 @@ let KIT = null;
 export function ensureArena(ai) {
   const A = ARENAS[ai]; if (!A || !A.later) return A; const { M, GM } = KIT, W = M.world, pc = W.chunk;
   const B = (ARENAS[ai] = buildDest(M, GM, ai - VILLAGE_IDX - 1, ai)); W.finish(ai); W.chunk = pc;
-  if (W.lxShown !== undefined && W.lxShown >= 0 && W.lxShown !== ai) for (const L of [W.chunkMeshes || [], W.signs ? W.signs.children : []]) for (const m of L) if (m.userData.chunk === ai) m.visible = false;   // built while you are somewhere else
+  if (W.lxShown !== undefined && W.lxShown >= 0 && W.lxShown !== ai) for (const L of [W.chunkMeshes || [], W.signs ? W.signs.children : []]) for (const m of L) if (Math.floor(m.userData.chunk) === ai) m.visible = false;   // built while you are somewhere else
   return B;
 }
 export function buildDescent(M) {
