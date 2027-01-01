@@ -177,7 +177,7 @@ export function bodies3dInit(scene, parts) {
   for (const list of KINDS.values()) { if (list.whole) for (const Q of [...list.whole.Q, list.whole.S]) if (Q.m.parent) Q.m.parent.remove(Q.m); for (const K of list) { if (!K) continue; if (K.shellM && K.shellM.parent) K.shellM.parent.remove(K.shellM); if (!K.mesh) continue; if (K.mesh.parent) K.mesh.parent.remove(K.mesh); K.mesh.geometry.dispose(); } }
   KINDS.clear(); MATS.clear(); SCENE = scene; folkInit(scene); PARTS = parts || getParts(); Affix.init(scene);
   if (EYES) { for (const m of EYES.parts) { if (m.parent) m.parent.remove(m); m.dispose(); } EYES = null; } if (EYEF) { if (EYEF.m.parent) EYEF.m.parent.remove(EYEF.m); EYEF.m.dispose(); EYEF = null; }
-  if (HOLES) { if (HOLES.m.parent) HOLES.m.parent.remove(HOLES.m); HOLES.m.dispose(); HOLES = null; } if (PUDS) { if (PUDS.m.parent) PUDS.m.parent.remove(PUDS.m); PUDS.m.dispose(); PUDS = null; }
+  if (HOLES) { if (HOLES.m.parent) HOLES.m.parent.remove(HOLES.m); HOLES.m.dispose(); HOLES = null; } if (WXH) { if (WXH.m.parent) WXH.m.parent.remove(WXH.m); WXH.m.dispose(); WXH = null; } if (PUDS) { if (PUDS.m.parent) PUDS.m.parent.remove(PUDS.m); PUDS.m.dispose(); PUDS = null; }
   if (TEETH) { if (TEETH.mesh.parent) TEETH.mesh.parent.remove(TEETH.mesh); TEETH.mesh.dispose(); TEETH = null; }
 }
 // Eyes (the redrawn Blight): not part of the sculpt, which can only colour its corners and so blurs anything small, but
@@ -187,12 +187,12 @@ export function bodies3dInit(scene, parts) {
 // each.
 let EYES = null;
 // (NOTES 373) the hole a creature climbs out of: broken earth heaped round a dark pit, clods lying about. One mesh, one call.
-let HOLES = null;
-function holeMesh() {
+let HOLES = null, WXH = null; const ofWax = (c) => c === 'Waxling' || c === 'Chorister';      // (NOTES 611) those of the Candle Cathedral come up out of wax
+function holeMesh(wax = false) {
   const pos = [], col = [], nor = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let sd = 5; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; R(); R();
-  const E = [[0.33, 0.235, 0.16], [0.25, 0.17, 0.115], [0.4, 0.29, 0.2]], tri = (p, q, r, k, k2 = k, k3 = k) => { a.fromArray(q).sub(b.fromArray(p)); c.fromArray(r).sub(b); a.cross(c).normalize(); const f = a.y < 0 ? -1 : 1; pos.push(...p, ...(f < 0 ? r : q), ...(f < 0 ? q : r)); col.push(...k, ...(f < 0 ? k3 : k2), ...(f < 0 ? k2 : k3)); for (let i = 0; i < 3; i++) nor.push(a.x * f, a.y * f, a.z * f); };
+  const E = wax ? [[0.86, 0.76, 0.50], [0.76, 0.64, 0.38], [0.93, 0.85, 0.62]] : [[0.33, 0.235, 0.16], [0.25, 0.17, 0.115], [0.4, 0.29, 0.2]], tri = (p, q, r, k, k2 = k, k3 = k) => { a.fromArray(q).sub(b.fromArray(p)); c.fromArray(r).sub(b); a.cross(c).normalize(); const f = a.y < 0 ? -1 : 1; pos.push(...p, ...(f < 0 ? r : q), ...(f < 0 ? q : r)); col.push(...k, ...(f < 0 ? k3 : k2), ...(f < 0 ? k2 : k3)); for (let i = 0; i < 3; i++) nor.push(a.x * f, a.y * f, a.z * f); };
   const n = 15, pit = [], lip = [], out = []; for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2 + (R() - 0.5) * 0.2, P = (r, y) => [Math.cos(t) * r, y, Math.sin(t) * r]; pit.push(P(0.34 + R() * 0.05, 0.012)); lip.push(P(0.45 + R() * 0.07, 0.05 + R() * 0.075)); out.push(P(0.6 + R() * 0.16, 0.004)); }
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n, k = E[i % 3], D = [0.035, 0.022, 0.018], M = [0.12, 0.08, 0.055]; tri([0, 0.01, 0], pit[i], pit[j], D); tri(pit[i], lip[i], lip[j], M); tri(pit[i], lip[j], pit[j], M); tri(lip[i], out[i], out[j], k); tri(lip[i], out[j], lip[j], E[(i + 1) % 3]); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, k = E[i % 3], D = wax ? [0.55, 0.34, 0.12] : [0.035, 0.022, 0.018], M = wax ? [0.74, 0.56, 0.26] : [0.12, 0.08, 0.055]; tri([0, 0.01, 0], pit[i], pit[j], D); tri(pit[i], lip[i], lip[j], M); tri(pit[i], lip[j], pit[j], M); tri(lip[i], out[i], out[j], k); tri(lip[i], out[j], lip[j], E[(i + 1) % 3]); }
   for (let i = 0; i < 11; i++) { const t = R() * 6.283, d = 0.5 + R() * 0.36, x = Math.cos(t) * d, z = Math.sin(t) * d, r = 0.03 + R() * 0.045, y = 0.02 + (d < 0.6 ? 0.06 : 0), k = E[i % 3], Q = [0, 1, 2, 3].map((q) => [x + Math.cos(t + q * 1.57 + R() * 0.5) * r, y - 0.02, z + Math.sin(t + q * 1.57 + R() * 0.5) * r]), T = [x + (R() - 0.5) * r, y + r * (0.9 + R() * 0.6), z + (R() - 0.5) * r]; for (let q = 0; q < 4; q++) tri(Q[q], Q[(q + 1) % 4], T, k); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const m = new THREE.InstancedMesh(g, toonMaterial({ vcol: true, surface: true, double: true }), 48); m.frustumCulled = false; m.count = 0; m.userData.noShadow = true; SCENE.add(m); return m;
@@ -284,7 +284,7 @@ function barkOf(K, P, beast) {
 }
 // (NOTES 542) what of a creature is made when it first comes into the picture, made ahead (behind the loading screen, main.js loadLevel): its meshes, the boxes it is hit by, its bark for when it is Armored, the places the marks of its modifiers sit on
 export function bodyAhead(creature) {
-  if (!SCENE || !PARTS) return; if (isFolk(creature)) folkAhead(creature); const B = new Body3D(creature, 1, [1, 1, 1], [1, 1, 1], 0); if (!B.kind) return; if (!EYES) eyes(); if (!EYEF) eyesFar(); if (!TEETH) teeth(); if (!HOLES) HOLES = { m: holeMesh(), n: 0 }; if (isSea(creature) && !PUDS) PUDS = { m: poolMesh(), n: 0 };
+  if (!SCENE || !PARTS) return; if (isFolk(creature)) folkAhead(creature); const B = new Body3D(creature, 1, [1, 1, 1], [1, 1, 1], 0); if (!B.kind) return; if (!EYES) eyes(); if (!EYEF) eyesFar(); if (!TEETH) teeth(); if (!HOLES) HOLES = { m: holeMesh(), n: 0 }; if (isSea(creature) && !PUDS) PUDS = { m: poolMesh(), n: 0 }; if (ofWax(creature) && !WXH) WXH = { m: holeMesh(true), n: 0 };
   B.parts.forEach((P, i) => { const K = B.kind[i]; if (!K) return; barkOf(K, P, B.beast); if (!K.slices) K.slices = sliceBoxes(K.geo); spots(K, P.role); if (B.sculpted && !K.hull) K.hull = hullPoints(K.geo); if (B.sculpted && !K.contact) K.contact = contactPoints(K.geo); });
 }
 function makeMesh(K, cap) {   // (only what is raised from painted art is still drawn part by part)
@@ -332,12 +332,12 @@ let FAR_D = 1200;   // past this (cm from the camera) a creature is drawn with i
 if (typeof window !== 'undefined') window.__setFarD = (d) => { FAR_D = d; };   // a test hook: compare the two meshes
 export function bodies3dBegin(cam) {   // with the camera: creatures wholly outside its view are not drawn, far ones drawn coarser
   FRUST_ON = !!cam; if (cam) { FRUST.setFromProjectionMatrix(_pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); CAMP.copy(cam.position); }
-  Affix.begin(cam ? cam.position : null); folkBegin(); FRAME++; folkFrame(FRAME); Book.begin(); for (const list of KINDS.values()) { if (list.whole) { for (const Q of list.whole.Q) Q.n = 0; list.whole.S.n = 0; } for (const K of list) if (K) { K.n = 0; if (K.shellM) K.shellN = 0; } } if (HOLES) HOLES.n = 0; if (PUDS) PUDS.n = 0; if (EYES) EYES.n = 0; if (EYEF) EYEF.n = 0; if (TEETH) TEETH.n = 0; }
+  Affix.begin(cam ? cam.position : null); folkBegin(); FRAME++; folkFrame(FRAME); Book.begin(); for (const list of KINDS.values()) { if (list.whole) { for (const Q of list.whole.Q) Q.n = 0; list.whole.S.n = 0; } for (const K of list) if (K) { K.n = 0; if (K.shellM) K.shellN = 0; } } if (HOLES) HOLES.n = 0; if (WXH) WXH.n = 0; if (PUDS) PUDS.n = 0; if (EYES) EYES.n = 0; if (EYEF) EYEF.n = 0; if (TEETH) TEETH.n = 0; }
 const SKINS = new Set();   // (NOTES 457) the boned skins that are drawn in place of some creatures' parts, each by whoever moves it (boss_toad.js)
 export function bodies3dEnd() {
   for (const S of SKINS) { const on = S.seen === FRAME; S.show(on); if (!on && FRAME - S.seen > 200) { S.undress(); SKINS.delete(S); } }
   Affix.end(); folkEnd(); trailsTidy();
-  if (HOLES) { HOLES.m.count = HOLES.n; HOLES.m.visible = HOLES.n > 0; if (HOLES.n) HOLES.m.instanceMatrix.needsUpdate = true; } if (PUDS) { PUDS.m.count = PUDS.n; PUDS.m.visible = PUDS.n > 0; if (PUDS.n) PUDS.m.instanceMatrix.needsUpdate = true; }
+  if (HOLES) { HOLES.m.count = HOLES.n; HOLES.m.visible = HOLES.n > 0; if (HOLES.n) HOLES.m.instanceMatrix.needsUpdate = true; } if (WXH) { WXH.m.count = WXH.n; WXH.m.visible = WXH.n > 0; if (WXH.n) WXH.m.instanceMatrix.needsUpdate = true; } if (PUDS) { PUDS.m.count = PUDS.n; PUDS.m.visible = PUDS.n > 0; if (PUDS.n) PUDS.m.instanceMatrix.needsUpdate = true; }
   if (TEETH) { TEETH.mesh.count = TEETH.n; if (TEETH.n) TEETH.mesh.instanceMatrix.needsUpdate = true; }
   if (EYEF) { EYEF.m.count = EYEF.n; if (EYEF.n) { send(EYEF.m.instanceMatrix, EYEF.n); send(EYEF.m.instanceColor, EYEF.n); } }
   if (EYES) { for (const m of EYES.parts) m.count = EYES.n; if (EYES.n) { send(EYES.parts[0].instanceMatrix, EYES.n); send(EYES.parts[0].instanceColor, EYES.n); } }
@@ -484,8 +484,8 @@ export class Body3D extends Puppet {
   drawHole(w, fxBatch) {
     if (!this.is3D || !SCENE) { super.drawHole(w, fxBatch); return; }
     if (isSea(this.creature) && !WATER.k) { if (!PUDS) PUDS = { m: poolMesh(), n: 0 }; if (PUDS.n < 48) { _q.setFromAxisAngle(_v.set(0, 1, 0), (this.seed || 0) * 6.3); PUDS.m.setMatrixAt(PUDS.n++, _m.compose(_p.set(this.feet.x, this.groundY + 1.5, this.feet.z), _q, _s.set(w, w * 1.4, w))); _s.set(1, 1, 1); } return; }
-    if (!HOLES) HOLES = { m: holeMesh(), n: 0 }; if (HOLES.n >= 48) return;
-    _q.setFromAxisAngle(_v.set(0, 1, 0), (this.seed || 0) * 6.3); HOLES.m.setMatrixAt(HOLES.n++, _m.compose(_p.set(this.feet.x, this.groundY + 1, this.feet.z), _q, _s.set(w, w, w))); _s.set(1, 1, 1);
+    if (!HOLES) HOLES = { m: holeMesh(), n: 0 }; const wx = ofWax(this.creature); if (wx && !WXH) WXH = { m: holeMesh(true), n: 0 }; const Hn = wx ? WXH : HOLES; if (Hn.n >= 48) return;
+    _q.setFromAxisAngle(_v.set(0, 1, 0), (this.seed || 0) * 6.3); Hn.m.setMatrixAt(Hn.n++, _m.compose(_p.set(this.feet.x, this.groundY + 1, this.feet.z), _q, _s.set(w, w, w))); _s.set(1, 1, 1);
   }
   // (NOTES 370) Old Barkhide's shelves break off from the back forward: n are left on, the rest go flying
   shed(n) {

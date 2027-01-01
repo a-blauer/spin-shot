@@ -2,9 +2,11 @@
 // a body in one skin (Clay), and on it feathers, scales, claws and eyes that each have an edge of their own (Toy, toys.js).
 //   In a pet's own space the top of the shoulder is at y 0; z runs forward as the gnome looks, x toward the gnome's head.
 //   There is about 28 of room under the brim of an ordinary hat. A pet is one mesh, and one more for each part that moves.
+import * as THREE from 'three';
 import { KIT } from './character.js';
 import { Clay, curve, knots, hash, lerp, starOut } from './toys.js';
 import { add, sub, mul, nrm, dot, cross, cl, sh, mx } from './nets.js';
+import { gargoyleMesh } from './gargoyle_small.js';
 const PI = Math.PI, GOLD = 0xe8b648, S2 = [-1, 1];
 const moves = (K, g, f) => { g.userData.keep = true; (K.R.moves = K.R.moves || []).push(g); K.R.anim.push(f); return g; };
 // where a bird looks: it holds a way, then snaps to the next
@@ -86,6 +88,14 @@ export const PETS = {
       tail: (T) => fan(T, 7, [0, 8.4, -10.2], (a) => 23 - a * 3.6, 3.9, (i, a) => ({ col: a < 1 ? TL : mx(TL, BL, 0.3 * a), edge: 0x1c2434, tip: 0x232a48, tipAt: 0.84 }), { spread: 0.085, down: -0.34, lift: 0.26 }),
       head: (T) => { const C = birdHead(T, (p, n) => sh(BK, 0.94 + 0.2 * n[1]), []); ruff(T, C, [[0, 11, 5.4, 4.2, 0x262935, null], [2, 11, 4.8, 3.8, 0x2c3040, null]]); bill(T, 0x3a3e4a, 0x2c2f3a, { l: 7.8, h: 1.9, w: 1.8, hook: 1.7 }); beads(T, C, 5, 5.4, 4, 1.5, { iris: 0x1c1418, pupil: 'all', lid: 0x5c6478, lidW: 0.2 });
         T.hoop('m', [0, -1.1, 12], nrm([0.6, 0, 1]), 3.8, 0.74, GOLD, 24, 8); T.turn('m', [0, -4.9, 12], [0, -1, 0], [[1, -0.5], [1.3, 0.3], [1.95, 1], [2.1, 1.5], [1.7, 1.6]], 0xd8a23a, { seg: 14 }); T.gem([0, -6.3, 12], [0, -1, 0], 1.75, 1.3, 0xe0202e, { sides: 8, up: [0, 0, 1] }); } }); },
+  // (NOTES 611) a gargoyle off the Candle Cathedral, no bigger than a cat, still on the stone it was carved with: a stepped bracket in an iron band, riveted to a leather pad on the shoulder. It sits like stone; now and then it turns its head when it thinks nobody looks
+  gargoyle(K, s) { if (s > 0) return; const S = 0.086, b = K.perch(), A = K.SH.a, LT = 0x6a4630, ST = (p, n) => sh(mx(A, 0x6a6672, 0.30), 0.84 + 0.18 * n[1] + 0.05 * Math.sin(p[0] * 1.3 + p[2] * 0.9)); b.position.x -= 1.2; b.position.y += 0.9;
+    const P = K.capG(); K.capRing(P, 'garp', 0.9, -0.16, (t, ph) => K.shade(LT, 1 - 0.05 * Math.cos(ph * 7))); K.rim(P, K.shade(LT, 0.68), 0.9, -0.16, 1.8);
+    KIT.toy(b, 'garl' + A, (T) => { const C = new Clay(); C.slab([0, 0.1, -0.6], [16.4, 2.6, 15], 0.5, { id: 1 }).slab([1.2, -2.2, -0.6], [13, 2.6, 11.8], 0.4, { k: 0.15, id: 2 }).slab([2.9, -4.7, -0.6], [9.2, 3.0, 8.8], 0.4, { k: 0.15, id: 3 }); T.clay(C.mesh(0.62, ST, []));
+      const B = new Clay(); B.slab([1.2, -2.45, -0.6], [13.9, 1.5, 12.7], 0.3, { id: 1 }); T.clay(B.mesh(0.6, (p, n) => sh(0x55525c, 0.9 + 0.2 * n[1]), []), 'm'); for (const [x, z, n] of [[-3.4, 5.72, [0, 0, 1]], [1.2, 5.72, [0, 0, 1]], [5.8, 5.72, [0, 0, 1]], [-3.4, -6.92, [0, 0, -1]], [5.8, -6.92, [0, 0, -1]], [-5.72, 3.6, [-1, 0, 0]], [-5.72, -4.8, [-1, 0, 0]]]) T.dome('m', [x, -2.45, z], n, 0.55, 0.42, 0xd0a04a, 8, 2); });
+    const G = new THREE.Group(); G.position.set(0, 1.42, 0.5); b.add(G); KIT.toy(G, 'gars' + A, (T) => { const M = gargoyleMesh(), t = [(A >> 16 & 255) / 140, (A >> 8 & 255) / 138, (A & 255) / 146]; T.clay({ pos: M.pos.map((v) => v * S), nor: M.nor, col: M.col.map((v, i) => Math.min(1, v * t[i % 3])), idx: M.idx }); });
+    KIT.toy(G, 'gare' + K.SH.b, (T) => { for (const e of S2) T.dome('g', [e * 11.4 * S, 152.7 * S, 78.4 * S], nrm([e * 0.22, 0.05, 1]), 0.40, 0.2, K.SH.b, 10, 3); }, 1);
+    moves(K, G, (t) => { const u = t / 4.2, i = Math.floor(u), f = Math.min(1, (u - i) * 4.2 * 3.2), e = f * f * (3 - 2 * f), w = (k) => (hash(k * 2.7 + 5) < 0.36 ? 0 : (hash(k * 5.1) - 0.5) * 0.7), a = w(i), c = w(i + 1), on = a !== c && u - i < 0.34 ? Math.sin((u - i) / 0.34 * PI) : 0; G.rotation.y = -0.10 + a + (c - a) * e; G.rotation.z = 0.04 * on * Math.sin(t * 21); }); },
   // (NOTES 608) white, with grey wings and black tips, a yellow bill with a red spot on it, and in it somebody else's supper
   gull(K, s) { if (s > 0) return; const WH = 0xf8f5ee, WS = 0xd3d6da, GR = K.SH.a, GE = mx(GR, 0xffffff, 0.34), BT = 0x23262e, FI = K.SH.b;
     bird(K, 'gull', { seed: 19, look: [1.5, 1.05], long: 1.10, coat: (p, n) => sh(WH, 0.93 + 0.08 * n[1]), wing: [[GR, GE], [GR, GE], [sh(GR, 0.90), GE], [BT, 0x4c515c], [WH, WS]], legs: [0xe98a2c, 0x3a2418], feet: { spread: 1 },

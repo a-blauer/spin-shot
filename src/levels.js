@@ -46,6 +46,7 @@ export const LEVEL_LINE = {
   hollow: 'The last village with lights on, at dusk. The dead are climbing out of their graves. Shoot a green grave lamp, and enemies that die in its light fight for you.',
   clock: 'A town of clockmakers in the middle of the night. Every clock has stopped. Shoot one that still glows, and every enemy stands still for 5 seconds. Then all the damage you did lands at once.',
   mirror: 'An old manor at midnight, and the same manor on the night of its last ball, 200 years ago. Shoot a mirror to cross from one to the other. Every skeleton you kill here is waiting over there as a ghost.',
+  candle: 'A church built on candle wax, lit by a thousand candles. The floor is a giant organ. Run over the keys and they burst into flame right behind you, and whatever chases you burns.',
   cistern: 'The flooded hall at the bottom of the well. The old kings kept a giant axolotl here as a pet. Nobody has fed it for a thousand years.',
 };
 export const LEVEL_STRETCHES = 5;   // a level's horde comes in five stretches, each as big as one whole old room

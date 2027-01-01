@@ -1,0 +1,66 @@
+[
+ [
+  "organ keys burn",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};at(0,-9600);P.yaw=Math.PI;for(let i=0;i<12;i++){R.keys.step(i,P,true);go(2);}go(16);"
+ ],
+ [
+  "the new enemies",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};at(0,-7900);P.yaw=Math.PI;for(const m of ['Waxling','Chorister','Gargoyle','Candlehead','CenserMonk','Rattler'])for(let i=0;i<2;i++){const E=g.spawnEnemy(df(m),P.pos.clone().add(new V(i*260-260,40,520+110*i)),false,-1,1,1,0,false);if(E){E.hereT=1;E.attackCd=0;}}go(60);"
+ ],
+ [
+  "they die",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};for(const E of g.enemies)if(!E.dead)E.takeHit&&E.takeHit(1e6,E.pos,new V(0,0,-1),false);go(8);wipe();"
+ ],
+ [
+  "the bar glows and breaks",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();at(0,-5300);P.yaw=Math.PI;kn(R.buds[0],0);go(12);kn(R.buds[0],1);go(40);"
+ ],
+ [
+  "in the church, he plays",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();at(0,-1400);P.yaw=Math.PI;go(10);R.cue('ph',[1,0]);go(26);R.cue('ph',[4,1]);go(20);"
+ ],
+ [
+  "the seal, the wheel, the gate",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();at(0,1500);P.yaw=Math.PI;kn(R.buds[1],0);go(12);kn(R.buds[1],1);go(36);"
+ ],
+ [
+  "the boss gets up",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();at(0,6300);P.yaw=Math.PI;D.bossT=0.05;go(56);"
+ ],
+ [
+  "TalFlick",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();const e=R.foe;if(e){e.health=e.maxHealth*0.9;e.bossAttack=-1;e.act=null;e.ownHist=[];e.ownNext='TalFlick';e.bossTimer=0;at(200,6900);P.yaw=Math.PI;go(40);}"
+ ],
+ [
+  "TalReach",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();const e=R.foe;if(e){e.health=e.maxHealth*0.9;e.bossAttack=-1;e.act=null;e.ownHist=[];e.ownNext='TalReach';e.bossTimer=0;at(200,6900);P.yaw=Math.PI;go(40);}"
+ ],
+ [
+  "TalPour",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();const e=R.foe;if(e){e.health=e.maxHealth*0.9;e.bossAttack=-1;e.act=null;e.ownHist=[];e.ownNext='TalPour';e.bossTimer=0;at(200,6900);P.yaw=Math.PI;go(40);}"
+ ],
+ [
+  "TalLights",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();const e=R.foe;if(e){e.health=e.maxHealth*0.9;e.bossAttack=-1;e.act=null;e.ownHist=[];e.ownNext='TalLights';e.bossTimer=0;at(200,6900);P.yaw=Math.PI;go(40);}"
+ ],
+ [
+  "TalClap",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();const e=R.foe;if(e){e.health=e.maxHealth*0.9;e.bossAttack=-1;e.act=null;e.ownHist=[];e.ownNext='TalClap';e.bossTimer=0;at(200,6900);P.yaw=Math.PI;go(40);}"
+ ],
+ [
+  "TalMelt",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();const e=R.foe;if(e){e.health=e.maxHealth*0.5;e.bossAttack=-1;e.act=null;e.ownHist=[];e.ownNext='TalMelt';e.bossTimer=0;at(200,6900);P.yaw=Math.PI;go(40);}"
+ ],
+ [
+  "TalPlay",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();const e=R.foe;if(e){e.health=e.maxHealth*0.5;e.bossAttack=-1;e.act=null;e.ownHist=[];e.ownNext='TalPlay';e.bossTimer=0;at(200,6900);P.yaw=Math.PI;go(40);}"
+ ],
+ [
+  "TalToccata",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();const e=R.foe;if(e){e.health=e.maxHealth*0.2;e.bossAttack=-1;e.act=null;e.ownHist=[];e.ownNext='TalToccata';e.bossTimer=0;at(200,6900);P.yaw=Math.PI;go(40);}"
+ ],
+ [
+  "the end",
+  "const R=D.rule,go=(n)=>{for(let i=0;i<n;i++){P.health=P.maxHealth;__sim(6,{});g.render();}};const df=(m)=>g.data.enemies.findIndex(e=>e.folk&&e.model===m);const at=(x,y,z)=>{const q=R.w(x,y,z||91);P.pos.copy(q);P.vel.set(0,0,0);};const wipe=()=>{for(const q of g.enemies)if(!q.isBoss)q.dead=q.remove=true;};const kn=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};wipe();at(0,6300);P.yaw=Math.PI;const e=R.foe;if(e){e.health=1;e.takeHit(1e9,e.pos,new V(0,0,-1),false);}go(190);"
+ ]
+]

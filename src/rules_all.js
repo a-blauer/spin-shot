@@ -27,4 +27,4 @@ import './rules_harbor.js';
 import './rules_reef.js';
  import './rules_stage.js'; 
 import './rules_hollow.js';
-import './rules_clock.js'; import './rules_mirror.js';
+import './rules_clock.js'; import './rules_mirror.js'; import './rules_candle.js';

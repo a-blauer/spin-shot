@@ -1,0 +1,17 @@
+const E=(x,y,z,ax,ay,az)=>[A.c[0]+x,z,A.c[1]+y,A.c[0]+ax,az,A.c[1]+ay],F=459;
+g.godMode=true;P.god=true;R.cxTick=()=>{};R.playT=999;g.pickSpawn=()=>null;const out=[];
+let me=[600,-5600],yw=Math.PI;const hold=()=>{P.pos.set(A.c[0]+me[0],F+90,A.c[1]+me[1]);P.vel.set(0,0,0);P.health=P.maxHealth;P.yaw=yw;P.pitch=0;for(const q of g.enemies)q.dead=q.remove=true;};
+await sim(0.6,hold);
+const go=(K,st)=>{const o=K.T.st;K.T.st=st;if(st===0)K.T.hp=K.T.hp0;K.turned(st,o,true);};const B=R.buds[0];out.push(Object.keys(B).join(' ').slice(0,300));
+go(B,0);await sim(1.2,hold);
+go(B,1);await sim(0.12,hold);await shot('bar breaks .1',E(700,-6100,800,0,-4600,720));
+await sim(0.45,hold);await shot('.55',E(700,-6100,800,0,-4900,640));
+await sim(0.5,hold);await shot('1.05',E(900,-6700,800,0,-5200,560));
+await sim(0.9,hold);await shot('1.95',E(900,-7400,800,0,-5900,460));
+await sim(1.4,hold);await shot('3.35',E(900,-8400,700,0,-6600,300));
+await sim(2.2,hold);await shot('5.5',E(900,-9000,700,0,-7600,240));
+await shot('door open',E(0,-5200,640,0,-3000,760));
+me=[700,2000];yw=Math.PI;await sim(0.4,hold);const S=R.buds[1];go(S,0);await sim(0.6,hold);
+go(S,1);await sim(0.25,hold);await shot('seal .25',E(700,1500,700,0,3300,1200));await sim(0.35,hold);await shot('.6',E(700,1500,700,0,3300,1000));
+await sim(0.5,hold);await shot('1.1',E(700,1500,700,0,3300,900));await sim(1.2,hold);await shot('2.3',E(700,1500,700,0,3300,900));
+return JSON.stringify(out);

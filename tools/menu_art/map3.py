@@ -61,6 +61,13 @@ if 38 in HAVE:
     at('mg_manor', cx8, cu8, 180, s, sat=1.02, val=1.12, dz=.035); q = lambda a, b: (cx8 - a * s / 100, cu8 + b * s / 100 / K)
     for a, b, z, c, e in ((-950, 60, .62, '#ffb45a', 15), (-1500, 80, .62, '#ffb45a', 12), (0, -40, .46, '#ffb45a', 12), (-640, -380, .30, '#ffc46a', 6), (-640, -1180, .30, '#ffc46a', 6), (0, -1060, .42, '#a8e4ff', 5), (1100, 60, .9, '#7ea0e0', 6)): lamp(*q(a, b), z, c, e)
     for nm, a, b, r_, h, em in (('f_Belle', -830, -760, 70, .27, .10), ('f_Beau', -965, -800, -110, .27, .10), ('f_Belle2', -1500, -900, 150, .27, .10), ('f_Beau', -1455, -1030, -30, .27, .10), ('f_Duchess', -1110, -1190, 24, .38, .10), ('f_Footman', -800, -1330, 14, .28, .10), ('f_RatWalk', 560, -1040, 10, .24, 0), ('f_RatHit', 1010, -820, -24, .24, 0), ('f_RatWalk', 1290, -1180, 34, .24, 0), ('f_Guard', 700, -540, -12, .30, 0), ('f_RatGrave', 1560, -700, 20, .24, 0)): at(nm, *q(a, b), r_, h=h, em=em, dz=.035)
+# ---- The Candle Cathedral: the church on its hill, the stair of organ keys up to it, and he who keeps it at his door
+x, u = L[39]; s = .078; cx9, cu9 = x, u + .06
+if 39 in HAVE:
+    at('mg_cath', cx9, cu9, 180, s, sat=1.02, val=1.14); q = lambda a, b: (cx9 - a * s / 100, cu9 + b * s / 100 / K); up = lambda b: (.195 if b > -50 else .195 * max(0, (b + 1200) / 1150))
+    for a, b, z, c, e in ((0, -60, .50, '#ffb060', 8), (-900, 60, .50, '#ffa850', 5), (900, 60, .50, '#ffa850', 5), (-740, -420, .36, '#ffa850', 5), (740, -420, .36, '#ffa850', 5), (-780, -1020, .22, '#ffa850', 5), (780, -1020, .22, '#ffa850', 5), (1300, 1500, .6, '#ff9a4a', 7), (-1300, 1500, .6, '#ff9a4a', 7)): lamp(*q(a, b), z, c, e)
+    at('f_Tallow', *q(0, -30), 0, h=.52, dz=.20, sat=1.1, val=1.1, em=.08)
+    for nm, a, b, r_, h in (('f_Choir', -560, -60, 24, .27), ('f_Choir', -400, -130, 12, .27), ('f_Choir', 400, -130, -12, .27), ('f_Choir', 560, -60, -24, .27), ('f_Garg', -1120, -420, 30, .30), ('f_Garg', 1130, -380, -30, .30), ('f_WaxRun', -260, -640, 6, .15), ('f_WaxHit', 160, -780, -12, .15), ('f_WaxRun', 380, -520, 16, .15), ('f_WaxRun', -60, -1000, 0, .15)): at(nm, *q(a, b), r_, h=h, dz=up(b) + .01, em=.05)
 # ---- the procession on the road, with the crown: two by two, a light on every head
 def walk(t0, step, names):
     d = np.cumsum([0] + [float(np.hypot(*(road[i + 1] - road[i]))) for i in range(len(road) - 1)])
@@ -70,7 +77,7 @@ def walk(t0, step, names):
 walk(7.9, .17, [(('f_CanWalk'), .065 * (1 if i % 2 else -1), .20) for i in range(6)] ); d_ = np.cumsum([0] + [float(np.hypot(*(road[i + 1] - road[i]))) for i in range(len(road) - 1)]); j = int(np.searchsorted(d_, 6.62)); a = road[j + 1] - road[j - 1]; a = a / np.hypot(*a); rb = math.degrees(math.atan2(a[1], a[0])) - 90
 put('mg_bier', (road[j][0], road[j][1], zat(*road[j]) + .19), rb, s=.062, mat=vmat(.5, 0, True, 1.15, 1.1)); [at('f_CanWalk', *(lambda p: (p[0], p[1] / K))(road[j] + a * e * .17 + np.array([-a[1], a[0]]) * f * .068), rb + 180, h=.19) for e in (-1, 1) for f in (-1, 1)]; walk(6.3, .17, [(('f_CanWalk'), .065 * (1 if i % 2 else -1), .20) for i in range(8)])
 # ---- the moor
-KEEP = [(L[36][0] + .05, L[36][1] + .15, 2.75, 1.45)] + [(L[n][0], L[n][1] + .1, 1.6, 1.2) for n in L if n in HAVE and n != 36]; placed = []
+KEEP = [(L[36][0] + .05, L[36][1] + .15, 2.75, 1.45)] + [(L[n][0], L[n][1] + (.1 if n != 39 else -.45), 1.6 if n != 39 else 1.45, 1.2 if n != 39 else 1.7) for n in L if n in HAVE and n != 36]; placed = []
 def sow(names, h0, n, far=.24, lev=.95, shore=.16, umax=8.8, el=0, **kw):
     c = 0
     for _ in range(n * 40):
@@ -92,4 +99,6 @@ sun((-34, -30, 40), 2.9, '#b4cdf6', 4); area((-4, 20, 13), (7, 6, 0), 11, 1000, 
 cx, cy = W / 2, H * K / 2; D = 30; cy += 0.16; cam = camera((cx, cy - math.cos(T) * D, math.sin(T) * D), (cx, cy, 0), ortho=W + 1.2)
 bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y = 1920, 1080; bpy.context.view_layer.update()
 json.dump({n: [round(q * 100, 2) for q in project((P[n][0], P[n][1] - 0.72, zat(P[n][0], P[n][1] - .72)))] for n in P}, open(HERE + '/map3.json', 'w'))
+if os.environ.get('CROP'):      # only a part of it, to look at: CROP=x0,x1,y0,y1 (0..1, y from below)
+    r_ = bpy.context.scene.render; r_.border_min_x, r_.border_max_x, r_.border_min_y, r_.border_max_y = map(float, os.environ['CROP'].split(',')); r_.use_border = r_.use_crop_to_border = True
 RW = int(os.environ.get('RW', 1920)); render(OUT, RW, RW * 9 // 16, int(os.environ.get('SPP', 40)), expo=0.55, look='Base Contrast'); print('wrote', OUT)

@@ -7,7 +7,7 @@ import { DATA, lin, frandRange, randInt } from './data.js';
 import { SIG, SIG_MOVES, sigAttack, sigTick } from './boss_sig.js';
 import { OWN_MOVES, ownAttack, gateHit, hollowHit, toadHit, stagHit, lampHit, gafferHit, moleHit, giltHit, grannyHit, skarnHit } from './bossact.js';
 import { wormHit } from './boss_worm.js';
- import { captainHit, sirenHit, knightHit } from './bossact.js'; 
+ import { captainHit, sirenHit, knightHit, tallowHit } from './bossact.js'; 
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (v) => { const d = Math.hypot(v.x, v.z) || 1; return V3(v.x / d, 0, v.z / d); };
@@ -39,6 +39,7 @@ const PH = {
   Mouldwarp: { col: [1, 0.76, 0.34], n: ['HE HAS LOST A CROWN', 'ONE CROWN LEFT'] },
   Gilded: { col: [1, 0.82, 0.4], n: ['HIS GOLD IS CRACKING', 'HIS CROWN IS OFF'] },
    Eightfinger: { col: [1, 0.55, 0.28], n: ['HE THROWS THE BOTTLE AWAY', 'HE WHISTLES FOR A WAVE'] }, 
+  Tallow: { col: [1, 0.66, 0.26], n: ['HE GROWS TWO MORE HANDS', 'HE IS BURNING FROM BOTH ENDS'] },
   Headless: { col: [0.5, 1, 0.68], n: ['HIS HORSE THROWS HIM OFF', 'HE PUTS HIS HEAD ON'] },
   Siren: { col: [1, 0.72, 0.42], n: ['THE LIGHTS GO OUT', 'SHE SINGS FROM THE FISH'] },
   Granny: { col: [0.70, 0.95, 0.40], n: ['SHE HAS MORE BOTTLES', 'SHE DRINKS TWO AT ONCE'] },
@@ -77,7 +78,7 @@ export function phaseX(E, dt, C) {
   const G = E.game, D = PH[E.boss.art];
   noWaves(E, C);   // split pieces too: no shockwaves
   if (!D || E.gen) return false;   // the pieces of a split boss do not go through its phases
-  const hpf = E.health / E.maxHealth, [p2_, p3_] = E.boss.stages || [0.67, 0.34], want0 = hpf < p3_ ? 3 : hpf < p2_ ? 2 : 1, want = E.boss.art === 'Headless' ? Math.min(want0, (E.phase || 1) + 1) : want0, dmg = E.attackDamage, Rm = room(E);
+  const hpf = E.health / E.maxHealth, [p2_, p3_] = E.boss.stages || [0.67, 0.34], want0 = hpf < p3_ ? 3 : hpf < p2_ ? 2 : 1, want = E.boss.art === 'Headless' || E.boss.art === 'Tallow' ? Math.min(want0, (E.phase || 1) + 1) : want0, dmg = E.attackDamage, Rm = room(E);
   if (E.phase === undefined) {   // its first kit: what it came with, less the shockwaves and the slam, and the first of its own moves
     E.phase = 1; const own = (SIG[E.boss.art] || []).map(C.idx).filter((i) => i >= 0), ban = NO_MOVES.map(C.idx);
     E.attackMask = E.attackMask.filter((i) => !ban.includes(i)).concat(own.slice(0, 1)); if (!E.attackMask.length) E.attackMask = own.slice(0, 1);
@@ -87,15 +88,15 @@ export function phaseX(E, dt, C) {
     // its own moves (boss_sig.js): the second arrives now and is shown off at once; in the last act it leans on both
     const own = (SIG[E.boss.art] || []).map(C.idx).filter((i) => i >= 0);
     E.queue = want === 2 ? own.slice(1) : own.slice();
-    E.phase = want; E.phaseT = 1.4;  if (E.boss.art === 'Eightfinger') E.phaseT = want === 2 ? 2.05 : 1.65; if (E.boss.art === 'Siren') E.phaseT = want === 2 ? 5.75 : 1.7; if (E.boss.art === 'Headless') { E.phaseT = want === 2 ? 3.4 : 2.6; E.queue = [C.idx(want === 2 ? 'HdlBowl' : 'HdlPlunge')]; }  E.bossAttack = -1; E.windup = 0; E.exposedT = 0;
+    E.phase = want; E.phaseT = 1.4;  if (E.boss.art === 'Eightfinger') E.phaseT = want === 2 ? 2.05 : 1.65; if (E.boss.art === 'Siren') E.phaseT = want === 2 ? 5.75 : 1.7; if (E.boss.art === 'Headless') { E.phaseT = want === 2 ? 3.4 : 2.6; E.queue = [C.idx(want === 2 ? 'HdlBowl' : 'HdlPlunge')]; } if (E.boss.art === 'Tallow') { E.phaseT = want === 2 ? 3.3 : 2.0; E.queue = [C.idx(want === 2 ? 'TalMelt' : 'TalToccata')]; }  E.bossAttack = -1; E.windup = 0; E.exposedT = 0;
     E.attackMask = E.baseMask.concat(own.slice(1).filter((i) => !E.baseMask.includes(i))).concat(want >= 3 ? own : []);
     G.audio.play('S_Phase', 1); G.audio.playAt(voiceOf(E), E.pos, 0.9, want === 3 ? 0.75 : 0.9); G.shakeAt(E.pos, 600);
-    if (E.boss.art !== 'Siren' && E.boss.art !== 'Headless') G.fx.flash(E.pos, D.col, 500, 0.5, true);   // no ring any more: a roar and a flash, nothing to jump
+    if (E.boss.art !== 'Siren' && E.boss.art !== 'Headless' && E.boss.art !== 'Tallow') G.fx.flash(E.pos, D.col, 500, 0.5, true);   // no ring any more: a roar and a flash, nothing to jump
     E.puppet.setTint([1.5, 1.5, 1.5]);
     // it gets bigger and meaner every act; the world stops for a beat so the moment lands
-    if (E.boss.art !== 'Headless') { E.puppet.baseScale *= 1.07; E.bodyScale *= 1.07; E.baseSpeed *= 1.08; }
+    if (E.boss.art !== 'Headless' && E.boss.art !== 'Tallow') { E.puppet.baseScale *= 1.07; E.bodyScale *= 1.07; E.baseSpeed *= 1.08; }
     G.hitstop = Math.max(G.hitstop || 0, 0.3); G.hud.bossAct = { t: 0, n: want, text: D.n[want - 2], col: D.col };
-    if (E.boss.art !== 'Siren' && E.boss.art !== 'Headless') G.fx.explosion(E.pos, 520, lin(D.col[0], D.col[1], D.col[2]), false, false);   /* the Siren's own moment is that the lights go out (showtime.js) */
+    if (E.boss.art !== 'Siren' && E.boss.art !== 'Headless' && E.boss.art !== 'Tallow') G.fx.explosion(E.pos, 520, lin(D.col[0], D.col[1], D.col[2]), false, false);   /* the Siren's own moment is that the lights go out (showtime.js) */
   }
   if (E.phaseT > 0) {
     E.phaseT -= dt; E.stop(); E.windup = Math.min(1, E.phaseT);
@@ -148,7 +149,7 @@ export function mechX(E, dt, C) {
 }
 
 // what sign a hit gets, and nothing else (a guest's own shots: what they do is the host's to say)
-export function markX(E, dir, role) { const m = E.boss.mech, M = E.mx || {}; if (m === 'gate') { if (role && role.startsWith('Plate') && !(M.plates <= 0)) E.hitMark = 'shield'; } else if (m === 'hollow') hollowHit(E, 0, dir, role); else if (m === 'toad') toadHit(E, 0, dir, role); else if (m === 'stag') stagHit(E, 0, dir, role); else if (m === 'lamp') lampHit(E, 0, dir, role); else if (m === 'gaffer') gafferHit(E, 0, dir, role); else if (m === 'mole') moleHit(E, 0, dir, role); else if (m === 'gilt') giltHit(E, 0, dir, role);  else if (m === 'captain') captainHit(E, 0, dir, role); else if (m === 'siren') sirenHit(E, 0, dir, role); else if (m === 'headless') knightHit(E, 0, dir, role);  else if (m === 'granny') grannyHit(E, 0, dir, role); else if (m === 'skarn') skarnHit(E, 0, dir, role); else if (m === 'worm') wormHit(E, 0, dir, role); }
+export function markX(E, dir, role) { const m = E.boss.mech, M = E.mx || {}; if (m === 'gate') { if (role && role.startsWith('Plate') && !(M.plates <= 0)) E.hitMark = 'shield'; } else if (m === 'hollow') hollowHit(E, 0, dir, role); else if (m === 'toad') toadHit(E, 0, dir, role); else if (m === 'stag') stagHit(E, 0, dir, role); else if (m === 'lamp') lampHit(E, 0, dir, role); else if (m === 'gaffer') gafferHit(E, 0, dir, role); else if (m === 'mole') moleHit(E, 0, dir, role); else if (m === 'gilt') giltHit(E, 0, dir, role);  else if (m === 'captain') captainHit(E, 0, dir, role); else if (m === 'siren') sirenHit(E, 0, dir, role); else if (m === 'headless') knightHit(E, 0, dir, role); else if (m === 'tallow') tallowHit(E, 0, dir, role);  else if (m === 'granny') grannyHit(E, 0, dir, role); else if (m === 'skarn') skarnHit(E, 0, dir, role); else if (m === 'worm') wormHit(E, 0, dir, role); }
 // ------------------------------------------------------------------ what a hit does to it
 export function hitX(E, dmg, fromDir, headshot, role = null) {
   const B = E.boss, G = E.game, M = E.mx || {};
@@ -162,7 +163,7 @@ export function hitX(E, dmg, fromDir, headshot, role = null) {
     case 'mole': return moleHit(E, dmg, fromDir, role);
     case 'gilt': return giltHit(E, dmg, fromDir, role);
     case 'granny': return grannyHit(E, dmg, fromDir, role);
-     case 'captain': return captainHit(E, dmg, fromDir, role); case 'siren': return sirenHit(E, dmg, fromDir, role); case 'headless': return knightHit(E, dmg, fromDir, role); 
+     case 'captain': return captainHit(E, dmg, fromDir, role); case 'siren': return sirenHit(E, dmg, fromDir, role); case 'headless': return knightHit(E, dmg, fromDir, role); case 'tallow': return tallowHit(E, dmg, fromDir, role); 
     case 'skarn': return skarnHit(E, dmg, fromDir, role);
     case 'worm': return wormHit(E, dmg, fromDir, role);
     case 'front': {   // Old Ironhide: iron plate all over. Make it miss a charge and it stands winded; what you put into it then

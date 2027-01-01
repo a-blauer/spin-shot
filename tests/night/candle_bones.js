@@ -1,0 +1,1 @@
+R.open(0,false); await sim(0.3); await shot('x'); const B=R.sb; if(!B) return 'none'; for(let i=0;i<30;i++) B.tick(0.05, new T.Vector3(), {vel:V(),grounded:true,flying:false,crawler:false,faceToward:null,windup:0,lunge:0,sink:0,frenzy:0,speedRef:300,stance:{n:'perch',t:9}}); const M=B.gait.bones(); return JSON.stringify(M.map(m=>Array.from(m.elements).map(v=>+v.toFixed(4))));

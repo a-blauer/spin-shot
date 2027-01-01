@@ -1,0 +1,11 @@
+const E=(x,y,z,ax,ay,az)=>[A.c[0]+x,z,A.c[1]+y,A.c[0]+ax,az,A.c[1]+ay],F=459;
+g.godMode=true;P.god=true;R.cxTick=()=>{};R.playT=999;g.pickSpawn=()=>null;for(const q of g.enemies)q.dead=q.remove=true;
+const L=R.still,a=L[0],b=L[4],c=L.find(s=>s.y>-3000&&s.x>0),d=L.find(s=>s.y>-3000&&s.x<0);let me=[0,-5600];const hold=()=>{P.pos.set(A.c[0]+me[0],F+90,A.c[1]+me[1]);P.vel.set(0,0,0);P.health=P.maxHealth;};
+await sim(0.5,hold);
+await shot('gallery',E(a.x+260,a.y-520,a.z+190,a.x,a.y,a.z+90));
+await shot('gallery side below',E(a.x-420,a.y-240,a.z-260,a.x,a.y+30,a.z+40));
+await shot('tower',E(b.x+360,b.y-620,b.z+160,b.x,b.y,b.z+60));
+await shot('from the stair',E(700,-6300,F+150,-500,-4300,F+1700));
+R.open(0,false);me=[c.x-900,c.y];await sim(2.2,hold);
+await shot('in the nave',E(c.x-620,c.y-260,c.z+120,c.x,c.y,c.z+70));
+await shot('in the nave from the floor',E(-400,d.y-900,F+150,d.x,d.y,d.z));

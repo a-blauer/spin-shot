@@ -18,6 +18,7 @@ const DYES = {
   bon: { skin: [0xe6d8b2, 0xd8c69a, 0xeee2c4, 0xccb88c], cloth: [0x7a3038, 0x4a5a3a, 0x6a4a7a, 0x8a5a2a], eye: 0xffa03a, sap: 0xd8c8a0 },      // (NOTES 605) the dead: what comes out of them is dust and splinters
   cul: { skin: [0xc8a488, 0xa87e62, 0xd8b898, 0x8a6650], cloth: [0x8e2430, 0x7a1e2c, 0x9c3a2a, 0x6c2440], eye: 0xffc050, sap: 0xe8d4a0 },      // and the Candleheads
   gho: { skin: [0xe4dfe8, 0xdbe4ec, 0xefe4de, 0xd6e0e6], cloth: [0xc8607e, 0x4f9c86, 0x5a86c8, 0xcf8a4a, 0x9a5aa8, 0xc9a63e], eye: 0x66e6f2, sap: 0xbfeaff },      // (NOTES 609) the guests of the winter ball: what comes out of them is light
+  wax: { skin: [0xe9d9ac, 0xe2c27c, 0xa83830, 0xdfc796], cloth: [0x8e2430, 0x7a1e2c, 0x9c3a2a], eye: 0xffb040, sap: 0xf0dca8 },      // (NOTES 611) what lives in the Candle Cathedral: wax, and a few who were hewn for its roof
   sea: { skin: [0x4a8a8c, 0x3e7a94, 0x5a9a86, 0x4a6e96, 0x6a8aa0], cloth: [0x8a5a3a, 0x4a5a72, 0x7a6a42, 0x5a4a5e], eye: 0x9affe8, sap: 0x3a9aa0 },
 };
 const SETS = new Map(), DYE = (set) => DYES[set.slice(0, 3)];      // set (gob1, gob2, sea1 ...: a file) -> its promise

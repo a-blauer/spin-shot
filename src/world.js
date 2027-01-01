@@ -1029,7 +1029,9 @@ export class World {
       const M = new THREE.Mesh(g, mat); M.matrixAutoUpdate = false; M.matrix.copy(F.m); M.onBeforeRender = lodPick; M.updateMatrixWorld(true); M.userData.chunk = F.ch; const k = F.m.getMaxScaleOnAxis(); M.userData.ball = g.boundingSphere.clone().applyMatrix4(F.m);   /* (NOTES 532) in the world. Kept on the mesh itself, three moved it by the statue's own place once more, and it vanished as soon as THAT was out of sight */ M.userData.far = 1200 + g.boundingSphere.radius * k * 230; M.visible = this.lxShown === undefined || this.lxShown < 0 || this.lxShown === F.ch; this.scene.add(M); (this.chunkMeshes = this.chunkMeshes || []).push(M); const U = this.game.guard; if (U && U.ch === F.ch) U.add(g, F.m, null); }); }
   }
   // (NOTES 609) A level may have two sides (the manor of level 38, as it is and as it was): what is on one of them alone has a chunk of its own, the level's number and a quarter (side 0) or a half (side 1)
-  shows(k, c = this.lxShown) { return k === c || (k > c && k < c + 1 && k === c + (this.side ? 0.5 : 0.25)); }
+  // (NOTES 611) Or it has parts that need not always be drawn (the inside of a church while its door is shut): each has the level's number and a fraction of its own, and parts holds those that are to be seen now (null: a level without)
+  shows(k, c = this.lxShown) { return k === c || (k > c && k < c + 1 && (this.parts ? this.parts.has(k - c) : k === c + (this.side ? 0.5 : 0.25))); }
+  show(L) { const was = this.parts; if (was === L || (was && L && was.size === L.length && L.every((q) => was.has(q)))) return; this.parts = L ? new Set(L) : null; this.flip(this.side); }
   flip(side) { this.side = side ? 1 : 0; const c = this.lxShown; for (const m of this.chunkMeshes || []) if (m.userData.chunk > c && m.userData.chunk < c + 1) m.visible = this.shows(m.userData.chunk); this.shownChunk = undefined; this.sprites(c); }
   // draw only one chunk of a chunked map (the room you are in); -1 shows them all
   // (NOTES 598) What stands in a level you have left stays in the computer's memory, but goes off the graphics card: each level visited had left some 80 MB there for the rest of the evening. Come back and three.js
@@ -1043,7 +1045,7 @@ export class World {
     for (const g of live) wakeShape(g);
   }
   showChunk(c) {
-    if (c >= 0 && c !== this.lxShown) { this.letGo(c); this.offCard(c); this.side = 0; }
+    if (c >= 0 && c !== this.lxShown) { this.letGo(c); this.offCard(c); this.side = 0; this.parts = null; }
     this.lxShown = c; this.game.phys.use(c); { const T = this.terrains && this.terrains.get(c); if (T) T.show(); else Terrain.none(); }   // (NOTES 446)
     for (const m of this.chunkMeshes || []) m.visible = c < 0 || this.shows(m.userData.chunk, c); this.raise(c);
     // the signs too: a place's sign must not stand on the next place's skyline
