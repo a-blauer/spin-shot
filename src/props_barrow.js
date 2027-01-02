@@ -1,7 +1,7 @@
 // (NOTES 612) What the Giant's Grave is made of (level 40, ch8_barrow.js, lordmarrow.js): the standing stones on the hill, sods, the toes that look out at the far end, and what of the giant is too big to be a creature: his ribs, his
 // breastbone, his heart. Fronts look to -y, x along, z up, as in all props of this chapter.
 import { shape as shape0 } from './propkit.js';
-import { TAU, DG, lerp, wv, pick, mix, sh, fl, clamp, add, unit, cross, dot, face, strut, boulder, stone, stoneAt, turned, leaf, stalk } from './hewn.js';
+import { TAU, DG, lerp, wv, pick, mix, sh, fl, clamp, add, unit, cross, dot, face, strut, boulder, stone, stoneAt, rounded as turned, leaf, stalk } from './hewn.js';
 import { patch4, limb } from './props_sea.js';
 const S = Math.sin, C = Math.cos, PI = Math.PI;
 // (as in props_church.js: coarser from far away, by 450 times what is lost)

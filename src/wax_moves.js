@@ -46,7 +46,7 @@ export const waxGaits = (Gait) => {
       const back_ = this.still ? 0 : mix(mix(30 + 6 * st * sin(this.ph * 2), -6, clamp(this.spread, 0, 1)), -16, o) + ck, out = this.still ? 0 : mix(mix(9, -8, clamp(this.spread, 0, 1)), -44 + fl, o), h = min(dt, 0.05); for (const [i, w] of [[0, back_], [1, out]]) { const q = W[i]; q[1] += ((w - q[0]) * 170 - q[1] * 19) * h; q[0] += q[1] * h; }
     }
     bones(frame) {
-      if (this.key === frame && !this.B.go && this.M) return this.M; const M = super.bones(frame); if (this.B.go || !this.wg) return M; const J = this.F.J, a = this.wg[0][0], b = this.wg[1][0];
+      if (this.same(frame)) return this.M; const M = super.bones(frame); if (this.B.go || !this.wg) return M; const J = this.F.J, a = this.wg[0][0], b = this.wg[1][0];
       for (const [i, p, s] of [[21, J.rag, 1], [22, J.cape, -1]]) { M[i].makeRotationFromEuler(_eu.set(0, s * a * D2R, s * b * D2R, 'ZYX')); const e = M[i].elements; e[12] = p[0] - (e[0] * p[0] + e[4] * p[1] + e[8] * p[2]); e[13] = p[1] - (e[1] * p[0] + e[5] * p[1] + e[9] * p[2]); e[14] = p[2] - (e[2] * p[0] + e[6] * p[1] + e[10] * p[2]); M[i].premultiply(M[2]); } return M;
     }
   }

@@ -22,6 +22,14 @@ const JIT = { S_HitMarker: 0.05, S_HitFlesh: 0.09, S_HitFlesh2: 0.09, S_HitWall:
 // The loud ones push the music down for a moment so they land in clear air.
 const DUCK = { S_Slam: 0.75, S_BossRoar: 0.6, S_Screech: 0.8, S_Phase: 0.5, S_RoundStart: 0.75 };
 
+// (NOTES 614) how many are heard at once: in the world, without a place, of the display
+const MOST = { far: 36, flat: 16, dry: 14 }, ALWAYS = new Set(['pk_first', 'pk_shots', 'pk_cast']);
+// what any fight may want
+const FIGHT = ['S_Attack', 'S_HitWall', 'S_Explosion', 'S_Gib', 'S_Splat', 'S_Dash', 'S_Zap', 'S_Frost', 'S_Chain', 'S_Ricochet', 'S_Hurt', 'S_ShieldBreak', 'S_Crit', 'S_Headshot', 'S_LevelUp'];
+// which files of recordings a level needs (the few it borrows from another come when they are first wanted)
+const PLACE = { court: 'wood', wood: 'wood', reed: 'wood', bough: 'wood', oak: 'wood', crown: 'wood', depot: 'works', market: 'works', brew: 'works', iron: 'works', web: 'works hive', mine: 'hill', caves: 'hill', hold: 'hill', cata: 'hill tomb', cistern: 'cist', sporefall: 'wing', abbey: 'hoard', garden: 'ribs', pit: 'heart', root: 'jaws ribs',
+  redroad: 'gob', fling: 'gob fling', bowl: 'gob bowl', granny: 'gob granny', bigthrone: 'gob king', harbor: 'sea', fleet: 'sea fleet', reef: 'sea reef', stage: 'sea stage', wrecks: 'sea wreck king', hollow: 'hollow', clock: 'hollow clock', mirror: 'hollow mirror', candle: 'hollow candle', barrow: 'hollow barrow king' };
+export const packsOf = (key) => (PLACE[key] || '').split(' ').filter(Boolean).map((k) => 'pk_' + k);
 export class Audio {
   constructor(base = 'audio/') {
     this.base = base;
@@ -164,6 +172,7 @@ export class Audio {
       this.master.connect(sW); sW.connect(vIn); this.gunBus.connect(sG); sG.connect(vIn);
       vIn.connect(vLP); vLP.connect(verb); verb.connect(wet); wet.connect(this.sfxBus);
     }
+    if (this.want) this.ahead(this.want);
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
   load(name) {
@@ -186,7 +195,7 @@ export class Audio {
       const t = this.ctx.currentTime;
       L.positionX.setValueAtTime(pos.x, t); L.positionY.setValueAtTime(pos.y, t); L.positionZ.setValueAtTime(pos.z, t);
       L.forwardX.setValueAtTime(fwd.x, t); L.forwardY.setValueAtTime(fwd.y, t); L.forwardZ.setValueAtTime(fwd.z, t);
-      L.upX.setValueAtTime(up.x, t); L.upY.setValueAtTime(up.y, t); L.upZ.setValueAtTime(up.z, t);
+      const U = this.upWas || (this.upWas = new THREE.Vector3()); if (U.distanceToSquared(up) > 1e-6) { U.copy(up); L.upX.setValueAtTime(up.x, t); L.upY.setValueAtTime(up.y, t); L.upZ.setValueAtTime(up.z, t); }
     } else {
       L.setPosition(pos.x, pos.y, pos.z);
       L.setOrientation(fwd.x, fwd.y, fwd.z, up.x, up.y, up.z);
@@ -206,36 +215,39 @@ export class Audio {
     if (pos && pos.distanceTo(this.listener.pos) > 6000) return;
     this._play(name, pos, vol, pitch, jitter);
   }
+  // (NOTES 614) A sound needs a volume, an air filter and a place, wired one to the next. All that was made and wired up anew for every sound, two hundred pieces a second in a fight, and with each wire the game waits for the
+  // sound thread: up to ten thousandths of a second when twelve fall at once. Now each way through is made once and used again; only the recording itself is new. And no more than MOST are heard at a time: when they are all
+  // busy the quietest of them gives way, or the new one is not played if it is quieter still
+  way(kind, loud, secs, pos) {
+    const ctx = this.ctx, t = ctx.currentTime, V = (this.ways || (this.ways = { far: [], flat: [], dry: [] }))[kind], most = MOST[kind]; let v = null, q = null, n = 0;
+    for (let i = 0; i < V.length; i++) { const w = V[i]; if (w.until <= t) { if (!v) v = w; } else { n++; if (!w.out && (!q || w.loud < q.loud)) q = w; } }
+    if (n >= most) { if (!q || q.loud >= loud) return null; q.out = true; q.g.gain.setTargetAtTime(0, t, 0.004); try { q.src.stop(t + 0.02); } catch (e) { /* over already */ } q.until = t + 0.03; }
+    if (!v) { v = { g: ctx.createGain(), air: null, p: null, src: null, until: 0, loud: 0, out: false }; V.push(v);
+      if (kind === 'far') { const a = v.air = ctx.createBiquadFilter(), p = v.p = ctx.createPanner(); a.type = 'lowpass'; p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = 350; p.maxDistance = 6000; p.rolloffFactor = 1.2; v.g.connect(a); a.connect(p); p.connect(this.master); } else v.g.connect(kind === 'dry' ? this.uiBus : this.master); }
+    v.until = t + secs + 0.03; v.loud = loud; v.out = false; if (v.was) { v.g.gain.cancelScheduledValues(t); v.was = false; }
+    if (pos) { const d = pos.distanceTo(this.listener.pos), p = v.p; if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } else p.setPosition(pos.x, pos.y, pos.z);
+      v.air.frequency.value = d > 900 ? Math.max(2500, 16000 * Math.pow(0.5, (d - 900) / 1500)) : ctx.sampleRate / 2; }      // air between you and it takes the top off: full range up close, about 2.5 kHz at 50 metres
+    return v;
+  }
   _play(name, pos, vol, pitch, jitter) {
-    if (!this.ctx || this.hush || this._throttled(name)) return;   // hush: the Training Yard's preview plays without a sound (NOTES 417)
+    if (!this.ctx || this.hush || !(vol > 0) || !(pitch > 0) || (pos && !(Number.isFinite(pos.x) && Number.isFinite(pos.y) && Number.isFinite(pos.z))) || this._throttled(name)) return;   // hush: the Training Yard's preview plays without a sound (NOTES 417). (NOTES 614) a place that is not a number threw, and the whole picture was lost with it
     const file = this.take(name);
     const go = (buf) => {
       if (!buf) return;
-      const src = this.ctx.createBufferSource();
-      src.buffer = buf;
-      src.playbackRate.value = pitch * (1 + (Math.random() * 2 - 1) * Math.max(jitter, JIT[name] || 0));
-      const g = this.ctx.createGain();
-      g.gain.value = vol * (TRIM[file] || TRIM[name] || 1);
-      src.connect(g);
-      const bus = DRY.has(name) ? this.uiBus : this.master;
-      if (DUCK[name] && (!pos || pos.distanceTo(this.listener.pos) < 2500)) this.duck(DUCK[name], 0.25);
-      if (pos) {
-        const p = this.ctx.createPanner();
-        p.panningModel = 'equalpower';
-        p.distanceModel = 'inverse';
-        p.refDistance = 350;
-        p.maxDistance = 6000;
-        p.rolloffFactor = 1.2;
-        if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } else p.setPosition(pos.x, pos.y, pos.z);
-        // air between you and it takes the top off: full range up close, about 2.5 kHz at 50 metres
-        const d = pos.distanceTo(this.listener.pos);
-        if (d > 900) { const air = this.ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = Math.max(2500, 16000 * Math.pow(0.5, (d - 900) / 1500)); g.connect(air); air.connect(p); } else g.connect(p);
-        p.connect(bus);
-      } else g.connect(bus);
-      src.start();
+      const rate = pitch * (1 + (Math.random() * 2 - 1) * Math.max(jitter, JIT[name] || 0)), v0 = vol * (TRIM[file] || TRIM[name] || 1), d = pos ? pos.distanceTo(this.listener.pos) : 0;
+      if (DUCK[name] && (!pos || d < 2500)) this.duck(DUCK[name], 0.25);
+      const w = this.way(pos ? 'far' : DRY.has(name) ? 'dry' : 'flat', v0 * (d > 350 ? 350 / (350 + 1.2 * (d - 350)) : 1), buf.duration / rate, pos); if (!w) return;
+      const src = this.ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate; w.g.gain.value = v0; w.was = true; src.connect(w.g); w.src = src; src.start();
     };
     const b = this.buffers.get(file);
-    if (b) go(b); else this.load(file).then(go);
+    if (b) go(b); else { const at = pos ? pos.clone() : null, t0 = performance.now(); this.load(file).then((q) => { if (performance.now() - t0 < (at ? 600 : 2500)) { pos = at; go(q); } }); }      // (a cry that comes a second late belongs to nobody any more)
+  }
+  // (NOTES 614) the recordings of a place, read and unpacked behind its loading screen: forty of them used to be fetched in the middle of the first fight. And those of other places go: they are 2 to 50 MB each
+  ahead(files) {
+    if (!this.ctx) { this.want = files; return; } this.want = null; const on = new Set(files.map((f) => PACKS.files.indexOf(f)).filter((i) => i >= 0)), keep = (n) => { const K = PACKS.at[n]; return !K || on.has(K[0]) || ALWAYS.has(PACKS.files[K[0]]) || this.loops.has(n); };
+    for (const n of [...this.buffers.keys()]) if (!keep(n)) { this.buffers.delete(n); this.loading.delete(n); } if (this.packs) for (let i = 0; i < this.packs.length; i++) if (this.packs[i] && !on.has(i) && !ALWAYS.has(PACKS.files[i])) this.packs[i] = null;
+    for (const n in PACKS.at) if (on.has(PACKS.at[n][0]) && !LOOPS[n]) this.load(n);
+    for (const n of files.some((f) => f === 'pk_sea' || f === 'pk_hollow') ? [...FIGHT, 'S_GobPanic'] : FIGHT) for (let k = 0; k < (VAR[n] || 1); k++) this.load(k ? n + '_' + k : n);
   }
   loop(name, vol) {
     if (!this.ctx) return; if (this.hush) vol = 0;
@@ -254,7 +266,8 @@ export class Audio {
         src.connect(L.gain); src.start(0, R ? R[0] : 0); L.started = true; L.t0 = this.ctx.currentTime; L.len = src.loopEnd - src.loopStart;
       });
     }
-    L.gain.gain.setTargetAtTime(vol * (TRIM[name] || 1), this.ctx.currentTime, this.ctx.currentTime < (this.quick || 0) ? 0.1 : 0.8);
+    const fast = this.ctx.currentTime < (this.quick || 0); if (L.v === vol && L.fast === fast) return; L.v = vol; L.fast = fast;      // (NOTES 614) told again in every picture, it waited for the sound thread in every picture
+    L.gain.gain.setTargetAtTime(vol * (TRIM[name] || 1), this.ctx.currentTime, fast ? 0.1 : 0.8);
   }
   // (NOTES 609) how far into its loop a bed is; null: it is not playing. And swap(): the next change of bed is a cut, not a slow change
   loopAt(name) { const L = this.ctx && this.loops.get(name); return L && L.started && L.len > 0 ? (this.ctx.currentTime - L.t0) % L.len : null; }

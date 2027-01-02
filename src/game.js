@@ -1120,9 +1120,10 @@ export class Game {
     }, cam); keepPrograms(R);
   }
   // (NOTES 499) the class you are has its spells' models made and their shaders built now, while nothing depends on it
+  spellsOf(id) { const K = this.spellKits || (this.spellKits = {}); return K[id] || (K[id] = spellKit(id)); }
   warmSpells(R, cam) {
     const id = this.player && this.player.cls && this.player.cls.id; this.fx.cold = id; if (!id) return; if (SPELL_SND[id] && this.audio.preload) this.audio.preload(SPELL_SND[id]); const K = this.spellKits || (this.spellKits = {});
-    try { const k = K[id] || (K[id] = spellKit(id)); R.compile(k, cam, this.scene); if (!K.fx) { K.fx = 1; for (const q of this.fx.waves.L) { R.compile(q.w, cam, this.scene); R.compile(q.f, cam, this.scene); break; } R.compile(this.fx.waves.R[0].M, cam, this.scene); R.compile(this.fx.bolts.L[0].M, cam, this.scene); } } catch (e) { console.error(e); }
+    try { const k = this.spellsOf(id); R.compile(k, cam, this.scene); if (!K.fx) { K.fx = 1; for (const q of this.fx.waves.L) { R.compile(q.w, cam, this.scene); R.compile(q.f, cam, this.scene); break; } R.compile(this.fx.waves.R[0].M, cam, this.scene); R.compile(this.fx.bolts.L[0].M, cam, this.scene); } } catch (e) { console.error(e); }
   }
   // the ground level a place's shadows are measured from: fixed per place, so it cannot change as the player climbs or jumps
   shadowBase(inV, A) {

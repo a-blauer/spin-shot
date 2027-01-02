@@ -37,7 +37,8 @@ import { loadFolk, folkAhead, folkIn } from './folk.js';
 import { folkOf } from './descent.js';
 import { Body3D, bodies3dInit, bodies3dBegin, bodies3dEnd, bodyAhead } from './body3d.js';
 import { SunShadow } from './shadow.js';
-import { Audio } from './audio.js';
+import { GpuClock } from './gpuclock.js';
+import { Audio, packsOf } from './audio.js';
 import { Hud } from './hud.js';
 import { Game } from './game.js';
 import { MACHINES, machine, ASC, ROMAN, temperOf, attuneOf } from './deeds.js';
@@ -106,6 +107,10 @@ const progress = (p, reset) => { loadP = reset ? p : Math.max(loadP, p); if (loa
 const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));   // let the bar draw before the next heavy step
 
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false /* (NOTES 543) the picture is smoothed in its own target (post.js); four samples a dot of the canvas as well were a hundred megabytes for nothing */, powerPreference: 'high-performance', reversedDepthBuffer: true });   // float depth with a reversed range: far surfaces keep their precision, so layered map pieces stop fighting
+// (NOTES 614) three.js puts what it draws in order with a difference of two distances; each such number, two thousand in every picture, was thrown away again. This says only which comes first
+{ const less = (a, b) => (a < b ? -1 : 1);
+  renderer.setOpaqueSort((a, b) => (a.groupOrder !== b.groupOrder ? less(a.groupOrder, b.groupOrder) : a.renderOrder !== b.renderOrder ? less(a.renderOrder, b.renderOrder) : a.material.id !== b.material.id ? less(a.material.id, b.material.id) : a.materialVariant !== b.materialVariant ? less(a.materialVariant, b.materialVariant) : a.z !== b.z ? less(a.z, b.z) : less(a.id, b.id)));
+  renderer.setTransparentSort((a, b) => (a.groupOrder !== b.groupOrder ? less(a.groupOrder, b.groupOrder) : a.renderOrder !== b.renderOrder ? less(a.renderOrder, b.renderOrder) : a.z !== b.z ? less(b.z, a.z) : less(a.id, b.id))); }
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, TEST ? 1 : 1.5));
 if (TEST) window.__renderer = renderer;   // test-only: draw-call and triangle counts
@@ -1282,6 +1287,7 @@ async function loadLevel() {
   if ((TEST && !window.__curtain) || !game || !game.descent || !LEVELS || RANGE) return; const my = ++loadN, G = game, P = G.player, t0 = performance.now(); holdOn = true; curtain.show(G.descent.level);
   try {
     curtain.set(0.22); await paint(); const idle = { fwd: 0, right: 0, sprint: false, slideHeld: false, fire: false, aim: false, lookX: 0, lookY: 0, jump: 0, slide: 0, slideUp: 0, dash: 0, grapple: 0, reload: 0, interact: 0, back: 0, next: 0, prev: 0, gun1: 0, gun2: 0, gun3: 0, firePressed: 0, ping: 0, choice: [0, 0, 0, 0] };
+    try { G.audio.ahead(packsOf(G.descent.level && G.descent.level.key)); } catch (e) { console.warn('sounds', e); }      // (NOTES 614)
     { const L = folkOf(G.descent); if (L.length) { await Promise.all(L.map(loadFolk)); if (my !== loadN) return; } }      // (NOTES 569) the folk who live here, a file for each lot of them
     { const D = G.descent, Q = [...((D.rule && D.rule.soonQ) || []), ...((D.raid && D.raid.soonQ) || [])], R = new Set(Object.values(D.roster || {}).flat().filter((i) => i >= 0)); for (const o of [D.rule, D.raid]) if (o && o.soonQ) o.soonQ.length = 0;   // (NOTES 542) what else would be made while you play: the level's own gnomes, and each sort of creature that comes here
       for (const i of R) Q.push(() => bodyAhead(ENEMY_CREATURES[i])); for (const n of folkIn(folkOf(G.descent))) Q.push(() => folkAhead(n)); let tq = performance.now(); for (const f of Q) { try { f(); } catch (e) { console.warn('ahead', e); } if (performance.now() - tq > 50) { await paint(); if (my !== loadN) return; tq = performance.now(); } } }
@@ -1728,25 +1734,43 @@ const PERF = { lv: TOUCH ? 1 : 0, slow: 0, fast: 0, ema: 0, floor: 0, upAt: -99,
 const PERF_PR = [1.5, 1.25, 1.0, 1.0, 0.8];
 // (NOTES 606) On an ordinary screen (one dot to a dot) none of the first notches drew any fewer dots: on a wide one of five million the picture had to lose its glow and its grass before it got any quicker. A little less sharp comes first now, which is hardly
 // seen on a screen that size. "Fastest" is what it was
-const PERF_MUL = [[1, 1, 0.94, 0.88, 0.8], [1, 0.9, 0.82, 0.76, 0.7]];
+// (NOTES 614) and that now goes by itself, from one moment to the next (dotTick): only the last two notches still make the canvas smaller
+const PERF_MUL = [1, 1, 1, 0.85, 0.75];
 function perfLevel() { const m = Math.round(settings.perf || 0); return m === 1 ? 0 : m === 2 ? 4 : PERF.lv; }
 function applyPerf() {
-  const lv = perfLevel(), dp = window.devicePixelRatio || 1, auto = Math.round(settings.perf || 0) === 0, pr = TEST && !window.__perfTest ? Math.min(dp, 1) : Math.min(dp * (auto ? PERF_MUL[innerWidth * innerHeight * dp * dp > 3.2e6 ? 1 : 0][lv] : 1), PERF_PR[lv]);
+  const lv = perfLevel(), dp = window.devicePixelRatio || 1, auto = Math.round(settings.perf || 0) === 0, pr = TEST && !window.__perfTest ? Math.min(dp, 1) : auto ? Math.min(dp, PERF_PR[0]) * PERF_MUL[lv] : Math.min(dp, PERF_PR[lv]);
   if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); resize(); }
   if (game) game.perfLv = lv;
 }
+// (NOTES 614) How many dots are drawn follows how long the graphics card takes for a picture: when a fight fills the screen it draws a few less for that moment (post.js draws into a smaller window of the same target and brings the
+// edges back), and all of them again as soon as there is room. It was done by making the canvas and all its targets smaller, after two and a half slow seconds, and that alone stopped the game for a tenth of a second, twice: down and up again.
+// Where the card cannot be asked for its time, the time from picture to picture has to do, and now and then a step up is tried
+const CLK = new GpuClock(renderer.getContext()), DOTS = [1, 0.94, 0.88, 0.83, 0.78, 0.73, 0.68], DOT = { i: 0, gpu: 0, wait: 0, ok: 0, hold: 0, was: 0 }, DOT_MS = 14.3;
+const costAt = (i) => 0.35 + 0.65 * DOTS[i] * DOTS[i];      // (about a third of the card's work does not depend on how many dots there are)
+function dotTick(raw, gpu) {
+  if (Math.round(settings.perf || 0) !== 0 || (TEST && !window.__perfTest)) { DOT.i = 0; DOT.gpu = 0; if (game && game.bloom) game.bloom.s = 1; return; }
+  const last = innerWidth * innerHeight * renderer.getPixelRatio() ** 2 > 3.2e6 ? DOTS.length - 1 : 3, asked = !!CLK.ext; let g = gpu;
+  if (!asked) g = PERF.js > raw * 0.7 ? -1 : raw * 1000 * 0.9;      // (the processor is what it waits for: that says nothing about the card)
+  if (g > 0 && g < 400) DOT.gpu = DOT.gpu > 0 ? DOT.gpu + (g - DOT.gpu) * (g > DOT.gpu ? 0.3 : 0.07) : g; DOT.wait -= raw; DOT.hold -= raw;
+  if (DOT.gpu > DOT_MS * (asked ? 1 : 1.18) && DOT.i < last && DOT.wait <= 0) { const from = costAt(DOT.i); let to = DOT.i + 1; while (to < last && to < DOT.i + 3 && DOT.gpu * costAt(to) / from > DOT_MS * 0.97) to++; if (!asked && DOT.t - DOT.was < 4) DOT.hold = 40; DOT.gpu *= costAt(to) / from; DOT.i = to; DOT.wait = 0.25; DOT.ok = 0; }
+  else if (DOT.i > 0 && (asked ? DOT.gpu * costAt(DOT.i - 1) / costAt(DOT.i) < DOT_MS * 0.87 : DOT.hold <= 0 && DOT.gpu < 16)) { if ((DOT.ok += raw) > (asked ? 1.2 : 6) && DOT.wait <= 0) { DOT.gpu *= costAt(DOT.i - 1) / costAt(DOT.i); DOT.i--; DOT.ok = asked ? 0.6 : 0; DOT.wait = 0.3; DOT.was = DOT.t; } } else DOT.ok = 0;
+  DOT.t = (DOT.t || 0) + raw; if (DOT.i > last) DOT.i = last; if (game && game.bloom) game.bloom.s = DOTS[DOT.i];
+}
 function perfTick(raw) {
+  const gpu = CLK.ext ? CLK.read() : -1;
   if ((TEST && !window.__perfTest) || mode !== 'play' || document.hidden || raw > 0.25 || raw <= 0) return;
+  dotTick(raw, gpu);
   PERF.t += raw; PERF.ema = PERF.ema ? PERF.ema * 0.95 + raw * 0.05 : raw;
   if (game && game.perfLv === undefined) applyPerf();
   if (Math.round(settings.perf || 0) !== 0) return;
   const fps = 1 / PERF.ema;
-  const most = PERF.js > PERF.ema * 0.8 ? 1 : 4;   // (the processor is what holds it up: fewer dots would only make it less sharp)
+  const most = PERF.js > PERF.ema * 0.8 ? 1 : DOT.i < (innerWidth * innerHeight * renderer.getPixelRatio() ** 2 > 3.2e6 ? DOTS.length - 1 : 3) ? 0 : 4;      // (first the dots: NOTES 614)
+    // (the processor is what holds it up: fewer dots would only make it less sharp)
   if (fps < 50) { PERF.slow = Math.min(2.6, PERF.slow + raw); PERF.fast = 0; } else if (fps > 57) { PERF.fast += raw; PERF.slow = Math.max(0, PERF.slow - raw); } else { PERF.fast = 0; PERF.slow = Math.max(0, PERF.slow - raw); }
   if (PERF.slow > 2.5 && PERF.lv < most) { if (PERF.t - PERF.upAt < 20) { PERF.floor = PERF.lv + 1; PERF.upAt = -99; } PERF.lv++; PERF.slow = 0; PERF.fast = 0; applyPerf(); }
   else if (PERF.fast > 25 && PERF.lv > PERF.floor) { PERF.lv--; PERF.fast = 0; PERF.upAt = PERF.t; applyPerf(); }
 }
-if (TEST) { window.__perf = PERF; window.__perfTick = perfTick; }
+if (TEST) { window.__perf = PERF; window.__perfTick = perfTick; window.__dot = DOT; window.__dotTick = dotTick; window.__clk = CLK; }
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
@@ -1789,8 +1813,9 @@ const vui = makeVillageUI({
 });
 window.__vui = vui; window.__setPaused = setPaused; window.__titleScene = () => { mode = 'title'; title.style.display = 'flex'; titleScene(); }; window.__metaOff = () => Meta.setUnlockAll(false); window.__levelFav = favOf; window.__dropPool = dropPool;   /* (NOTES 276) tests */ window.__Meta = Meta; window.__village = { onVillage, enterVillage, goVillage };
 let last = performance.now(), fpsAcc = 0, fpsN = 0, villT = 0;
+let ROW = null;
 function frame(now) {
-  requestAnimationFrame(frame); const a = performance.now(); try { beat(now); } finally { PERF.js += (performance.now() - a - PERF.js * 1000) / 1000 * 0.05; }
+  requestAnimationFrame(frame); const a = performance.now(); ROW = CLK.row(now - (frame.at || now), now); frame.at = now; try { beat(now); } finally { const d = performance.now() - a; ROW.js = d; PERF.js += (d - PERF.js * 1000) / 1000 * 0.05; }
 }
 function beat(now) {
   soonTick(holdOn ? 9 : 3);   // (NOTES 591) work that has time: a bit of it in each picture
@@ -1836,7 +1861,7 @@ function beat(now) {
   if (holdOn) return;   // (just arrived: loadLevel draws it when all that it needs is there)
   if (hubAt && mode === 'craft' && !abPrev.on) return;   // (NOTES 537) the town's menu covers the whole window with a picture of its own: the town behind it was drawn all the same, sixty times a second, and that was most of what made the menus drag
   if (abPrev.on) { abPrev.hush(false); abPrev.size(UZ.z); }
-  game.render(); if (abPrev.on) abPrev.blit();
+  CLK.begin(ROW); try { game.render(); } finally { CLK.end(); } if (abPrev.on) abPrev.blit(); hud.timing = hud.showFps ? CLK.said(game.bloom ? game.bloom.s * renderer.getPixelRatio() : 1) : null;
   hud.draw(game, mode === 'play' || mode === 'paused' || mode === 'craft' ? dt : 0, mode);
   { const L = game.descent && game.descent.level; tabTick(game, dt, mode, L && REGIONS[L.region] ? `Chapter ${L.region + 1}: ${REGIONS[L.region].name}` : '', LEVELS ? (L && game.descent.nightmare ? 'Nightmare' : '') : DIFFS[difficulty()].name); }   // (NOTES 556)
 }

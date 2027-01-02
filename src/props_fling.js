@@ -2,7 +2,7 @@
 // and moved in. And between the houses stand the engines the town is named after. As in props_gob.js: a front looks to -y, x along it, z up; a goblin is 135 high, a gnome 160.
 import { shape } from './propkit.js';
 import { tower } from './props_red.js';
-import { TAU, DG, lerp, wv, pick, mix, sh, fl, add, unit, dot, cross, face, boulder, strut, turned, plate, band, straw, clamp } from './hewn.js';
+import { TAU, DG, lerp, wv, pick, mix, sh, fl, add, unit, dot, cross, face, boulder, strut, rounded as turned, plate, band, straw, clamp } from './hewn.js';
 import { GC as C_, pole, spike, lash, cloth, patch, sign, scrap, shield, wheel, skull, barrel, sack, crate, bucket, stones, pennant } from './props_gob.js';
 
 const COP = [0xb8693a, 0xa85a30, 0xc87a48, 0x9a5230], BRZ = [0xa8843e, 0x96742f, 0xb8944c, 0x86682c], LIT = [0xffc870, 0xffb452, 0xffd890], DARK = 0x241a1c, SLATE = [0x6a5a66, 0x5c4e5a, 0x786672, 0x50444e];

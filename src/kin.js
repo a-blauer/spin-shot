@@ -155,7 +155,7 @@ const KIN = {
   Lancer: {
     born(E) { const G = E.game, d = defOf('Boar'), Ru = G.descent && G.descent.rule; if (d < 0 || E.splitChild || E.onFoot || (Ru && Ru.boarsOk && !Ru.boarsOk())) return; const B = G.spawnEnemy(d, E.pos.clone(), false, -1, 1, E.elite ? 1.6 : 1, 0, true); if (!B) return; B.noLoot = true; B.noPay = true; B.rider = E; B.emerge = E.emerge; B.emergeDur = E.emergeDur; E.mount = B; E.collides = false; stance(E, 'ride'); },
     // where the saddle is
-    sit(E) { const B = E.mount, y = B.puppet.yaw3 || 0, s = B.bodyScale, g = B.puppet.gait, up = g ? (g.P[20] || 0) * g.leg * s - Math.sin((g.P[0] || 0) / 57.3) * 14 * s : 0; E.pos.set(B.pos.x - Math.sin(y) * 14 * s, B.pos.y - B.feetOffset + 98 * s + up + E.feetOffset, B.pos.z - Math.cos(y) * 14 * s); E.vel.copy(B.vel); E.puppet.yaw3 = y; E.yaw = y; E.grounded = true; },
+    sit(E) { const B = E.mount, y = B.puppet.yaw3 || 0, s = B.bodyScale, g = B.puppet.gait, up = g && g.leg > 0 ? (g.P[20] || 0) * g.leg * s - Math.sin((g.P[0] || 0) / 57.3) * 14 * s : 0;      /* (NOTES 614) the boar has not taken a step yet: its legs are not measured, and his height was not a number */ E.pos.set(B.pos.x - Math.sin(y) * 14 * s, B.pos.y - B.feetOffset + 98 * s + up + E.feetOffset, B.pos.z - Math.cos(y) * 14 * s); E.vel.copy(B.vel); E.puppet.yaw3 = y; E.yaw = y; E.grounded = true; },
     thrown(E) { E.mount = null; E.collides = true; const a = R() * 6.283; E.launch(V3(Math.cos(a) * 260, 420, Math.sin(a) * 260)); E.fallT = 0.75; stance(E, 'toss'); cry(E, 'S_GobPanic', 1); },
     death(E) { const B = E.mount; E.mount = null; if (B) B.rider = null; },
   },

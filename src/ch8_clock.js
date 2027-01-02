@@ -67,7 +67,7 @@ function paint(q) {
 
 export function buildClock(M, O) {
   const { GM, cx, cy, hx, hy } = O, pads = [...ROW.map(([k, e, y]) => { const r = rim(e, y), [w, d] = P.HHOUSE[k]; return [r.x + r.nx * d / 2, r.y + r.ny * d / 2, d + 140, w + 140, 0, null, 260]; }), ...SHEDS.map(([, y]) => { const r = rim(1, y); return [r.x + r.nx * 210, r.y + r.ny * 210, 620, 920, 0, null, 260]; }), [GLASS[0], GLASS[1], 900, 900, 0, null, 400], [SUN[0], SUN[1], 900, 900, 0, null, 420], [0, TOWERY, 1700, 1500, 0, null, 420], ...Object.values(GATES).map((y) => [0, y, 3200, 420, 0, null, 420])];
-  const Tn = new Terrain({ cx, cy, hx, hy, out: 5600, height, paint, rock: 0x5c6478, rock2: 0x4a5268, px: 9, pads }); GM.zones[O.zone].terrain = Tn; Tn.build(O.world, O.chunk);
+  const Tn = new Terrain({ cx, cy, hx, hy, out: 5600, height, paint, rock: 0x5c6478, rock2: 0x4a5268, stones: true, px: 9, pads }); GM.zones[O.zone].terrain = Tn; Tn.build(O.world, O.chunk);
   const K = terraKit(M, Tn, O, 37), { S, put, glow, h, round, body, light, open } = K, W = O.world;
   for (let y = -hy + 50; y < hy; y += 100) for (let x = -hx + 50; x < hx; x += 100) { const [ix, iy] = GM.cellOf(cx + x, cy + y), [wx, wz] = GM.cellCenter(ix, iy); if (!land(wx - cx, wz - cy)) GM.navBlock[iy * GM.navW + ix] = 1; }
   // ---- what holds you in, all along

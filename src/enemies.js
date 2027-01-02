@@ -366,6 +366,7 @@ export class Enemy {
   makeBody(creature) {
     const game = this.game, [tint, aura, auraSize] = this.look;
     this.puppet = game.flatEnemies && !isBlight(creature) ? new Puppet(creature, this.bodyScale, tint, aura, auraSize) : new Body3D(creature, this.bodyScale, tint, aura, auraSize);
+    if (this.isBoss) this.puppet.flashK = 0.38;   // (NOTES 613) a boss is shot at without a break: full white hid him half of the fight
     if (this.puppet.sculpted) {   // the Blight: this sector's strain, and the gibs and dust in its colours
       const rl = game.descent && game.descent.rule, st = rl && rl.strainOf ? rl.strainOf() : game.strainNow ? game.strainNow() : 0; if (isFolk(creature)) { this.strain = 0; const c = this.puppet.strainC, s = sapOf(creature); this.bodyColor = c[1].slice(); this.sap = { cap: c[0], flesh: s, glow: c[2] }; } else { this.puppet.setStrain(st); this.strain = st;
       const [cap, flesh, glow] = this.puppet.strainC; this.bodyColor = lerp3(flesh, cap, 0.35); this.sap = { cap, flesh, glow }; }

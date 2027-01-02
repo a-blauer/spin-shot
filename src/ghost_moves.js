@@ -77,7 +77,7 @@ export const ghostGaits = (Gait) => {
       const go = (i, want, k, c) => { A[i + 1] += ((want - A[i]) * k - A[i + 1] * c) * dt; A[i] = clamp(A[i] + A[i + 1] * dt, -46, 46); }; go(0, clamp(fz * 0.050, -20, 30) + 2.5 * sin(this.t * 1.9 + this.k), 70, 6.5); go(2, clamp(-fx * 0.050, -24, 24) + 2.0 * sin(this.t * 1.4), 70, 6.5); go(4, min(26, abs(dy) * 4.6) + 30 * this.flareK + 11 * this.low, 46, 6); go(6, clamp(-dy * 5.5, -34, 34), 38, 5);
     }
     bones(frame) {
-      if (this.key === frame && !this.B.go && this.M) return this.M; const M = super.bones(frame), A = this.sk ? this.sk.a : null; if (!A || this.B.go) return M; const J = this.F.J, p = [0, J.rag[1], J.rag[2]], q = this.F.at.LegFront, kn = q.j[0], a = A[0], r = A[2], f = A[4], w = A[6];
+      if (this.same(frame)) return this.M; const M = super.bones(frame), A = this.sk ? this.sk.a : null; if (!A || this.B.go) return M; const J = this.F.J, p = [0, J.rag[1], J.rag[2]], q = this.F.at.LegFront, kn = q.j[0], a = A[0], r = A[2], f = A[4], w = A[6];
       about(M[21], M[1], p, a - f * 0.9, w * 0.7, r * 0.5); about(M[22], M[1], p, a + f, w * 0.7, r * 0.5); about(M[13], M[1], p, a * 0.5, w * 0.7, r + f); about(M[14], M[13], kn, a * 0.28, w * 0.35, r * 0.45 + f * 0.30); about(M[16], M[1], p, a * 0.5, w * 0.7, r - f); about(M[17], M[16], [-kn[0], kn[1], kn[2]], a * 0.28, w * 0.35, r * 0.45 - f * 0.30); M[15].copy(M[14]); M[18].copy(M[17]); void _m; void _n; return M;
     }
   }
@@ -91,7 +91,7 @@ export const ghostGaits = (Gait) => {
     }
     trunk() { const A = this.sw || _z4; return this.B.go ? super.trunk() : [A[0], 0, A[2]]; }
     bones(frame) {
-      if (this.key === frame && !this.B.go && this.M) return this.M; const M = super.bones(frame); if (this.B.go) return M; const o = this.P, J = this.F.J, L = about(_m, M[1], [J.spine[0], J.spine[1], J.spine[2]], o[TR], o[TR + 1], o[TR + 2]); _n.copy(M[2]).invert().premultiply(L); for (const b of CHEST) M[b].premultiply(_n); return M;      // (what hangs on his back comes with it)
+      if (this.same(frame)) return this.M; const M = super.bones(frame); if (this.B.go) return M; const o = this.P, J = this.F.J, L = about(_m, M[1], [J.spine[0], J.spine[1], J.spine[2]], o[TR], o[TR + 1], o[TR + 2]); _n.copy(M[2]).invert().premultiply(L); for (const b of CHEST) M[b].premultiply(_n); return M;      // (what hangs on his back comes with it)
     }
   }
   return { Portrait: FrameGait, Belle: SkirtGait, Duchess: SkirtGait, Beau: GuestGait, Footman: GuestGait };

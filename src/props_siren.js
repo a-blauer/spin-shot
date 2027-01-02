@@ -1,7 +1,7 @@
 // (NOTES 599) What belongs to the Siren: her two fans, the notes she sings, urchins tied up like a bouquet, the hook that ends every bad show, and what flies about when a painted cave turns out to be a mouth.
 // The front looks to -y, x along, z up; a thing that is held has its grip at 0 and stands up along z.
 import { shape } from './propkit.js';
-import { sh, fl, pick, turned } from './hewn.js';
+import { sh, fl, pick, rounded as turned } from './hewn.js';
 import { SC, patch4, limb } from './props_sea.js';
 import { fan } from './props_reef.js';
 import { PEARL, ROSY, GILT, VELVET, TEAL } from './props_stage.js';

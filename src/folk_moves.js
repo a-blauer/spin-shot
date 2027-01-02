@@ -4,6 +4,7 @@
 // Degrees throughout. Pitch turns down toward its front (an arm: minus is up), yaw to its left, roll toward its left hand; elbow, knee, jaw and wrist by the way they bend.
 import * as THREE from 'three';
 import { FOLK, NB } from './folk.js';
+import { six } from './six.js';
 import { WolfGait } from './wolf.js';
 import { HorseGait } from './horse.js';
 import { KnightGait } from './knight.js';
@@ -27,6 +28,21 @@ const poseOf = () => new Float32Array(N), copy = (o, a) => { o.set(a); return o;
 const set = (o, at, ...v) => { for (let i = 0; i < v.length; i++) o[at + i] = v[i]; };
 const add = (o, at, ...v) => { for (let i = 0; i < v.length; i++) o[at + i] += v[i]; };
 const _m1 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _a = new THREE.Matrix4();
+// (NOTES 614) the turns of a body's bones, written out: where one is worked out on another (both without a slant in the last row), 23 to a creature in every picture. They were put together from four whole matrices each, in functions made anew for every body
+// turned about a point p: pitch, roll, .., .., .., yaw (a), and moved forward and up
+const round = (out, on, p, a, fwd = 0, dy = 0) => {
+  const X = a[0] * D2R, Y = a[5] * D2R, Z = a[1] * D2R, ca = Math.cos(X), b = Math.sin(X), c = Math.cos(Y), d = Math.sin(Y), ce = Math.cos(Z), f = Math.sin(Z), x = p[0], y = p[1], z = p[2], q = out.elements;
+  const a0 = c * ce + d * f * b, a1 = ca * f, a2 = c * f * b - d * ce, a4 = d * ce * b - c * f, a5 = ca * ce, a6 = d * f + c * ce * b, a8 = ca * d, a9 = -b, a10 = ca * c, tx = x - (a0 * x + a4 * y + a8 * z), ty = y + dy - (a1 * x + a5 * y + a9 * z), tz = z + fwd - (a2 * x + a6 * y + a10 * z);
+  if (!on) { q[0] = a0; q[1] = a1; q[2] = a2; q[4] = a4; q[5] = a5; q[6] = a6; q[8] = a8; q[9] = a9; q[10] = a10; q[12] = tx; q[13] = ty; q[14] = tz; q[3] = q[7] = q[11] = 0; q[15] = 1; return out; }
+  const e = on.elements, e0 = e[0], e1 = e[1], e2 = e[2], e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], e10 = e[10];
+  q[0] = e0 * a0 + e4 * a1 + e8 * a2; q[1] = e1 * a0 + e5 * a1 + e9 * a2; q[2] = e2 * a0 + e6 * a1 + e10 * a2; q[4] = e0 * a4 + e4 * a5 + e8 * a6; q[5] = e1 * a4 + e5 * a5 + e9 * a6; q[6] = e2 * a4 + e6 * a5 + e10 * a6; q[8] = e0 * a8 + e4 * a9 + e8 * a10; q[9] = e1 * a8 + e5 * a9 + e9 * a10; q[10] = e2 * a8 + e6 * a9 + e10 * a10;
+  const u = e[12], v = e[13], w = e[14]; q[12] = e0 * tx + e4 * ty + e8 * tz + u; q[13] = e1 * tx + e5 * ty + e9 * tz + v; q[14] = e2 * tx + e6 * ty + e10 * tz + w; q[3] = q[7] = q[11] = 0; q[15] = 1; return out; };
+// an elbow, a knee, a jaw: about a line across, at y, z
+const hinge = (out, on, y, z, a) => { const c = Math.cos(a), s = Math.sin(a), e = on.elements, q = out.elements, ty = y - (c * y - s * z), tz = z - (s * y + c * z), e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], e10 = e[10];
+  q[0] = e[0]; q[1] = e[1]; q[2] = e[2]; q[4] = e4 * c + e8 * s; q[5] = e5 * c + e9 * s; q[6] = e6 * c + e10 * s; q[8] = e8 * c - e4 * s; q[9] = e9 * c - e5 * s; q[10] = e10 * c - e6 * s; q[12] = e4 * ty + e8 * tz + e[12]; q[13] = e5 * ty + e9 * tz + e[13]; q[14] = e6 * ty + e10 * tz + e[14]; q[3] = q[7] = q[11] = 0; q[15] = 1; return out; };
+// an ear, a wing: about a line fore and aft, at x, y
+const flapAt = (out, on, x, y, a) => { const c = Math.cos(a), s = Math.sin(a), e = on.elements, q = out.elements, tx = x - (c * x - s * y), ty = y - (s * x + c * y), e0 = e[0], e1 = e[1], e2 = e[2], e4 = e[4], e5 = e[5], e6 = e[6];
+  q[0] = e0 * c + e4 * s; q[1] = e1 * c + e5 * s; q[2] = e2 * c + e6 * s; q[4] = e4 * c - e0 * s; q[5] = e5 * c - e1 * s; q[6] = e6 * c - e2 * s; q[8] = e[8]; q[9] = e[9]; q[10] = e[10]; q[12] = e0 * tx + e4 * ty + e[12]; q[13] = e1 * tx + e5 * ty + e[13]; q[14] = e2 * tx + e6 * ty + e[14]; q[3] = q[7] = q[11] = 0; q[15] = 1; return out; };
 const rotAt = (out, x, y, z, p, yw, r) => { _e.set(p * D2R, yw * D2R, r * D2R, 'YXZ'); _q.setFromEuler(_e); out.makeRotationFromQuaternion(_q); const e = out.elements; e[12] = x; e[13] = y; e[14] = z; return out; };
 
 // ------------------------------------------------------------------------------------------------ styles
@@ -158,7 +174,7 @@ Object.assign(STANCES, seaStances, boneStances, ghostStances, waxStances);
 // ------------------------------------------------------------------------------------------------ one creature
 export class Gait {
   constructor(B) {
-    this.B = B; this.S = STYLE[B.creature] || STYLE.Basher; this.k = Math.random() * 30; this.t = Math.random() * 20; this.ph = Math.random() * TAU; this.P = poseOf(); this.Q = poseOf(); this.W = poseOf(); this.wt = -1; this.ht = 9; this.r = 0; this.st = 0; this.ear = [0, 0, 0, 0]; this.rag = [0, 0]; this.yell = 0; this.sp = 0; this.hurt = 0; this.legs_ = null; this.tb = new THREE.Matrix4(); this.hb = new THREE.Matrix4(); this.kids = (FOLK.get(B.creature) || {}).kids || {}; this.sd = Math.random() < 0.5 ? 1 : -1; this.pats = {};
+    this.B = B; this.S = STYLE[B.creature] || STYLE.Basher; this.k = Math.random() * 30; this.t = Math.random() * 20; this.ph = Math.random() * TAU; this.P = poseOf(); this.Q = poseOf(); this.W = poseOf(); this.wt = -1; this.ht = 9; this.r = 0; this.st = 0; this.ear = [0, 0, 0, 0]; this.rag = [0, 0]; this.yell = 0; this.sp = 0; this.hurt = 0; this.legs_ = null; this.tb = new THREE.Matrix4(); this.hb = new THREE.Matrix4(); this.kids = (FOLK.get(B.creature) || {}).kids || {}; this.sd = Math.random() < 0.5 ? 1 : -1; this.pats = {}; this.key = -1; this.keyG = -1.5; this.hold = false; this.M = null; this.leg = 60;      /* (until rig() has measured them) */
   }
   pat(every, len) { return ease(min(((this.t + this.k) % every) / 0.25, (len * every - ((this.t + this.k) % every)) / 0.25)); }      // something done now and then: 1 while it lasts
   // the legs as they were carved: hip, knee, ankle seen from the side, how long, how they stood
@@ -210,36 +226,35 @@ export class Gait {
   pose(P) {
     const o = this.P, up = o[UP] * this.leg;
     switch (P.role) {
-      case 'LegFront': case 'LegBack': if (this.S.fly) return [o[P.role === 'LegFront' ? LF : LB], 0, up, 1, 0, 0];   /* falls through */ case (this.S.four ? 'ArmFront' : '-'): case (this.S.four ? 'ArmBack' : '-'): { const q = this.legs_ && this.legs_[P.role]; if (this.S.four) return [q ? q.p : 0, 0, up + (q ? q.oy : 0), 1, q ? q.oz : 0, 0]; return [q ? q.p : 0, (P.role === 'LegFront' ? 1 : -1) * o[SPLAY] + (this.lr || 0), up, 1, 0, (P.role === 'LegFront' ? 1 : -1) * (this.S.wide || 0) * 2 + (P.role === 'LegFront' ? 1 : -1) * o[SPLAY] * 0.5]; }
-      case 'ArmFront': return [o[AF], o[AF + 2], up, 1, 0, o[AF + 1]];
-      case 'ArmBack': return [o[AB], o[AB + 2], up, 1, 0, o[AB + 1]];
-      case 'Head': return [o[HD], o[HD + 2], up, 1, 0, o[HD + 1]];
-      case 'Ears': return [o[EAR], 0, up, 1, 0, 0];
-      case 'Tail': return [o[RAG] * 0.4, 0, up, 1, 0, 14 * sin(this.t * 3 + this.k) + 12 * sin(this.ph) * this.st];
-      case 'Prop': if (this.S.prop) return this.S.prop(o, this, up); return [0, 0, up, 1, 0, 0];
-      default: return [0, 0, up, 1, 0, 0];
+      case 'LegFront': case 'LegBack': if (this.S.fly) return six(o[P.role === 'LegFront' ? LF : LB], 0, up, 1, 0, 0);   /* falls through */ case (this.S.four ? 'ArmFront' : '-'): case (this.S.four ? 'ArmBack' : '-'): { const q = this.legs_ && this.legs_[P.role]; if (this.S.four) return six(q ? q.p : 0, 0, up + (q ? q.oy : 0), 1, q ? q.oz : 0, 0); return six(q ? q.p : 0, (P.role === 'LegFront' ? 1 : -1) * o[SPLAY] + (this.lr || 0), up, 1, 0, (P.role === 'LegFront' ? 1 : -1) * (this.S.wide || 0) * 2 + (P.role === 'LegFront' ? 1 : -1) * o[SPLAY] * 0.5); }
+      case 'ArmFront': return six(o[AF], o[AF + 2], up, 1, 0, o[AF + 1]);
+      case 'ArmBack': return six(o[AB], o[AB + 2], up, 1, 0, o[AB + 1]);
+      case 'Head': return six(o[HD], o[HD + 2], up, 1, 0, o[HD + 1]);
+      case 'Ears': return six(o[EAR], 0, up, 1, 0, 0);
+      case 'Tail': return six(o[RAG] * 0.4, 0, up, 1, 0, 14 * sin(this.t * 3 + this.k) + 12 * sin(this.ph) * this.st);
+      case 'Prop': if (this.S.prop) return this.S.prop(o, this, up); return six(0, 0, up, 1, 0, 0);
+      default: return six(0, 0, up, 1, 0, 0);
     }
   }
   flex(P) { const o = this.P; if (this.S.fly && P.role.startsWith('Leg')) return 0; if (this.S.four && P.role.startsWith('Arm')) return (this.legs_ ? this.legs_[P.role].k : 0) * D2R; switch (P.role) { case 'LegFront': case 'LegBack': return (this.legs_ && this.legs_[P.role] ? this.legs_[P.role].k : 0) * D2R; case 'ArmFront': return o[AF + 3] * D2R; case 'ArmBack': return o[AB + 3] * D2R; case 'Head': return o[JAW] * D2R; case 'Ears': return o[EAR + 1] * D2R; case 'Body': case 'Tail': return o[RAG] * D2R; default: return 0; } }
   flex2(P) { if (this.B.go || this.S.fly) return 0; const o = this.P; if (this.S.four && P.role.startsWith('Arm')) return (this.legs_ ? this.legs_[P.role].f : 0) * D2R; switch (P.role) { case 'LegFront': case 'LegBack': return (this.legs_ && this.legs_[P.role] ? this.legs_[P.role].f : 0) * D2R; case 'ArmFront': return o[AF + 4] * D2R; case 'ArmBack': return o[AB + 4] * D2R; default: return 0; } }
-  trunk() { const o = this.P; return [o[TR], o[TR + 1], o[TR + 2]]; }
+  trunk() { const o = this.P; return six(o[TR], o[TR + 1], o[TR + 2], 0, 0, 0); }
   // ---- the bones (folk_whole.py BONES), in the creature's own frame, worked out once a frame. The trunk turns in two places, the hips and the middle of the back; head and arms
   // hang on the back, legs on the hips' height alone, so a foot that stands is not moved by what the shoulders do
+  // (NOTES 614) worked out already, for this picture? (One that falls was worked out anew for each of its eight parts: with sixty of them going down at once that was the most of the picture.) hold: far back in the crowd, every second picture will do
+  same(frame) { const g = this.B.go; return !!this.M && ((this.key === frame && this.keyG === (g ? g.t : -1)) || (this.hold && !g)); }
   bones(frame) {
-    const B = this.B, go = !!B.go; if (this.key === frame && !go && this.M) return this.M; this.key = frame; const F = this.F || (this.F = FOLK.get(B.creature)), J = F.J, M = this.M || (this.M = Array.from({ length: NB }, () => new THREE.Matrix4())), R = this.R_ || (this.R_ = Object.fromEntries(B.parts.map((P) => [P.role, P]))), o = this.P, at = (r) => F.at[r];
+    if (this.same(frame)) return this.M; if (!this.legs_) this.rig();      /* (drawn or aimed at before its first step: without this its height was not a number) */ const B = this.B, go = !!B.go; this.key = frame; this.keyG = go ? B.go.t : -1; const F = this.F || (this.F = FOLK.get(B.creature)), J = F.J, M = this.M || (this.M = Array.from({ length: NB }, () => new THREE.Matrix4())), R = this.R_ || (this.R_ = Object.fromEntries(B.parts.map((P) => [P.role, P]))), o = this.P, At = F.at;
     const body = B.pose(R.Body), up = body[2], t = B.trunk(), four = !!this.S.four, k = four ? 0 : 0.42;
-    const round = (out, on, p, a, fwd = 0, dy = 0) => { rotAt(out, p[0], p[1] + dy, p[2] + fwd, a[0], a[5], a[1]); out.multiply(_a.makeTranslation(-p[0], -p[1], -p[2])); if (on) out.premultiply(on); return out; };      // turned about a point: pitch, roll, .., .., .., yaw
-    const hinge = (out, on, y, z, a) => { const c = cos(a), s = sin(a), e = out.identity().elements; e[5] = c; e[6] = s; e[9] = -s; e[10] = c; e[13] = y - (c * y - s * z); e[14] = z - (s * y + c * z); out.premultiply(on); return out; };      // an elbow, a knee, a jaw
-    const flapAt = (out, on, x, y, a) => { const c = cos(a), s = sin(a), e = out.identity().elements; e[0] = c; e[1] = s; e[4] = -s; e[5] = c; e[12] = x - (c * x - s * y); e[13] = y - (s * x + c * y); out.premultiply(on); return out; };      // an ear, a wing
     const V = this.v_ || (this.v_ = [0, 0, 0, 0, 0, 0]); M[0].makeTranslation(0, up, 0); let SP = null; if (this.spin && !go) { const h = this.spinH || (B.heightCm || 150) / (B.baseScale || 1) * 0.38; SP = (this.sp_ || (this.sp_ = new THREE.Matrix4())).makeRotationX(this.spin * D2R).premultiply(_a.makeTranslation(0, h - this.drop, 0)).multiply(_a.makeTranslation(0, -h, 0)); M[0].premultiply(SP); } V[0] = t[0] * (four ? 1 : k); V[1] = t[2] * (four ? 1 : k); V[5] = t[1] * (four ? 1 : k); round(M[1], M[0], J.body, V);
     if (four) M[2].copy(M[1]); else { V[0] = t[0] * (1 - k); V[1] = t[2] * (1 - k); V[5] = t[1] * (1 - k); round(M[2], M[1], J.spine, V); }
-    if (R.Head) { round(M[3], M[2], at('Head').p, B.pose(R.Head)); if (J.jaw) hinge(M[4], M[3], J.jaw[1], J.jaw[2], this.flex(R.Head)); else M[4].copy(M[3]); } else { M[3].copy(M[2]); M[4].copy(M[2]); }
-    if (R.Ears) { const a = B.pose(R.Ears), f = go ? 0 : this.flex(R.Ears), e = J.ear || at('Ears').p; round(_m1, M[3], at('Ears').p, a); flapAt(M[5], _m1, e[0], e[1], f); flapAt(M[6], _m1, -e[0], e[1], -f); }
-    for (const [r, b, sd] of LIMBS) { const P = R[r]; if (!P) continue; const q = at(r), a = B.pose(P), leg = r.startsWith('Leg') || four, fl = P.flapped === undefined ? (P.flapped = !!(B.kind[B.parts.indexOf(P)] || {}).flap) : P.flapped; round(M[b], leg ? SP : M[2], q.p, a, leg ? a[4] || 0 : 0, leg ? a[2] : 0);      // (the legs carry their own height)
+    if (R.Head) { round(M[3], M[2], At.Head.p, B.pose(R.Head)); if (J.jaw) hinge(M[4], M[3], J.jaw[1], J.jaw[2], this.flex(R.Head)); else M[4].copy(M[3]); } else { M[3].copy(M[2]); M[4].copy(M[2]); }
+    if (R.Ears) { const a = B.pose(R.Ears), f = go ? 0 : this.flex(R.Ears), e = J.ear || At.Ears.p; round(_m1, M[3], At.Ears.p, a); flapAt(M[5], _m1, e[0], e[1], f); flapAt(M[6], _m1, -e[0], e[1], -f); }
+    for (let li = 0; li < 4; li++) { const LI = LIMBS[li], r = LI[0], b = LI[1], sd = LI[2], P = R[r]; if (!P) continue; const q = At[r], a = B.pose(P), leg = r.startsWith('Leg') || four, fl = P.flapped === undefined ? (P.flapped = !!(B.kind[B.parts.indexOf(P)] || {}).flap) : P.flapped; round(M[b], leg ? SP : M[2], q.p, a, leg ? a[4] || 0 : 0, leg ? a[2] : 0);      // (the legs carry their own height)
       
       if (!q.j) { M[b + 1].copy(M[b]); M[b + 2].copy(M[b]); continue; } const f = B.flex(P); if (fl) { flapAt(M[b + 1], M[b], q.j[0][0], q.j[0][1], go ? 0 : f * sd); M[b + 2].copy(M[b + 1]); } else { hinge(M[b + 1], M[b], q.j[0][1], q.j[0][2], f); const f2 = this.flex2(P); if (f2) hinge(M[b + 2], M[b + 1], q.j[1][1], q.j[1][2], f2); else M[b + 2].copy(M[b + 1]); } }
-    if (R.Tail) { if (this.tl && !go) { const p = at('Tail').p; _e.set(this.tl[0] * D2R, this.tl[1] * D2R, 0, 'XYZ'); M[19].makeRotationFromQuaternion(_q.setFromEuler(_e)); M[19].setPosition(p[0], p[1] + up, p[2]).multiply(_a.makeTranslation(-p[0], -p[1], -p[2])); M[19].premultiply(M[1]); } else round(M[19], M[1], at('Tail').p, B.pose(R.Tail)); } if (R.Prop) { const on = F.kids.Prop, a = B.pose(R.Prop); round(M[20], on === 'Head' ? M[3] : on === 'ArmFront' ? M[9] : on === 'ArmBack' ? M[12] : M[2], at('Prop').p, a, a[4] || 0, 0); }
-    const g = go ? 0 : o[RAG] * D2R; hinge(M[21], M[1], J.rag[1], J.rag[2], g); hinge(M[22], M[2], J.cape[1], J.cape[2], g); if (g && R.Tail) { hinge(_m1, M[19], at('Tail').p[1], at('Tail').p[2], g * 0.5); M[19].copy(_m1); }
+    if (R.Tail) { if (this.tl && !go) { const p = At.Tail.p; _e.set(this.tl[0] * D2R, this.tl[1] * D2R, 0, 'XYZ'); M[19].makeRotationFromQuaternion(_q.setFromEuler(_e)); M[19].setPosition(p[0], p[1] + up, p[2]).multiply(_a.makeTranslation(-p[0], -p[1], -p[2])); M[19].premultiply(M[1]); } else round(M[19], M[1], At.Tail.p, B.pose(R.Tail)); } if (R.Prop) { const on = F.kids.Prop, a = B.pose(R.Prop); round(M[20], on === 'Head' ? M[3] : on === 'ArmFront' ? M[9] : on === 'ArmBack' ? M[12] : M[2], At.Prop.p, a, a[4] || 0, 0); }
+    const g = go ? 0 : o[RAG] * D2R; hinge(M[21], M[1], J.rag[1], J.rag[2], g); hinge(M[22], M[2], J.cape[1], J.cape[2], g); if (g && R.Tail) { hinge(_m1, M[19], At.Tail.p[1], At.Tail.p[2], g * 0.5); M[19].copy(_m1); }
     return M;
   }
   // a part of him, for what is shot at and for the marks he wears: its middle, on the bone it hangs on
@@ -249,6 +264,11 @@ export class Gait {
   // all of them into the texture, in the world. The arms were held away from the body while it was made one: that turn is taken back here
   write(D, o, root) {
     const M = this.bones(FR.n), B = this.B, F = this.F, X = F.X || (F.X = turned(F)), R = this.R_; let gone = null; for (const P of B.parts) if (P.fly || !P.visible) (gone || (gone = {}))[P.role] = P;
+    if (!gone) { const r = root.elements, r0 = r[0], r1 = r[1], r2 = r[2], r4 = r[4], r5 = r[5], r6 = r[6], r8 = r[8], r9 = r[9], r10 = r[10], r12 = r[12], r13 = r[13], r14 = r[14];      // (NOTES 614) written out, straight into its place
+      for (let b = 0; b < NB; b++) { const e = M[b].elements, x = X[b], i = o + b * 12, e0 = e[0], e1 = e[1], e2 = e[2], e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], e10 = e[10], e12 = e[12], e13 = e[13], e14 = e[14];
+        let a0 = r0 * e0 + r4 * e1 + r8 * e2, a1 = r0 * e4 + r4 * e5 + r8 * e6, a3 = r0 * e12 + r4 * e13 + r8 * e14 + r12, b0 = r1 * e0 + r5 * e1 + r9 * e2, b1 = r1 * e4 + r5 * e5 + r9 * e6, b3 = r1 * e12 + r5 * e13 + r9 * e14 + r13, c0 = r2 * e0 + r6 * e1 + r10 * e2, c1 = r2 * e4 + r6 * e5 + r10 * e6, c3 = r2 * e12 + r6 * e13 + r10 * e14 + r14;
+        if (x) { const q = x.elements, x0 = q[0], x1 = q[1], x4 = q[4], x5 = q[5], x12 = q[12], x13 = q[13]; let t = a0; a3 += t * x12 + a1 * x13; a0 = t * x0 + a1 * x1; a1 = t * x4 + a1 * x5; t = b0; b3 += t * x12 + b1 * x13; b0 = t * x0 + b1 * x1; b1 = t * x4 + b1 * x5; t = c0; c3 += t * x12 + c1 * x13; c0 = t * x0 + c1 * x1; c1 = t * x4 + c1 * x5; }      /* (that turn is about z) */
+        D[i] = a0; D[i + 1] = a1; D[i + 2] = r0 * e8 + r4 * e9 + r8 * e10; D[i + 3] = a3; D[i + 4] = b0; D[i + 5] = b1; D[i + 6] = r1 * e8 + r5 * e9 + r9 * e10; D[i + 7] = b3; D[i + 8] = c0; D[i + 9] = c1; D[i + 10] = r2 * e8 + r6 * e9 + r10 * e10; D[i + 11] = c3; } return; }
     for (let b = 0; b < NB; b++) { const q = _w.multiplyMatrices(root, M[b]); if (X[b]) q.multiply(X[b]); if (gone) { const r = ROLE[b], P = gone[r]; if (P) { const p = F.at[r].p; if (P.fly) { const s = B.baseScale; q.compose(P.fly.p, P.fly.q, _s1.set(s, s, s)); q.multiply(_a.makeTranslation(-p[0], -p[1], -p[2])); if (X[b]) q.multiply(X[b]); } else { _a.copy(M[r === 'Head' || r === 'Ears' ? 2 : b]).premultiply(root); const e = _a.elements, x = e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], y = e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], z = e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]; q.makeScale(0, 0, 0); q.elements[12] = x; q.elements[13] = y; q.elements[14] = z; } } }
       const e = q.elements, i = o + b * 12; D[i] = e[0]; D[i + 1] = e[4]; D[i + 2] = e[8]; D[i + 3] = e[12]; D[i + 4] = e[1]; D[i + 5] = e[5]; D[i + 6] = e[9]; D[i + 7] = e[13]; D[i + 8] = e[2]; D[i + 9] = e[6]; D[i + 10] = e[10]; D[i + 11] = e[14]; }
   }

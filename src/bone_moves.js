@@ -127,7 +127,7 @@ export const boneGaits = (Gait) => {
   class PitcherGait extends Gait {
     make(S, r) { this.hh = 0; super.make(S, r); }
     bones(frame) {
-      if (this.key === frame && !this.B.go && this.M) return this.M; const M = super.bones(frame); if (!this.hh || this.B.go) return M; const F = this.F, h = F.at.Head.p;
+      if (this.same(frame)) return this.M; const M = super.bones(frame); if (!this.hh || this.B.go) return M; const F = this.F, h = F.at.Head.p;
       if (this.hh === 2) { const e = M[2].elements, x = e[0] * h[0] + e[4] * h[1] + e[8] * h[2] + e[12], y = e[1] * h[0] + e[5] * h[1] + e[9] * h[2] + e[13], z = e[2] * h[0] + e[6] * h[1] + e[10] * h[2] + e[14]; for (const b of [3, 4]) { M[b].makeScale(0, 0, 0); M[b].setPosition(x, y, z); } return M; }
       // held: its middle where the palm is, and it looks the way the hand goes. between the two it is carried over from his neck (hu 0 to 1), or back onto it
       const arm = this.hh === 1 ? M[9] : M[12], at = F.at[this.hh === 1 ? 'ArmFront' : 'ArmBack'], w = at.j[1], sx = this.hh === 1 ? 1 : -1, u = this.hh === 1 ? this.hu : 1 - this.hu; _n.copy(arm).multiply(_m.makeTranslation(w[0] - sx * 4, w[1] - 17, w[2] + 12)); _q1.setFromRotationMatrix(M[3]); _q2.setFromRotationMatrix(_n); _p1.set(h[0], h[1] + 19, h[2] + 4).applyMatrix4(M[3]); _p2.setFromMatrixPosition(_n); _p1.lerp(_p2, u); _q1.slerp(_q2, u); M[3].compose(_p1, _q1, _one).multiply(_m.makeTranslation(-h[0], -h[1] - 19, -h[2] - 4)); const J = F.J.jaw, a = this.P[JAW] * D2R, c = cos(a), s = sin(a), e = M[4].identity().elements; e[5] = c; e[6] = s; e[9] = -s; e[10] = c; e[13] = J[1] - (c * J[1] - s * J[2]); e[14] = J[2] - (s * J[1] + c * J[2]); M[4].premultiply(M[3]); return M;
@@ -139,7 +139,7 @@ export const boneGaits = (Gait) => {
     make(S, r) { this.whirl = 0; super.make(S, r); }
     tick(dt, S) { super.tick(dt, S); const L = this.ch || (this.ch = [0, 0, 0, 0]), y = this.B.yaw3 || 0, s = this.B.baseScale || 1, fz = (S.vel.x * sin(y) + S.vel.z * cos(y)) / s, o = this.P; const want = -fz * 0.055 + 16 * sin(this.ph) * this.st + 13 * sin(this.t * 2.2 - 0.9) * (1 - this.st) - (this.ht < 0.4 ? 60 * (1 - this.ht / 0.4) : 0), w2 = 9 * sin(this.ph * 0.5) * this.st + 5 * sin(this.t * 1.7); dt = min(dt, 0.05); L[1] += ((want - L[0]) * 46 - L[1] * 3.2) * dt; L[0] = clamp(L[0] + L[1] * dt, -80, 80); L[3] += ((w2 - L[2]) * 40 - L[3] * 3) * dt; L[2] = clamp(L[2] + L[3] * dt, -40, 40); void o; }
     bones(frame) {
-      if (this.key === frame && !this.B.go && this.M) return this.M; const M = super.bones(frame); if (this.B.go) return M; const p = this.F.at.Prop.p, L = this.ch || [0, 0, 0, 0]; _v.set(p[0], p[1], p[2]).applyMatrix4(M[9]); let rx = L[0], rz = L[2]; if (this.whirl > 0) { const k = this.whirl * 96; rx = mix(rx, k * cos(this.wha), this.whirl); rz = mix(rz, k * sin(this.wha), this.whirl); }
+      if (this.same(frame)) return this.M; const M = super.bones(frame); if (this.B.go) return M; const p = this.F.at.Prop.p, L = this.ch || [0, 0, 0, 0]; _v.set(p[0], p[1], p[2]).applyMatrix4(M[9]); let rx = L[0], rz = L[2]; if (this.whirl > 0) { const k = this.whirl * 96; rx = mix(rx, k * cos(this.wha), this.whirl); rz = mix(rz, k * sin(this.wha), this.whirl); }
       M[20].makeRotationFromEuler(_eu.set(-rx * D2R, 0, rz * D2R, 'XYZ')); M[20].multiply(_m.makeTranslation(-p[0], -p[1], -p[2])); const e = M[20].elements; e[12] += _v.x; e[13] += _v.y; e[14] += _v.z; return M;
     }
   }

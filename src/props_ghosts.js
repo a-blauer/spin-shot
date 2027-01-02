@@ -1,6 +1,6 @@
 // (NOTES 609) What the guests of the winter ball throw (kin_ghost.js): a kiss, a tray with its glasses, a goblet, a ball out of a ship on somebody's head. Small, and seen close to: a front looks to -y.
 import { shape } from './propkit.js';
-import { TAU, lerp, fl, face, unit, turned, boulder, sh } from './hewn.js';
+import { TAU, lerp, fl, face, unit, rounded as turned, boulder, sh } from './hewn.js';
 import { limb } from './props_sea.js';
 
 const C = Math.cos, S = Math.sin, SIL = [0xcfe4ee, 0xb4ccda, 0xe6f4fb], GOLD = [0xe8c070, 0xd0a452, 0xf6dc98];

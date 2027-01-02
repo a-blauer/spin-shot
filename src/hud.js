@@ -255,6 +255,7 @@ export class Hud {
     else if (game.victory) this.drawVictory(game, P, W, H, S);
     if (mode === 'paused' && !P.dead) { this.g.fillStyle = 'rgba(10,6,10,0.62)'; this.g.fillRect(0, 0, W, H); }
     if (this.showFps) this.text(`${this.fps.toFixed(0)} fps`, W - 12 * S, 28 * S, 22 * S, '#9f9', 'right');
+    if (this.showFps && this.timing) { const T = this.timing, L = [`Processor ${T.js.toFixed(1)} ms, graphics card ${T.gpu >= 0 ? T.gpu.toFixed(1) + ' ms' : 'not known'}`, `Sharpness ${Math.round(T.scale * 100)}%`, `Last 10 seconds: ${T.slow} slow ${T.slow === 1 ? 'picture' : 'pictures'}, the slowest ${T.worst.toFixed(0)} ms${T.worst > 20 && T.why ? ' (' + T.why + ')' : ''}`]; L.forEach((t, i) => this.text(t, W - 12 * S, (50 + i * 20) * S, 15 * S, '#9f9', 'right')); }      // (NOTES 614) what it is that takes the time
   }
 
   // ---- the village: no fight here. Where you are, your purse, the contract you have taken, a dot to aim with and the
@@ -305,7 +306,7 @@ export class Hud {
     const g = this.g, W = this.W, H = this.H;
     if (game.net && game.net.spec && P.dead && !P.downed) { this.hurtFx = []; return; }   // spectating: a clean lens
     if (this.hurtFx && this.hurtFx.length && this.icons) {
-      const dt = 1 / 60, I = this.icons.img;
+      const dt = Math.min(0.1, this.dtLast || 0), I = this.icons.img;   /* (NOTES 613) by the clock: counted in frames, the splats stayed three times as long at 20 FPS */
       for (const f of this.hurtFx) {
         f.t += dt;
         const m = this.icons.meta['FX_Blood_' + f.k]; if (!m) continue;
@@ -315,8 +316,8 @@ export class Hud {
       }
       this.hurtFx = this.hurtFx.filter((f) => f.t < f.life);
     }
-    if (this.hurtWhite > 0) { g.fillStyle = `rgba(255,230,220,${this.hurtWhite * 2.2})`; g.fillRect(0, 0, W, H); this.hurtWhite -= 1 / 60; }
-    if (this.lightsOut > 0) { g.fillStyle = `rgba(4,3,6,${Math.min(0.88, this.lightsOut * 1.6)})`; g.fillRect(0, 0, W, H); this.lightsOut -= 1 / 60; }   // the Lamplighter puts the lights out
+    if (this.hurtWhite > 0) { g.fillStyle = `rgba(255,230,220,${this.hurtWhite * 2.2})`; g.fillRect(0, 0, W, H); this.hurtWhite -= Math.min(0.1, this.dtLast || 0); }
+    if (this.lightsOut > 0) { g.fillStyle = `rgba(4,3,6,${Math.min(0.88, this.lightsOut * 1.6)})`; g.fillRect(0, 0, W, H); this.lightsOut -= Math.min(0.1, this.dtLast || 0); }   // the Lamplighter puts the lights out
     const low = P.health < P.maxHealth * 0.35 ? (1 - P.health / (P.maxHealth * 0.35)) * (0.55 + 0.25 * Math.sin(this.time * 6)) : 0;
     const a = clamp(P.hurtFlash * 0.75 + low * 0.6, 0, 0.9);
     if (a > 0.01) {

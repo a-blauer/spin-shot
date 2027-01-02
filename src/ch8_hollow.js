@@ -60,7 +60,7 @@ export const POSTS = [[-1120, -10120, 0, 20], [1180, -10050, 1, -20], [-1750, -8
 
 export function buildHollow(M, O) {
   const { GM, cx, cy, hx, hy } = O, pads = [...ROW.map(([k, e, y]) => { const r = rim(e, y), [w, d] = P.HHOUSE[k]; return [r.x + r.nx * d / 2, r.y + r.ny * d / 2, d + 140, w + 140, 0, null, 260]; }), ...CRYPTS.map((c) => [c.x, c.y, 760, 760, 0, null, 260]), [FIRE[0], FIRE[1], 900, 900, 0, null, 400], [YEW[0], YEW[1], 560, 560, 0, null, 420], [3820, -700, 1260, 900, 0, null, 420], ...Object.values(GATES).map((y) => [0, y, 1900, 360, 0, null, 420])];
-  const Tn = new Terrain({ cx, cy, hx, hy, out: 5200, height, paint, rock: 0x6a6a72, rock2: 0x54545e, px: 9, pads }); GM.zones[O.zone].terrain = Tn; Tn.build(O.world, O.chunk);
+  const Tn = new Terrain({ cx, cy, hx, hy, out: 5200, height, paint, rock: 0x6a6a72, rock2: 0x54545e, stones: true, px: 9, pads }); GM.zones[O.zone].terrain = Tn; Tn.build(O.world, O.chunk);
   const K = terraKit(M, Tn, O, 36), { S, put, glow, h, round, body, light, open } = K;
   for (let y = -hy + 50; y < hy; y += 100) for (let x = -hx + 50; x < hx; x += 100) { const [ix, iy] = GM.cellOf(cx + x, cy + y), [wx, wz] = GM.cellCenter(ix, iy); if (!land(wx - cx, wz - cy)) GM.navBlock[iy * GM.navW + ix] = 1; }
   // ---- what holds you in, all along

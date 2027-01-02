@@ -114,7 +114,7 @@ export const seaGaits = (Gait) => {
 class EelGait extends Gait {
   feet() {}
   bones(frame) {
-    if (this.key === frame && !this.B.go && this.M) return this.M; const M = super.bones(frame), o = this.P, w = min(1, this.st), A = 8 + 26 * w, ph = this.ph + this.t * 0.9, q = FOLK.get('Eel').at.LegFront, p = q.p, J = q.j; if (this.B.go) return M;
+    if (this.same(frame)) return this.M; const M = super.bones(frame), o = this.P, w = min(1, this.st), A = 8 + 26 * w, ph = this.ph + this.t * 0.9, q = FOLK.get('Eel').at.LegFront, p = q.p, J = q.j; if (this.B.go) return M;
     if (this.swK > 0) { const K = ease(this.swK), f = this.wv || 0, S = this.stn === 'dart' ? 0.7 : 1, SP = this.spin ? this.sp_ : null; lay(M[13], SP, p, -55 * K, K * S * 22 * sin(f - 0.4)); lay(M[14], M[13], J[0], -32 * K, K * S * 34 * sin(f - 1.3)); lay(M[15], M[14], J[1], -4 * K, K * S * 40 * sin(f - 2.3)); return M; }      // (in the water the tail goes on from his back in one line)
     about(M[13], null, p, 0, A * 0.55 * sin(ph), 0); about(M[14], M[13], J[0], 0, A * sin(ph - 1.2), 0); about(M[15], M[14], J[1], 2 * (1 - w), A * 1.25 * sin(ph - 2.4), 0); const up = o[UP] * 0; void up; return M;
   }
@@ -132,7 +132,7 @@ class CrabGait extends Gait {
     const L = this.lean; L[1] += ((this.fw * 0.016 - L[0]) * 120 - L[1] * 13) * dt; L[0] += L[1] * dt; L[3] += ((-this.sw * 0.016 - L[2]) * 120 - L[3] * 13) * dt; L[2] += L[3] * dt;
   }
   bones(frame) {
-    const B = this.B; if (!this.legs_) this.rig(); if (this.key === frame && !B.go && this.M) return this.M; this.key = frame; if (!this.F) this.F = FOLK.get(B.creature);      /* (somebody may aim at it before its first step) */ const M = this.M || (this.M = Array.from({ length: NB }, () => new THREE.Matrix4())), o = this.P, t = this.t, w = this.run_ || 0, c = this.cy || 0, sp = Math.hypot(this.fw, this.sw) || 1, dx = this.sw / sp, dz = this.fw / sp, st = this.strd || 0, move = max(w, this.turn_ ? 0.5 : 0), K = CRABS[B.creature], CLAW = K.claw;
+    const B = this.B; if (!this.legs_) this.rig(); if (this.same(frame)) return this.M; this.key = frame; this.keyG = B.go ? B.go.t : -1; if (!this.F) this.F = FOLK.get(B.creature);      /* (somebody may aim at it before its first step) */ const M = this.M || (this.M = Array.from({ length: NB }, () => new THREE.Matrix4())), o = this.P, t = this.t, w = this.run_ || 0, c = this.cy || 0, sp = Math.hypot(this.fw, this.sw) || 1, dx = this.sw / sp, dz = this.fw / sp, st = this.strd || 0, move = max(w, this.turn_ ? 0.5 : 0), K = CRABS[B.creature], CLAW = K.claw;
     const bob = 3.4 * abs(sin(c * TAU)) * w + 1.6 * sin(t * 1.7 + this.k) * (1 - w) - 16 * (o[UP] < -0.05 ? -o[UP] * 2 : 0), P = K.mid; M[0].makeTranslation(o[FWD] * 0, bob, o[FWD]); about(M[1], M[0], P, o[TR] + this.lean[0] + 1.5 * sin(t * 1.3), 0, this.lean[2] + 2.4 * sin(c * TAU) * w); if (this.hurt > 0.01) M[1].multiply(_b.makeRotationX(-0.16 * this.hurt)); M[2].copy(M[1]);
     about(M[3], M[2], K.head, o[HD] * 0.12, o[HD + 1] * 0.2, 0); M[4].copy(M[3]); for (const [b, s] of [[5, 1], [6, -1]]) about(M[b], M[2], [s * K.eye[0], K.eye[1], K.eye[2]], 7 * sin(t * 1.9 + s) + 9 * this.hurt, 13 * sin(t * 1.3 + s * 2), s * (-6 * sin(t * 2.3 + s * 1.7) - 5 * w));
     for (const [b, k] of [[13, 0], [16, 0.5]]) {      // a set of three: it stands (its feet stay where they are while he goes on), then it is lifted over
@@ -151,7 +151,7 @@ class JellyGait extends Gait {
   // how far it is drawn together: quickly shut, slowly open
   beat() { const u = (this.bt || 0) % 1; return u < 0.26 ? ease(u / 0.26) : 1 - ease((u - 0.26) / 0.62); }
   bones(frame) {
-    const B = this.B; if (!this.legs_) this.rig(); if (this.key === frame && !B.go && this.M) return this.M; this.key = frame; if (!this.F) this.F = FOLK.get(B.creature);      /* (somebody may aim at it before its first step) */ const M = this.M || (this.M = Array.from({ length: NB }, () => new THREE.Matrix4())), t = this.t, k = this.beat(), D = this.dr, F = FOLK.get('Jelly'), sw = this.P[RAG] / 30, up = 9 * sin((this.bt % 1) * TAU - 0.9) + 3 * sin(t * 0.8 + this.k);
+    const B = this.B; if (!this.legs_) this.rig(); if (this.same(frame)) return this.M; this.key = frame; this.keyG = B.go ? B.go.t : -1; if (!this.F) this.F = FOLK.get(B.creature);      /* (somebody may aim at it before its first step) */ const M = this.M || (this.M = Array.from({ length: NB }, () => new THREE.Matrix4())), t = this.t, k = this.beat(), D = this.dr, F = FOLK.get('Jelly'), sw = this.P[RAG] / 30, up = 9 * sin((this.bt % 1) * TAU - 0.9) + 3 * sin(t * 0.8 + this.k);
     M[0].makeTranslation(0, up, 0); about(M[1], M[0], [0, 90, 0], D[0] * 0.34 - 10 * this.hurt + 4 * sin(t * 0.9 + this.k), 0, -D[1] * 0.34 + 4 * sin(t * 0.7)); M[1].multiply(_a.makeTranslation(0, 84, 0)); const r = 1 - 0.13 * k + 0.16 * sw, h = 1 + 0.12 * k - 0.06 * sw; M[1].multiply(_b.makeScale(r, h, r)); M[1].multiply(_a.makeTranslation(0, -84, 0)); for (const b of [2, 3, 4, 5, 6, 19, 20, 21, 22]) M[b].copy(M[1]);
     let i = 0; for (const [n, b] of [['ArmFront', 7], ['ArmBack', 10], ['LegFront', 13], ['LegBack', 16]]) { const q = F.at[n], p = q.p, J = q.j, f = t * 1.7 + i * 1.6, sx = p[0] > 0 ? 1 : -1, sz = p[2] > 0 ? 1 : -1, o = 11 * (1 - k) - 6 * k + 24 * sw; i++; about(M[b], M[0], [p[0], p[1], p[2]], D[0] * 0.5 - sz * o + 5 * sin(f), 0, -D[1] * 0.5 + sx * o + 5 * cos(f)); about(M[b + 1], M[b], J[0], D[0] * 0.42 + sz * 5 * (1 - k) + 9 * sin(f - 0.9), 0, -D[1] * 0.42 - sx * 5 * (1 - k) + 9 * cos(f - 0.9)); about(M[b + 2], M[b + 1], J[1], D[0] * 0.3 + 13 * sin(f - 1.8), 0, -D[1] * 0.3 + 13 * cos(f - 1.8)); }
     return M;
@@ -161,8 +161,8 @@ class JellyGait extends Gait {
 class PuffGait extends Gait {
   tick(dt, S) { super.tick(dt, S); const X = S.stance, p = X && X.n === 'puff' ? ease(X.t / 0.85) : X && X.n === 'bowl' ? 0.86 * ease(X.t / 0.42) : X && X.n === 'whizz' ? max(0.12, 0.95 - X.t * 0.75) : 0; this.puff = (this.puff || 0) + (p - (this.puff || 0)) * min(1, dt * 14); }
   bones(frame) {
-    if (this.key === frame && !this.B.go && this.M) return this.M; const M = super.bones(frame), p = this.puff || 0; if (this.B.go) return M; const k = 1 + 0.52 * p + (p > 0.02 ? 0.035 * sin(this.t * 38) * p : 0.012 * sin(this.t * 2.2)), up = 38 * (k - 1);
-    _b.copy(M[1]).multiply(_a.makeTranslation(0, 62 + up, 0)).multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(_a.makeTranslation(0, -62, 0)).multiply(new THREE.Matrix4().copy(M[1]).invert()); for (const b of [1, 2, 3, 4, 5, 6, 19, 20, 21, 22]) M[b].premultiply(_b); return M;
+    if (this.same(frame)) return this.M; const M = super.bones(frame), p = this.puff || 0; if (this.B.go) return M; const k = 1 + 0.52 * p + (p > 0.02 ? 0.035 * sin(this.t * 38) * p : 0.012 * sin(this.t * 2.2)), up = 38 * (k - 1);
+    _b.copy(M[1]).multiply(_a.makeTranslation(0, 62 + up, 0)).multiply(_a.makeScale(k, k, k)).multiply(_a.makeTranslation(0, -62, 0)).multiply(_a.copy(M[1]).invert()); for (const b of [1, 2, 3, 4, 5, 6, 19, 20, 21, 22]) M[b].premultiply(_b); return M;
   }
 }
 return { Eel: EelGait, Pincher: CrabGait, Hoarder: CrabGait, Jelly: JellyGait, Puffer: PuffGait };

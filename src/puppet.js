@@ -24,7 +24,7 @@ export class Puppet {
     this.aura = aura; this.auraSize = auraSize;
     this.cut(creature);
     this.facing = Math.random() < 0.5 ? -1 : 1; this.time = 0; this.walk = Math.random() * 6;
-    this.hurtT = 0; this.flashT = 0; this.windup = 0; this.lunge = 0; this.bodyRot = this.offX = this.offZ = 0; this.sqX = this.sqZ = 1;   // (NOTES 455) something killed before it was first drawn has a place too
+    this.hurtT = 0; this.flashT = 0; this.flashK = 1; this.windup = 0; this.lunge = 0; this.bodyRot = this.offX = this.offZ = 0; this.sqX = this.sqZ = 1;   // (NOTES 455) something killed before it was first drawn has a place too
     this.dying = false; this.deathT = 0; this.deathDir = 1;
     this.visible = true;
     this.state = null;
@@ -298,7 +298,7 @@ export class Puppet {
   }
   draw(batch, fxBatch, addBatch, alive) {
     if (!this.visible || !this.feet || (!this.is3D && !this.toCam)) return;
-    const flash = this.flashT > 0 ? 1 : 0;
+    const flash = this.flashT > 0 ? this.flashK : 0;
     const t = this.tint;
     for (const P of this.is3D ? [] : this.parts) {
       if (!P.visible) continue;

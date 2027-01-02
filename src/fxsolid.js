@@ -18,6 +18,7 @@ const HEAD = /* glsl */`
   float fogK(float d) { return clamp(1.0 - exp(-max(d - fogParams.x, 0.0) * fogParams.y), 0.0, 1.0) * fogParams.w; }`;
 
 export const BILLOWS = { cur: null };   // the game's own set, for what draws a flame afresh every frame (affix3d.js)
+const WHITE4 = [1, 1, 1, 1], _qt = new THREE.Quaternion(), farFirst = (a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
 export class Billows {
   constructor(scene, max = 380) {
     const make = (soft) => new THREE.ShaderMaterial({ defines: soft ? { SOFT: 1 } : {}, transparent: soft, depthWrite: !soft, uniforms: LIT, vertexShader: HEAD + /* glsl */`
@@ -57,37 +58,38 @@ export class Billows {
       const n = Math.round(max * part), I = new THREE.InstancedBufferGeometry(); I.setAttribute('position', g.attributes.position); I.deleteAttribute('uv');
       const M = new THREE.InstancedMesh(I, mat, n); for (const a of ['iHot', 'iCol', 'iDat']) { const A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); A.setUsage(THREE.DynamicDrawUsage); I.setAttribute(a, A); }
       M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); M.frustumCulled = false; M.count = 0; M.renderOrder = k > 1 ? 4 : 3; M.userData.noShadow = true; M.maxN = n; scene.add(M); return M; });
-    this.max = max; this.list = []; this.base = [0, 0, 0, 0]; BILLOWS.cur = this;
+    this.max = max; this.list = []; this.free = []; this.base = [0, 0, 0, 0]; BILLOWS.cur = this;
   }
   // a flame for this frame only: rewind() before the frame's are laid down, flush() after
   rewind() { this.M.forEach((M, k) => { M.count = this.base[k]; }); }
   now(p, z, seed, age, gone, hot, heat) {
     const M = this.M[z > 60 ? 0 : 1], i = M.count; if (i >= M.maxN) return; M.count = i + 1; _q.setFromAxisAngle(UP, seed * 6.28); _m.compose(p, _q, _s.set(z, z, z)); M.setMatrixAt(i, _m);
-    const a = M.geometry.attributes, j = i * 4; a.iHot.array.set([hot[0], hot[1], hot[2], heat], j); a.iCol.array.set([hot[0] * 0.4, hot[1] * 0.3, hot[2] * 0.3, age], j); a.iDat.array.set([seed, gone, 1, 0], j);
+    const a = M.geometry.attributes, j = i * 4; const H = a.iHot.array, C = a.iCol.array, D = a.iDat.array; H[j] = hot[0]; H[j + 1] = hot[1]; H[j + 2] = hot[2]; H[j + 3] = heat; C[j] = hot[0] * 0.4; C[j + 1] = hot[1] * 0.3; C[j + 2] = hot[2] * 0.3; C[j + 3] = age; D[j] = seed; D[j + 1] = gone; D[j + 2] = 1; D[j + 3] = 0;
   }
   flush() { this.M.forEach((M, k) => { const b = this.base[k], n = M.count - b; M.visible = M.count > 0; if (n <= 0) return; M.instanceMatrix.addUpdateRange(b * 16, n * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iHot', 'iCol', 'iDat']) { const A = M.geometry.attributes[a]; A.addUpdateRange(b * 4, n * 4); A.needsUpdate = true; } }); }
   // o: pos, vel, drag, gravity, life, delay, size0, size1, c0 -> c1 (rgba), hot: [r, g, b] and heat (1 white hot) that cools by the time `cool` (a share of its life), flame: 0..1
   add(o) {
-    if (this.list.length >= this.max) { let j = 0; for (let i = 1; i < this.list.length; i++) if (this.list[i].age > this.list[j].age) j = i; this.list.splice(j, 1); }
-    const c0 = o.c0 || [1, 1, 1, 1], c1 = o.c1 || c0, a0 = c0[3] ?? 1, thin = a0 < 0.6 ? 0.76 : 1;
-    this.list.push({ pos: o.pos.clone(), vel: o.vel ? o.vel.clone() : new THREE.Vector3(), drag: o.drag || 0, g: o.gravity || 0, life: Math.max(0.12, o.life || 0.4), age: 0, delay: o.delay || 0, s0: (o.size0 || 50) * thin, s1: (o.size1 || o.size0 || 50) * thin,
-      c0, c1, hot: o.hot || null, heat: o.heat ?? (o.hot ? 1 : 0), cool: o.cool || 0.7, flame: o.flame || 0, thin: a0 < 0.6 ? 1 - a0 : 0, seed: Math.random(), yaw: rnd(0, 6.28), tilt: o.flame ? 0 : rnd(-0.5, 0.5), spin: o.flame ? 0 : rnd(-1.1, 1.1), sq: rnd(0.88, 1.14) });
+    // (NOTES 614) used again when they are over, and when all are busy one of the oldest gives way: all of them were gone through for each new one, twenty times for each enemy that fell
+    const L = this.list; let P; if (L.length >= this.max) { let j = Math.floor(Math.random() * L.length); for (let n = 0; n < 16; n++) { const i = Math.floor(Math.random() * L.length); if (L[i].age > L[j].age) j = i; } P = L[j]; } else { P = this.free.pop() || { pos: new THREE.Vector3(), vel: new THREE.Vector3() }; L.push(P); }
+    const c0 = o.c0 || WHITE4, c1 = o.c1 || c0, a0 = c0[3] ?? 1, thin = a0 < 0.6 ? 0.76 : 1; P.pos.copy(o.pos); if (o.vel) P.vel.copy(o.vel); else P.vel.set(0, 0, 0);
+    P.drag = o.drag || 0; P.g = o.gravity || 0; P.life = Math.max(0.12, o.life || 0.4); P.age = 0; P.delay = o.delay || 0; P.s0 = (o.size0 || 50) * thin; P.s1 = (o.size1 || o.size0 || 50) * thin; P.c0 = c0; P.c1 = c1; P.hot = o.hot || null; P.heat = o.heat ?? (o.hot ? 1 : 0); P.cool = o.cool || 0.7; P.flame = o.flame || 0;
+    P.thin = a0 < 0.6 ? 1 - a0 : 0; P.seed = Math.random(); P.yaw = rnd(0, 6.28); P.tilt = o.flame ? 0 : rnd(-0.5, 0.5); P.spin = o.flame ? 0 : rnd(-1.1, 1.1); P.sq = rnd(0.88, 1.14); P.hang = false; P.d = 0;
   }
   update(dt0, cam) {
-    const N = [0, 0, 0, 0], keep = [];
-    if (cam && this.list.length > 1) { for (const P of this.list) P.d = P.pos.distanceToSquared(cam); this.list.sort((a, b) => b.d - a.d); }   // far ones first, for the soft ones
-    for (const P of this.list) {
+    const N = this.base; N[0] = N[1] = N[2] = N[3] = 0; const L = this.list; let kn = 0;
+    if (cam && L.length > 1) { for (let i = 0; i < L.length; i++) L[i].d = L[i].pos.distanceToSquared(cam); L.sort(farFirst); }   // far ones first, for the soft ones
+    for (let li = 0; li < L.length; li++) { const P = L[li];
       const dt = P.hang ? 0 : dt0;   // (NOTES 607)
-      if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
-      P.age += dt; if (P.age >= P.life) continue; keep.push(P);
+      if (P.delay > 0) { P.delay -= dt; L[kn++] = P; continue; }
+      P.age += dt; if (P.age >= P.life) { if (this.free.length < 600) this.free.push(P); continue; } L[kn++] = P;
       if (P.drag) P.vel.multiplyScalar(Math.exp(-P.drag * dt)); P.vel.y -= P.g * dt; P.pos.addScaledVector(P.vel, dt); P.yaw += P.spin * dt;
       const t = P.age / P.life, pop = t < 0.12 ? 1 - Math.pow(1 - t / 0.12, 3) : 1, s = (P.s0 + (P.s1 - P.s0) * easeOut(t)) * (0.35 + 0.65 * pop) * (t > 0.5 ? 1 - 0.42 * (t - 0.5) / 0.5 : 1) * 1.12, near = cam ? cam.distanceTo(P.pos) : 1e3, sf = P.hot && P.heat > 0.8 || P.flame ? 0 : 2, k = s / Math.max(near, 1) > 0.09 && N[sf] < this.M[sf].maxN ? sf : sf + 1, M = this.M[k], i = N[k]; if (i >= M.maxN) continue; N[k]++;
       const sz = P.flame ? s * (1 - 0.35 * t) : s, lim = near * 0.42, z = Math.min(sz, Math.max(20, lim));   // nothing swallows the whole view
-      _q.setFromAxisAngle(UP, P.yaw); if (P.tilt) { _ax.set(1, 0, 0); _q.multiply(new THREE.Quaternion().setFromAxisAngle(_ax, P.tilt + t * P.tilt)); } _s.set(z * P.sq, z, z / P.sq); _m.compose(P.pos, _q, _s); M.setMatrixAt(i, _m);
+      _q.setFromAxisAngle(UP, P.yaw); if (P.tilt) { _ax.set(1, 0, 0); _q.multiply(_qt.setFromAxisAngle(_ax, P.tilt + t * P.tilt)); } _s.set(z * P.sq, z, z / P.sq); _m.compose(P.pos, _q, _s); M.setMatrixAt(i, _m);
       const u = Math.min(1, t * 1.2), a = M.geometry.attributes, j = i * 4, H = a.iHot.array, C = a.iCol.array, D = a.iDat.array, hc = P.hot || P.c0, ht = P.heat * Math.max(0, 1 - Math.pow(t / P.cool, 0.8));
       H[j] = hc[0]; H[j + 1] = hc[1]; H[j + 2] = hc[2]; H[j + 3] = P.flame ? P.heat * (1 - t * 0.45) : ht; C[j] = P.c0[0] + (P.c1[0] - P.c0[0]) * u; C[j + 1] = P.c0[1] + (P.c1[1] - P.c0[1]) * u; C[j + 2] = P.c0[2] + (P.c1[2] - P.c0[2]) * u; C[j + 3] = P.age;
       const g0 = P.flame ? 0.3 : 0.25; D[j] = P.seed; D[j + 1] = t > g0 ? Math.pow((t - g0) / (1 - g0), 1.4) : 0; D[j + 2] = P.flame; D[j + 3] = P.thin; }
-    this.list = keep; this.base = N; this.M.forEach((M, k) => { M.count = N[k]; M.visible = N[k] > 0; if (!N[k]) return; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, N[k] * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iHot', 'iCol', 'iDat']) { const A = M.geometry.attributes[a]; A.clearUpdateRanges(); A.addUpdateRange(0, N[k] * 4); A.needsUpdate = true; } });
+    L.length = kn; this.M.forEach((M, k) => { M.count = N[k]; M.visible = N[k] > 0; if (!N[k]) return; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, N[k] * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iHot', 'iCol', 'iDat']) { const A = M.geometry.attributes[a]; A.clearUpdateRanges(); A.addUpdateRange(0, N[k] * 4); A.needsUpdate = true; } });
   }
 }
 
@@ -121,21 +123,21 @@ export class Chips {
   }
   // o: kind, pos, vel, gravity, size, life, floor (its height), c, inner (what its broken faces show), glow, onLand(P)
   add(o) {
-    if (this.list.length >= this.max) { let i = this.list.findIndex((q) => q.still); if (i < 0) i = 0; this.list.splice(i, 1); }
+    const L = this.list; let at = -1; if (L.length >= this.max) { at = 0; for (let i = 0; i < L.length; i++) if (L[i].still) { at = i; break; } }      // (put in its place, not taken out of the row: one that lands may throw up others while the row is gone through)
     const P = { kind: o.kind || 0, pos: o.pos.clone(), vel: o.vel ? o.vel.clone() : new THREE.Vector3(), g: o.gravity ?? 2100, s: o.size || 20, sx: o.sx || 1, life: o.life || 6, age: 0, delay: o.delay || 0, floor: o.floor ?? -1e9, c: o.c || [1, 1, 1], inn: o.inner || o.c || [1, 1, 1], glow: o.glow || 0, drag: o.drag || 0, q: new THREE.Quaternion().setFromAxisAngle(vrand(), rnd(0, 6.28)), ax: vrand(), w: rnd(5, 14) * (Math.random() < 0.5 ? -1 : 1), still: false, onLand: o.onLand || null, grow: o.grow || 0, seed: Math.random() * 9 };
-    if (o.q) { P.q.copy(o.q); P.w = 0; } this.list.push(P); return P;
+    if (o.q) { P.q.copy(o.q); P.w = 0; } if (at >= 0) L[at] = P; else L.push(P); return P;
   }
   update(dt0, cam) {
-    const N = this.M.map(() => 0), keep = [], dq = new THREE.Quaternion();
-    for (const P of this.list) {
+    const N = this.N || (this.N = this.M.map(() => 0)), dq = _qt, L = this.list; N.fill(0); let kn = 0;
+    for (let li = 0; li < L.length; li++) { const P = L[li];
       const dt = P.hang ? 0 : dt0;   // (NOTES 607)
-      if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
-      P.age += dt; if (P.age >= P.life) continue; keep.push(P);
+      if (P.delay > 0) { P.delay -= dt; L[kn++] = P; continue; }
+      P.age += dt; if (P.age >= P.life) continue; L[kn++] = P;
       if (!P.still) { P.vel.y -= P.g * dt; if (P.drag) P.vel.multiplyScalar(Math.max(0, 1 - P.drag * dt)); if ((P.kind === 4 || P.kind === 5) && P.g && P.vel.y < -190) { P.vel.y += (-190 - P.vel.y) * Math.min(1, dt * 7); P.vel.x *= 1 - 0.7 * dt; P.vel.z *= 1 - 0.7 * dt; const w = P.age * 4.6 + P.seed * 5; P.pos.x += Math.cos(w) * 95 * dt; P.pos.z += Math.sin(w * 0.8) * 95 * dt; } P.pos.addScaledVector(P.vel, dt); if (P.kind === 6) { const v = P.vel.length(); if (v > 1) P.q.setFromUnitVectors(UP, _ax.copy(P.vel).divideScalar(-v)); P.st = 1 + Math.min(1.5, v / 900); } else if (P.w) { dq.setFromAxisAngle(P.ax, P.w * dt); P.q.premultiply(dq); }
-        const fl = P.floor + P.s * 0.16; if (P.g && P.pos.y < fl && P.vel.y < 0) { P.pos.y = fl; if (P.onLand) { P.onLand(P); P.onLand = null; } if (P.kind === 6) { keep.pop(); continue; } if (P.kind > 3) { P.still = true; P.pos.y = P.floor + 3; _ax.set(rnd(-0.16, 0.16), 1, rnd(-0.16, 0.16)).normalize(); P.q.setFromUnitVectors(FWD, _ax).multiply(dq.setFromAxisAngle(FWD, P.seed * 4)); } else if (P.vel.y < -240) { P.vel.y *= -0.34; P.vel.x *= 0.55; P.vel.z *= 0.55; P.w *= 0.55; } else { P.still = true; P.vel.set(0, 0, 0); } } }
+        const fl = P.floor + P.s * 0.16; if (P.g && P.pos.y < fl && P.vel.y < 0) { P.pos.y = fl; if (P.onLand) { P.onLand(P); P.onLand = null; } if (P.kind === 6) { kn--; continue; } if (P.kind > 3) { P.still = true; P.pos.y = P.floor + 3; _ax.set(rnd(-0.16, 0.16), 1, rnd(-0.16, 0.16)).normalize(); P.q.setFromUnitVectors(FWD, _ax).multiply(dq.setFromAxisAngle(FWD, P.seed * 4)); } else if (P.vel.y < -240) { P.vel.y *= -0.34; P.vel.x *= 0.55; P.vel.z *= 0.55; P.w *= 0.55; } else { P.still = true; P.vel.set(0, 0, 0); } } }
       const k = P.kind, i = N[k]++; const M = this.M[k], left = P.life - P.age, gr = P.grow ? Math.min(1, P.age / P.grow) : 1, up = P.grow ? 1 - Math.pow(1 - gr, 3) : 1, out = Math.min(1, left / Math.min(0.6, P.life * 0.3)), s = Math.min(P.s, P.grow || !cam ? 1e9 : Math.max(9, cam.distanceTo(P.pos) * 0.16)) * (P.grow ? 1 : Math.min(1, out * 1.2));   /* one flying past the eye does not fill it */
       { const st = P.kind === 6 ? P.st || 1 : 1, th = 1 / Math.sqrt(st); _s.set(s * P.sx * th, s * (P.grow ? up * out : st), s * P.sx * th); } _m.compose(P.pos, P.q, _s); M.setMatrixAt(i, _m); const j = i * 4, C = M.geometry.attributes.iCol.array, I = M.geometry.attributes.iIn.array;
       C[j] = P.c[0]; C[j + 1] = P.c[1]; C[j + 2] = P.c[2]; C[j + 3] = P.glow; I[j] = P.inn[0]; I[j + 1] = P.inn[1]; I[j + 2] = P.inn[2]; I[j + 3] = P.seed; }
-    this.list = keep; this.M.forEach((M, k) => { M.count = N[k]; M.visible = N[k] > 0; if (!N[k]) return; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, N[k] * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iCol', 'iIn']) { const A = M.geometry.attributes[a]; A.clearUpdateRanges(); A.addUpdateRange(0, N[k] * 4); A.needsUpdate = true; } });
+    L.length = kn; this.M.forEach((M, k) => { M.count = N[k]; M.visible = N[k] > 0; if (!N[k]) return; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, N[k] * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iCol', 'iIn']) { const A = M.geometry.attributes[a]; A.clearUpdateRanges(); A.addUpdateRange(0, N[k] * 4); A.needsUpdate = true; } });
   }
 }

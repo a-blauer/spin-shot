@@ -4,7 +4,7 @@ export const CAMP = /* glsl */`
       // cloth that has been out in all weathers: a coarse weave, a thicker thread here and there, stains with an edge to them, bleached where the sun gets at it
       vec3 sackFace(vec3 col, vec3 p, vec3 n, vec2 uv, float dist) {
         vec3 fw = fwidth(p); float px = max(fw.x, max(fw.y, fw.z)), vis = 1.0 - smoothstep(7.0, 24.0, px); if (vis <= 0.0) return col;
-        vec2 c = uv * 0.36 + (vec2(svn(p * 0.05), svn(p * 0.05 + 9.0)) - 0.5) * 0.9, g = fract(c) - 0.5, id = floor(c); float fine = 0.62 * (1.0 - smoothstep(0.16, 0.50, px * 0.36)), ov = mod(id.x + id.y, 2.0), th = ov > 0.5 ? abs(g.x) : abs(g.y);
+        vec2 c = uv * 0.70 + (vec2(svn(p * 0.05), svn(p * 0.05 + 9.0)) - 0.5) * 0.9, g = fract(c) - 0.5, id = floor(c); float fine = 0.46 * (1.0 - smoothstep(0.14, 0.46, px * 0.70)), ov = mod(id.x + id.y, 2.0), th = ov > 0.5 ? abs(g.x) : abs(g.y);
         col *= 1.0 + fine * ((ov - 0.5) * 0.10 - 0.17 * smoothstep(0.28, 0.50, th) + 0.10 * step(0.86, hh(ov > 0.5 ? id.x : id.y, 5.0)));
         float a = svn(p * 0.0105 + 4.0), b = svn(p * 0.034 + 17.0), s = a + (b - 0.5) * 0.22, w = svn(vec3(uv.x * 0.030, uv.y * 0.0042, 3.0));
         col *= 1.0 + vis * (0.085 * smoothstep(0.585, 0.60, s) - 0.13 * smoothstep(0.43, 0.415, s) - 0.07 * smoothstep(0.375, 0.365, s) + 0.05 * (w - 0.5) * 2.0);

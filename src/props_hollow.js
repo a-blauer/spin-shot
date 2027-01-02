@@ -1,7 +1,7 @@
 // (NOTES 605) Lantern Hollow (level 36): the last village with lights in it, and its churchyard. Crooked houses that lean on nobody, pumpkins with faces on every step, graves with hats on, iron fences, dead trees with
 // lanterns in them, crypts with a door ajar. As everywhere: a front looks to -y, x along it, z up; a gnome is 160 high. What shines stands in a shape of its own (…Glow).
 import { shape } from './propkit.js';
-import { TAU, DG, lerp, wv, pick, mix, sh, fl, add, unit, dot, cross, face, boulder, strut, turned, plate, band, stoneAt, clamp, leaf, straw } from './hewn.js';
+import { TAU, DG, lerp, wv, pick, mix, sh, fl, add, unit, dot, cross, face, boulder, strut, rounded as turned, plate, band, stoneAt, clamp, leaf, straw } from './hewn.js';
 import { limb } from './props_sea.js';
 import { tiles } from './props_harbor.js';
 import { ears } from './props_home.js';

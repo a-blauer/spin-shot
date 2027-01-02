@@ -1,7 +1,7 @@
 // (NOTES 611) The Candle Cathedral, its stone: the west front with its towers, the piers and arches of the nave, the windows with the picture every Candlehead knows (a giant's skull, and over it an empty place), the vault, the choir.
 // Front to -y; x along, z up, as everywhere. What burns and what sounds is in props_organ.js. A bay of the nave is BAY long; its pieces are made to lie along x and are turned by the map (ch8_candle.js).
 import { shape as shape0 } from './propkit.js';
-import { TAU, DG, lerp, wv, pick, sh, fl, unit, face, boulder, strut, turned, stoneAt, clamp, leaf } from './hewn.js';
+import { TAU, DG, lerp, wv, pick, sh, fl, unit, face, boulder, strut, rounded as turned, stoneAt, clamp, leaf } from './hewn.js';
 import { limb } from './props_sea.js';
 const shape = (f) => shape0((G) => { const r = f(G); if (!G.lod && G.n > 420) G.lod = [[2200, 3.5], [4800, 9], [9500, 20]]; return r; }), S = Math.sin, C = Math.cos, PI = Math.PI;
 export const BAY = 1270, NAVE = { x: 2150, wall: 3200, cap: 1150, arch: 1770, tri: 1940, cl: 2420, top: 3520, ridge: 4020 }, FRONT = { door: [880, 760, 420], rose: [2770, 600], tower: [2420, 1560], top: 4700 };

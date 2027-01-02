@@ -11,7 +11,7 @@ import { Bolts } from './spell_fx.js';
 import { thing } from './pickup3d.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
-const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _a = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3();
+const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _a = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3(); const _col = [0, 0, 0, 0];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const vrand = () => { const v = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); while (v.lengthSq() > 1 || v.lengthSq() < 1e-4) v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); return v.normalize(); };
 const lerpC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, (a[3] ?? 1) + ((b[3] ?? 1) - (a[3] ?? 1)) * t];
@@ -106,10 +106,10 @@ export class Fx {
   update(dt) {
     { const h = this.hD; this.hD = this.hN; this.hd = this.hn; this.hN = h; this.hn = 0; }
     FT.value = (FT.value + dt) % 1000; this.waves.update(dt); this.bolts.update(dt); this.puffs.update(dt, this.game.camera && this.game.camera.position); this.chips.update(dt, this.game.camera && this.game.camera.position);
-    this.tickPins(dt); const keep = [];
-    for (const P of this.parts) {
-      if (P.hang) { keep.push(P); continue; }   // (NOTES 607) time stands still
-      if (P.delay > 0) { P.delay -= dt; keep.push(P); continue; }
+    this.tickPins(dt); const L = this.parts; let kn = 0;      // (NOTES 614) what stays moves up in the same row: a new row was made in every picture
+    for (let li = 0; li < L.length; li++) { const P = L[li];
+      if (P.hang) { L[kn++] = P; continue; }   // (NOTES 607) time stands still
+      if (P.delay > 0) { P.delay -= dt; L[kn++] = P; continue; }
       P.age += dt;
       if (P.age >= P.life) continue;
       if (!P.settled) {
@@ -135,12 +135,11 @@ export class Fx {
           } else { P.vel.set(0, 0, 0); P.gravity = 0; }
         }
       }
-      keep.push(P);
+      L[kn++] = P;
     }
-    this.parts = keep;
+    L.length = kn;
     // decals expire
-    for (const d of this.decals) d.age += dt;
-    this.decals = this.decals.filter((d) => d.age < d.life);
+    { const Q = this.decals; let n = 0; for (let i = 0; i < Q.length; i++) { const d = Q[i]; d.age += dt; if (d.age < d.life) Q[n++] = d; } Q.length = n; }
   }
 
   draw() {
@@ -172,7 +171,7 @@ export class Fx {
       const masked = P.kind === 'sprite' || P.kind === 'creature' || P.kind.charCodeAt(1) === 95;
       if (masked && alpha < 1) { w *= Math.max(0.02, alpha); h *= Math.max(0.02, alpha); }
       let at = P.pos; if (P.kind === 'add' && P.tex === 'FX_Glow' && w > 70 && P.mode === 'bill') { const d = P.pos.distanceTo(Cam.pos), k = Math.min(0.5, w * 0.45 / Math.max(1, d)); at = _a.copy(P.pos).lerp(Cam.pos, k); w *= 1 - k; h *= 1 - k; }   // (NOTES 499) a big glow is drawn nearer by its own size, and as much smaller: the ground used to cut it off in a straight line
-      const col = P.c0 === P.c1 ? P.c0 : lerpC(P.c0, P.c1, t);
+      let col = P.c0; if (P.c0 !== P.c1) { const A = P.c0, Z = P.c1; col = _col; col[0] = A[0] + (Z[0] - A[0]) * t; col[1] = A[1] + (Z[1] - A[1]) * t; col[2] = A[2] + (Z[2] - A[2]) * t; col[3] = (A[3] ?? 1) + ((Z[3] ?? 1) - (A[3] ?? 1)) * t; }
       const a = masked ? (col[3] ?? 1) : (col[3] ?? 1) * alpha;
       this.batches[P.kind].pushBasis(P.spr, at, _r, _u, w * (P.flip ? -1 : 1), h, col[0], col[1], col[2], a, 0, 0, P.glow);
     };
