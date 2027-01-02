@@ -7,6 +7,7 @@ import { SORTS } from './sorts.js';
 import { SunShadow } from './shadow.js';
 import { shadowsAhead } from './folk.js';
 import { lootAhead } from './loot.js';
+import { Affix } from './affix3d.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const done = (R, m) => { const p = R.properties.get(m).currentProgram; return !p || p.isReady(); };
@@ -61,13 +62,14 @@ function drawOnce(game, list, cam = game.camera, scene = game.scene) {
   return n;
 }
 // until the card has done all it was told
-const told = async (R, most = 12000) => { const gl = R.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t = performance.now(); gl.flush(); while (f && performance.now() - t < most) { const s = gl.clientWaitSync(f, 0, 0); if (s !== gl.TIMEOUT_EXPIRED) break; await wait(12); } if (f) gl.deleteSync(f); };
+export const told = async (R, most = 12000) => { const gl = R.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t = performance.now(); gl.flush(); while (f && performance.now() - t < most) { const s = gl.clientWaitSync(f, 0, 0); if (s !== gl.TIMEOUT_EXPIRED) break; await wait(12); } if (f) gl.deleteSync(f); };
 
 // (NOTES 614) what your class casts, and the classes of those who play with you: their programs were made ahead but not drawn with, and the first use of each ability held the picture up
 function spellParts(game) {
   const L = []; try { game.warmSpells(game.renderer, game.camera); const ids = new Set(Object.values((game.net && game.net.ghosts && [...game.net.ghosts.values()]) || []).map((q) => q && (q.cls || (q.look && q.look.cls))).filter(Boolean)); for (const id of ids) game.spellsOf(id); for (const k in game.spellKits || {}) { const q = game.spellKits[k]; if (q && q.traverse) L.push(...all([q])); } const F = game.fx; for (const w of F.waves.L.slice(0, 1)) L.push(...all([w.w, w.f])); L.push(...all([F.waves.R[0].M, F.bolts.L[0].M])); } catch (e) { console.warn('spells', e); } return L;
 }
 export async function warmLevel(game, tell = () => {}, town = false, per = 60) {   // town: only what stands there; nothing breaks, burns or is shot at in it. per: how many at a time; few while a film is playing in front of it
+  if (!town) Affix.ahead();
   const R = game.renderer, t0 = performance.now(), D = game.descent, W = sorts([...inScene(game, D.arena), ...(town ? [] : [...spares(), ...spellParts(game)]), ...all([...((D.rule && D.rule.spare) || []), ...((D.raid && D.raid.spare) || [])])]), M = ask(game, W), V = town ? null : game.vm, H = []; if (V && V.scene) { V.scene.traverse((o) => H.push(o)); M.push(...ask(game, sorts(H), V.camera, V.scene)); }
   const total = M.length || 1; let left = M; while (left.length && performance.now() - t0 < 25000) { left = left.filter((m) => !done(R, m)); tell(1 - left.length / total); if (left.length) await wait(30); }
   const t1 = performance.now(); let once = 0; for (let i = 0; i < W.length; i += per) { once += drawOnce(game, W.slice(i, i + per)); await wait(per < 60 ? 30 : 0); } if (V && V.scene) once += drawOnce(game, sorts(H), V.camera, V.scene); 
@@ -75,8 +77,9 @@ export async function warmLevel(game, tell = () => {}, town = false, per = 60) {
   { const B = []; game.scene.traverse((o) => { if (o.userData.book) B.push(o); }); for (let i = 0; i < B.length; i += 8) { once += drawOnce(game, B.slice(i, i + 8)); await wait(0); } }
   for (const o of W) if (o.userData.maps) for (const t of o.userData.maps) if (t.image) R.initTexture(t);      // (what shows several pictures in turn)
   if (!town) await lootAhead(R).catch(() => { /* they come when they are wanted */ });
+  const trees = game.guard ? await game.guard.ahead() : null;
   SunShadow.first(R); shadowsAhead(R); await told(R);
-  return { n: total, once, ms: performance.now() - t0, draw: performance.now() - t1 };
+  return { n: total, once, trees, ms: performance.now() - t0, draw: performance.now() - t1 };
 }
 
 // ---- in the town: one at a time, the picked level first

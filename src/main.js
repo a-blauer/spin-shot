@@ -50,7 +50,7 @@ import { Range } from './range.js';
 import { makeModBench } from './mods_ui.js';
 import { LEVELS, REGIONS } from './descent.js';
 import { curtain } from './curtain.js';
-import { warmLevel, warmIdle } from './warm.js';
+import { warmLevel, warmIdle, told } from './warm.js';
 import { levels, levelOf, LEVEL_LINE, favOf } from './levels.js';
 import { LIVE_BOSSES } from './dest.js';
 import { ruleOf } from './rules.js';
@@ -107,7 +107,10 @@ let loadP = 0;
 const progress = (p, reset) => { loadP = reset ? p : Math.max(loadP, p); if (loadFill) loadFill.style.transform = 'scaleX(' + Math.max(0.03, loadP).toFixed(3) + ')'; if (loadPct) loadPct.textContent = Math.round(loadP * 100) + '%'; };
 const paint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));   // let the bar draw before the next heavy step
 
-const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false /* (NOTES 543) the picture is smoothed in its own target (post.js); four samples a dot of the canvas as well were a hundred megabytes for nothing */, powerPreference: 'high-performance', reversedDepthBuffer: true });   // float depth with a reversed range: far surfaces keep their precision, so layered map pieces stop fighting
+// (NOTES 616) three.js asks the card after each new program whether it went well, three questions, and for each the game waits until the card has done everything else it was told: a fifth of the time behind the loading screen. Only the
+// tests need to know (not with &fast)
+const openCard = (o) => { const R = new THREE.WebGLRenderer(o); R.debug.checkShaderErrors = /[?&](test|check)\b/.test(location.search) && !/[?&]fast\b/.test(location.search); return R; };
+const renderer = openCard({ canvas: glCanvas, antialias: false /* (NOTES 543) the picture is smoothed in its own target (post.js); four samples a dot of the canvas as well were a hundred megabytes for nothing */, powerPreference: 'high-performance', reversedDepthBuffer: true });   // float depth with a reversed range: far surfaces keep their precision, so layered map pieces stop fighting
 // (NOTES 614) three.js puts what it draws in order with a difference of two distances; each such number, two thousand in every picture, was thrown away again. This says only which comes first
 { const less = (a, b) => (a < b ? -1 : 1);
   renderer.setOpaqueSort((a, b) => (a.groupOrder !== b.groupOrder ? less(a.groupOrder, b.groupOrder) : a.renderOrder !== b.renderOrder ? less(a.renderOrder, b.renderOrder) : a.material.id !== b.material.id ? less(a.material.id, b.material.id) : a.materialVariant !== b.materialVariant ? less(a.materialVariant, b.materialVariant) : a.z !== b.z ? less(a.z, b.z) : less(a.id, b.id)));
@@ -334,7 +337,7 @@ let gunPics = null, gunAsk = false;
 function gunPicsAhead() { if (!gunAsk) { gunAsk = true; fetch('ui/guns.json').then((r) => r.json()).then((j) => { gunPics = j; }).catch(() => { gunPics = {}; }); } return !!gunPics; }
 const gunPic = (name) => ((TEST && window.__thumbFresh) || !gunPicsAhead() ? '' : gunPics[name] || '');
 setTimeout(gunPicsAhead, 1200);
-function thumbR() { if (!thR) { thR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); thR.setPixelRatio(1); thR.setSize(420, 230, false); thR.setClearColor(0x000000, 0); } return thR; }
+function thumbR() { if (!thR) { thR = openCard({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); thR.setPixelRatio(1); thR.setSize(420, 230, false); thR.setClearColor(0x000000, 0); } return thR; }
 function modelThumb(kind, name, skin0) {
   const skin = kind !== 'gun' ? '' : skin0 === undefined ? Meta.gunSkin(name) : skin0, key = kind + ':' + name + (skin ? ':' + skin : ''); if (iconCache.has(key)) return iconCache.get(key);   // (NOTES 432) as you have it painted, unless a skin is asked for
   if (kind === 'gun' && (!skin || skin === 'gold')) { const q = gunPic(skin ? name + '|gold' : name); if (q) { iconCache.set(key, q); return q; } }      // (NOTES 615: the gilded ones are there too; at level 30 a gun turns to gold in the middle of a fight, and its picture was drawn then)
@@ -466,7 +469,7 @@ const RTABS = [['hall', 'Trophies'], ['challenges', 'Challenges'], ['mastery', '
 // tests: one gun alone from eight sides on one sheet, and its parts that touch nothing else (NOTES 177)
 function gunSheet(name, S = 380) { const SW = 560, SH = 330;
   const def = game.data.weapons.findIndex((w) => w.name === name), obj = game.vm.constructor.displayModel(game, def, 0, null, false, true);
-  if (!gunSheet.R) { gunSheet.R = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); gunSheet.R.setPixelRatio(1); gunSheet.R.setSize(SW, SH, false); }
+  if (!gunSheet.R) { gunSheet.R = openCard({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); gunSheet.R.setPixelRatio(1); gunSheet.R.setSize(SW, SH, false); }
   const Rr = gunSheet.R; Rr.setClearColor(0x6a7480, 1);
   const sc = new THREE.Scene(); sc.add(obj); obj.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(obj), ctr = box.getCenter(new THREE.Vector3()), far = box.getSize(new THREE.Vector3()).length() + 20;
   const DIRS = [[0, 0, 1, 'muzzle'], [0, 0, -1, 'butt'], [1, 0, 0, 'right side'], [-1, 0, 0, 'left side'], [0.001, 1, 0, 'top'], [0.001, -1, 0, 'under'], [1, 0.5, 1, '3/4 a'], [-1, 0.5, -1, '3/4 b'], [1, -0.6, -1, '3/4 under a'], [-1, -0.6, 1, '3/4 under b'], [1, 0.4, -1, '3/4 c'], [-1, 0.4, 1, '3/4 d']];
@@ -651,7 +654,7 @@ function ensureLock() {
   if (lockCanvas) return;
   lockCanvas = document.createElement('canvas'); lockCanvas.id = 'lcanvas'; lockCanvas.width = LW; lockCanvas.height = LH;
   try {
-    lockR = new THREE.WebGLRenderer({ canvas: lockCanvas, antialias: true, alpha: true }); lockR.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); lockR.setSize(LW, LH, false);
+    lockR = openCard({ canvas: lockCanvas, antialias: true, alpha: true }); lockR.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); lockR.setSize(LW, LH, false);
     lockScene = new THREE.Scene(); lockCam = new THREE.PerspectiveCamera(30, LW / LH, 10, 3000); lockCam.position.set(0, 130, 640); lockCam.lookAt(0, 112, 0);
     const fl = new THREE.Mesh(new THREE.CircleGeometry(58, 40), new THREE.MeshBasicMaterial({ color: 0x1a0d05, transparent: true, opacity: 0.34, depthWrite: false })); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.5; lockScene.add(fl); lockerRebuild();
   } catch (err) { lockR = null; }
@@ -667,7 +670,7 @@ const cosSheet = new Map(); for (const [url, cols, rows, list] of COS_SHEETS) li
 // the picture itself: drawn once small with the piece and once without; what differs is the piece, and the picture is cut square round that (NOTES 402)
 function cosPic(slot, id, TW = 224) {
   const N = 112;
-  if (!cosR) { cosR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); cosR.setPixelRatio(1); cosR.setClearColor(0x000000, 0); }
+  if (!cosR) { cosR = openCard({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); cosR.setPixelRatio(1); cosR.setClearColor(0x000000, 0); }
   const lookOf = (v) => { const look = Object.assign({}, DEFAULT_LOOK, { [slot]: v }); look.shape = Object.assign({}, DEFAULT_SHAPE); if (slot === 'outfit' || slot === 'neck' || slot === 'waist') { look.beard = 'none'; if (slot === 'neck') look.stache = 'none'; } if (slot === 'hattip' && !['gnome', 'straight', 'curl', 'stocking', 'wizard', 'halo', 'clockwork', 'moonhat'].includes(look.hat)) look.hat = 'gnome'; return look; };   // a long beard hides the shirt and the collar in a small picture
   const L = COSMETICS[slot] || [], I = L.find((J) => J.id === id), F = (I && I.tf) || COS_FRAME[slot] || [0, 220, 0.4], bare = L.find((J) => J.id === 'none' && id !== 'none') || L.find((J) => J.id !== id && J.id !== 'none');
   const draw = (v, cam, px) => { const c3 = buildCharacter(v === '' ? Object.assign(lookOf('own'), { hat: 'straight' }) : lookOf(v), { hands: handsFor(slot) }), sc = new THREE.Scene(); c3.userData.rig.seed = 0; animateCharacter(c3, 0, 0, { preview: true, rest: true }); if (LPOSE[slot]) poseShow(c3, LPOSE[slot], 1, 0, 0); c3.rotation.y = F[2]; sc.add(c3); cosR.setSize(px, px, false); studio.on(0.2); cosR.render(sc, cam); studio.off(); facePx = c3.userData.rig.headY; c3.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); }; let facePx = 130;
@@ -1299,7 +1302,11 @@ async function loadLevel() {
     const w = await warmLevel(G, (k) => curtain.set(0.26 + 0.54 * k)); if (my !== loadN) return; const yaw = P.yaw, pitch = P.pitch;
     SunShadow.pace = 400;   // (all that the wide shadows are cast by, made in one go)
     { const Ru = G.descent && G.descent.rule, J = Ru && Ru.loadJobs ? Ru.loadJobs() : []; let n = 0; for (const f of J) { try { f(); } catch (e) { console.warn('loadJobs', e); } curtain.set(0.8 + 0.04 * ++n / J.length); await paint(); if (my !== loadN) return; } }   // (NOTES 609) what a level has to do before anybody sees it (the pictures in the mirrors)
-    for (let k = 1; k <= 4; k++) { P.yaw = yaw + k * Math.PI / 2; P.pitch = 0; P.updateCamera(0.016); G.render(); curtain.set(0.84 + 0.04 * k); await paint(); if (my !== loadN) return; } P.yaw = yaw; P.pitch = pitch; P.updateCamera(0.016); G.render(); await paint(); window.__loaded = { ...w, all: performance.now() - t0 };
+    for (let k = 1; k <= 4; k++) { P.yaw = yaw + k * Math.PI / 2; P.pitch = 0; P.updateCamera(0.016); G.render(); curtain.set(0.84 + 0.04 * k); await paint(); if (my !== loadN) return; } P.yaw = yaw; P.pitch = pitch; P.updateCamera(0.016); G.render(); await paint();
+    // (NOTES 616) a run on the spot: everything that goes on in a picture, forty times, in no time at all (a twentieth of a second). The browser makes its code fast only once it has run a while, and the first second of every level
+    // stuttered because of that. Then until the card has drawn it all
+    if (!window.__noRun) { const t2 = performance.now(); let n = 0; G.audio.still = true; try { for (; n < 40 && performance.now() - t2 < 600; n++) { G.step(0.001, { ...idle, choice: [0, 0, 0, 0] }); if (n % 2) G.render(); if (n % 8 === 7) { await paint(); if (my !== loadN) return; } } } finally { G.audio.still = false; } await told(G.renderer, 2000); if (my !== loadN) return; await paint(); w.run = [n, Math.round(performance.now() - t2)]; }
+    window.__loaded = { ...w, all: performance.now() - t0 };
   } catch (e) { console.error(e); } finally { SunShadow.pace = 0; if (my === loadN) { holdOn = false; last = performance.now(); P.invuln = Math.max(P.invuln || 0, 2.5); G.hud.hurtWhite = 0; G.hud.roundFlash = 0; keys.clear(); lookX = lookY = 0; curtain.hide(); } }
 }
 async function beginRun() {

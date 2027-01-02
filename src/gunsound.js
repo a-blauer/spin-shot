@@ -1,3 +1,4 @@
+import { LANE } from './voices.js';
 // Every gun has its own synthesized shot, built from up to five layers at fire time:
 //   crack  - a filtered noise snap (the report)            [centre Hz, Q, gain, decay s]
 //   body   - a pitched thump that drops                     [start Hz, end Hz, decay s, gain, wave]
@@ -139,6 +140,10 @@ export function gunSound(audio, name, vol = 1, quiet = false) {
   const key = `guns/G_${code}${take}`, buf = audio.buffers.get(key);
   if (!buf) { audio.load(key); return synthShot(audio, name, vol, quiet); }
   const t = ctx.currentTime;
+  if (buf.voice) {   // (NOTES 616) by the one player of all recordings
+    const V = audio.vo; if (!V) return; if (choke) V.choke(t + 0.03, 0.07); const once = (at) => V.play(buf, LANE.gun, pitch * (1 + (Math.random() * 2 - 1) * 0.025), gain * vol * (0.94 + Math.random() * 0.1), at, lp || 0, buf.lead, 1);
+    once(0); if (dbl) once(t + dbl); audio.gunBody(body || 0, vol); return;
+  }
   if (choke) for (const g of live) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t + 0.03, 0.07); }
   const one = (at) => {
     const src = ctx.createBufferSource(), g = ctx.createGain();
@@ -153,14 +158,23 @@ export function gunSound(audio, name, vol = 1, quiet = false) {
 }
 function synthShot(audio, name, vol = 1, quiet = false) {
   const ctx = audio.ctx; if (!ctx || ctx.state !== 'running') return;
-  const p = P[name] || FALLBACK, t = ctx.currentTime, det = 1 + (Math.random() * 2 - 1) * 0.04;
-  const energy = !p.body;   // beam and arc weapons have no powder charge
-  const v = vol * (quiet || p.soft ? 0.4 : 1) * 0.9;
+  const p = P[name] || FALLBACK, det = 1 + (Math.random() * 2 - 1) * 0.04;
   if (!noise) { noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   if (!bus) {
     shaper = ctx.createWaveShaper(); const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); } shaper.curve = c; shaper.oversample = '2x';
     bus = ctx.createGain(); bus.gain.value = 0.85; bus.connect(shaper); shaper.connect((audio.gunBus || audio.master));
   }
+  // (NOTES 616) a shot of this sort is up to twenty-five pieces. Six takes of each are worked out to the side (audio.js, baked) and one of them is played; the first few are still put together as they are fired
+  if (audio.vo) {
+    if (!audio.vo.syn) { audio.vo.syn = true; audio.vo.node.connect(bus, LANE.synth); }
+    const k = Math.round(Math.log(vol) * 8) / 8, v = Math.exp(k), long = Math.min(4, 0.12 + (p.double || 0) + Math.max(0.35, 0.05 + p.crack[3] * 1.6, p.body ? p.body[2] * 1.15 : 0, p.tail ? p.tail[1] * 1.2 + 0.02 : 0, p.tone ? p.tone[3] : 0, p.mech ? p.mech[0] + p.mech[3] * 0.085 + 0.05 : 0));
+    const q = audio.baked(`syn${name}|${quiet ? 1 : 0}|${k}|${Math.floor(Math.random() * 6)}`, long, (c, to, t) => pieces(c, to, t, p, name, v, quiet, det)); if (q) { audio.vo.play(q, LANE.synth, 1, vol / v); return; }
+  }
+  pieces(ctx, bus, ctx.currentTime, p, name, vol, quiet, det);
+}
+function pieces(ctx, bus, t, p, name, vol, quiet, det) {
+  const energy = !p.body;   // beam and arc weapons have no powder charge
+  const v = vol * (quiet || p.soft ? 0.4 : 1) * 0.9;
   const env = (g, peak, attack, decay, at) => { g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay); };
   // noise through a low-pass that closes from f0 to f1 over `sweep`
   const bang = (f0, f1, sweep, peak, decay, at, q = 0.7) => {

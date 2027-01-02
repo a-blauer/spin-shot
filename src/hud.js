@@ -21,7 +21,7 @@ import { Meta, GNOMES, MACHINE_NEEDS, MACHINE_NAMES, UNLOCK_NAMES } from './meta
 import { MODS } from './mods.js';
 import { ROMAN, attuneOf, temperOf, ASC, MACHINES, machine } from './deeds.js';
 import { fmtTime, lbOn } from './lastboard.js';
-import { PLAY, C, calm } from './hud_play.js';
+import { PLAY, C, calm, smallPic } from './hud_play.js';
 import { sym, symOf } from './symbols.js';
 const CALM = new Map(), quietCase = (s) => { s = String(s); let c = CALM.get(s); if (c === undefined) { if (CALM.size > 3000) CALM.clear(); c = s !== s.toUpperCase() || !/[A-Z]{3}/.test(s) ? s : calm(s); CALM.set(s, c); } return c; };   // nothing on the screen shouts
 const WD = (c) => (isMelee(c) ? MELEE[c - MELEE_CODE] : DATA.weapons[c]);
@@ -48,7 +48,15 @@ export class Hud {
     this.time = 0;
     this.reel = [0, 0, 0];
   }
-  setAtlas(img, meta) { this.icons = { img, meta }; }
+  // (NOTES 616) The display's small pictures (the skull over the sight at every kill, the blood on the lens when you are hit) were taken out of the big sheet of all effects, 2048 by 4096, whenever they were drawn. The browser keeps such a
+  // sheet unpacked only for a while, and unpacked it anew, 32 MB, in the middle of the picture: the first kill after a pause, the next hit. Each is cut out once, as the game starts, and is a small picture of its own from then on
+  setAtlas(img, meta) { this.icons = { img, meta }; this.cuts = new Map(); this.cutAhead(Object.keys(meta).filter((k) => /^(I_|FX_Blood_)/.test(k) && meta[k].atlas === 'fx')); }
+  cut(name) { const have = this.cuts.get(name); if (have) return have; const { img, meta } = this.icons; return meta[name] && img.width > 0 ? this.cutFrom(img, name, meta[name]) : null; }
+  cutFrom(I, name, m) {
+    const W = I.width, H = I.height, w = (m.u1 - m.u0) * W, h = (m.v1 - m.v0) * H, k = Math.min(1, 256 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(I, m.u0 * W, m.v0 * H, w, h, 0, 0, c.width, c.height); this.cuts.set(name, c); if (typeof createImageBitmap === 'function') createImageBitmap(c).then((b) => this.cuts.set(name, b), () => { /* the canvas will do */ }); return c;
+  }
+  async cutAhead(names) { let big = this.icons.img; try { big = await createImageBitmap(big); } catch (e) { /* out of the picture itself, then */ } for (const n of names) this.cutFrom(big, n, this.icons.meta[n]); if (big.close) big.close(); }
   // taking damage: blood hits the lens, the frame flashes and the edges close in
   hurt(strength) {
     this.hurtFx = this.hurtFx || [];
@@ -185,11 +193,8 @@ export class Hud {
       if (U.img.complete && U.img.naturalWidth) g.drawImage(U.img, x - size * 0.29, y - size * 0.29, size * 0.58, size * 0.58);
       g.globalAlpha = 1; return; } }
     if (!this.icons) return;
-    const m = this.icons.meta[name]; if (!m) return;
-    const I = this.icons.img, W = I.width, H = I.height;
-    this.g.globalAlpha = alpha;
-    this.g.drawImage(I, m.u0 * W, m.v0 * H, (m.u1 - m.u0) * W, (m.v1 - m.v0) * H, x - size / 2, y - size / 2, size, size);
-    this.g.globalAlpha = 1;
+    const q = this.cut(name); if (!q) return;
+    this.g.globalAlpha = alpha; this.g.drawImage(q, x - size / 2, y - size / 2, size, size); this.g.globalAlpha = 1;
   }
   wrap(str, maxW, size, font = F_TXT, weight = 600) {
     // measured in the font it will be drawn in (in the village the fonts are swapped, NOTES 139), so lines stay in their box
@@ -272,7 +277,7 @@ export class Hud {
   // (NOTES 614, 615) F3: what it is that takes the time; the last ten seconds, and the worst of the whole level, which can be read at the end of it and in town. On the right, where nothing else is written
   clockText(game) {
     const S = this.S, W = this.W, T = this.timing, L = [`${this.fps.toFixed(0)} fps`]; if (T) {
-      L.push(`Processor ${T.js.toFixed(1)} ms, graphics card ${T.gpu >= 0 ? T.gpu.toFixed(1) + ' ms' : 'not known'}`, `Sharpness ${Math.round(T.scale * 100)}%`, `Last 10 seconds: ${T.slow} slow ${T.slow === 1 ? 'frame' : 'frames'}, slowest ${T.worst.toFixed(0)} ms${T.worst > 20 && T.why ? ' (' + T.why + ')' : ''}`); const B = T.bad;
+      L.push(`Processor ${T.js.toFixed(1)} ms, graphics card ${T.gpu >= 0 ? T.gpu.toFixed(1) + ' ms' : 'not known'}`, `Sharpness ${Math.round(T.scale * 100)}% of ${Math.round(innerWidth * (devicePixelRatio || 1))} × ${Math.round(innerHeight * (devicePixelRatio || 1))}`, `Last 10 seconds: ${T.slow} slow ${T.slow === 1 ? 'frame' : 'frames'}, slowest ${T.worst.toFixed(0)} ms${T.worst > 20 && T.why ? ' (' + T.why + ')' : ''}`); const B = T.bad; if (game.audio && game.audio.ctx && !game.audio.vo) L.push('Sounds: one by one');   /* (NOTES 616) the one player of all recordings is not there */
       if (B) {
         L.push(`${game.village && game.village.on ? 'Last level' : 'This level'}: ${B.n} ${B.n === 1 ? 'hitch' : 'hitches'}`); for (const [k, v] of Object.entries(B.by).sort((x, y) => y[1] - x[1])) L.push(`${v} × ${k}`); if (B.L.length) L.push('The longest:');
         for (const q of B.L) L.push(`${Math.floor(q.t / 60)}:${String(Math.floor(q.t % 60)).padStart(2, '0')}   ${q.ms.toFixed(0)} ms, ${q.why}${q.k ? ', ' + q.k + ' killed' : ''}${q.s ? ', ' + q.s + ' spawned' : ''}`);
@@ -328,13 +333,13 @@ export class Hud {
     const g = this.g, W = this.W, H = this.H;
     if (game.net && game.net.spec && P.dead && !P.downed) { this.hurtFx = []; return; }   // spectating: a clean lens
     if (this.hurtFx && this.hurtFx.length && this.icons) {
-      const dt = Math.min(0.1, this.dtLast || 0), I = this.icons.img;   /* (NOTES 613) by the clock: counted in frames, the splats stayed three times as long at 20 FPS */
+      const dt = Math.min(0.1, this.dtLast || 0);   /* (NOTES 613) by the clock: counted in frames, the splats stayed three times as long at 20 FPS */
       for (const f of this.hurtFx) {
         f.t += dt;
-        const m = this.icons.meta['FX_Blood_' + f.k]; if (!m) continue;
+        const q = this.cut('FX_Blood_' + f.k); if (!q) continue;
         const a = Math.min(1, (f.life - f.t) / 0.9), sz = f.s * H * (1 + Math.min(1, f.t * 8) * 0.15);
         g.save(); g.globalAlpha = Math.max(0, a) * 0.85; g.translate(f.x * W, f.y * H + f.t * f.t * 6 * this.S); g.rotate(f.rot);
-        g.drawImage(I, m.u0 * I.width, m.v0 * I.height, (m.u1 - m.u0) * I.width, (m.v1 - m.v0) * I.height, -sz / 2, -sz / 2, sz, sz); g.restore();
+        g.drawImage(q, -sz / 2, -sz / 2, sz, sz); g.restore();
       }
       this.hurtFx = this.hurtFx.filter((f) => f.t < f.life);
     }
@@ -373,7 +378,7 @@ export class Hud {
   // the Descent's spells: four slots along the bottom on keys 1 to 4. Each shows its spell on a medallion in the rarity's
   // colour, a dark sweep and the seconds left while it cools down, II at full power, PASSIVE under the ones that go by
   // themselves, a bar while its timed effect lasts, and a word above it when a key press did nothing (and why)
-  spellImg(sp) { if (!sp.img) { sp.img = new Image(); sp.img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(spellSvg(sp).replace('<svg ', '<svg width="96" height="96" ')); } return sp.img.complete && sp.img.naturalWidth ? sp.img : null; }
+  spellImg(sp) { if (sp.img === undefined) { sp.img = null; smallPic('data:image/svg+xml;utf8,' + encodeURIComponent(spellSvg(sp).replace('<svg ', '<svg width="160" height="160" ')), (im) => { sp.img = im; }, 160); } return sp.img; }
   drawTint(c) {
     const g = this.g, W = this.W, H = this.H, R = Math.hypot(W, H) / 2, a = 0.26 + 0.1 * Math.sin(this.time * 9);
     const gr = g.createRadialGradient(W / 2, H / 2, R * 0.45, W / 2, H / 2, R);

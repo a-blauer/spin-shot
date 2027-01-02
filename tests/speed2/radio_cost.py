@@ -1,7 +1,7 @@
 # radio_cost.py DIST KEY : (NOTES 615) what a song of the radio costs when it begins (the player's own files): the longest pictures in the 6 seconds after, three songs, and the memory outside the heap
 import asyncio, sys, os, re, json, http.server, threading, functools, base64
 from playwright.async_api import async_playwright
-D, KEY = sys.argv[1], sys.argv[2]; SONG = '/home/claude/dmh-web/public/audio/menu_song.mp3' if os.path.exists('/home/claude/dmh-web/public/audio/menu_song.mp3') else sys.argv[3]
+D, KEY = sys.argv[1], sys.argv[2]; SONG = '/tmp/perf/song.mp3'
 src = open('/tmp/perf/hitch.py').read(); STUB = re.search(r'STUB = """(.*?)"""', src, re.S).group(1); WAIT = re.search(r'await pg\.wait_for_function\("(\(\(\)=>\{const g=window\.__dmh,c=.*?)", timeout', src, re.S).group(1)
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

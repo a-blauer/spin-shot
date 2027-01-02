@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Radio } from './radio.js';
 import { TRIM, VAR, LOOPS } from './audio_trim.js';
 import PACKS from './audio_packs.json';
+import { Voices, LANE } from './voices.js';
 export const voiceOf = (E) => (E && E.boss && { GraftStag: 'S_StagRoar', Lamplighter: 'S_LampRoar', Gaffer: 'S_GafferRoar', Mouldwarp: 'S_MoleRoar', Gilded: 'S_GiltRoar', Skarn: 'S_SkarnYell',  Eightfinger: 'S_CapLaugh', Siren: 'S_SirHa', Headless: 'S_KniLaugh', Tallow: 'S_TalLaugh',  Granny: 'S_GraLaugh', Rootworm: 'S_WormRoar' }[E.boss.art]) || 'S_BossRoar';   // (NOTES 459) a boss with a voice of its own
 
 // ---- The mix ---------------------------------------------------------------------------------------------------
@@ -23,6 +24,7 @@ const JIT = { S_HitMarker: 0.05, S_HitFlesh: 0.09, S_HitFlesh2: 0.09, S_HitWall:
 const DUCK = { S_Slam: 0.75, S_BossRoar: 0.6, S_Screech: 0.8, S_Phase: 0.5, S_RoundStart: 0.75 };
 
 // (NOTES 614) how many are heard at once: in the world, without a place, of the display
+const WHOLE = new Set(['S_Stampede', 'S_SirenFar', 'S_OrgPiece']);   /* (played as a loop too, not only once: these stay here) */
 const MOST = { far: 36, flat: 16, dry: 14 }, ALWAYS = new Set(['pk_first', 'pk_shots', 'pk_cast']);
 // what any fight may want
 const FIGHT = ['S_Attack', 'S_HitWall', 'S_Explosion', 'S_Gib', 'S_Splat', 'S_Dash', 'S_Zap', 'S_Frost', 'S_Chain', 'S_Ricochet', 'S_Hurt', 'S_ShieldBreak', 'S_Crit', 'S_Headshot', 'S_LevelUp'];
@@ -57,43 +59,45 @@ export class Audio {
     this.musicGain = ctx.createGain(); this.musicGain.gain.value = (this.musicVol ?? 0.5) * 0.8; this.musicGain.connect(this.musicBus);
     const out = this.musicGain;
     const noise = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    const tone = (t, f, dur, type, vol, cut) => { const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter(); o.type = type; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = cut; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02); };
-    const kick = (t) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.2); };
-    const hat = (t, v) => { const s = ctx.createBufferSource(), g = ctx.createGain(), hp = ctx.createBiquadFilter(); s.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 6000; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(hp); hp.connect(g); g.connect(out); s.start(t); s.stop(t + 0.06); };
+    // (NOTES 616) a note is worked out once and played like a recording from then on
+    const note = (key, secs, t, build) => { const q = this.baked(key, secs, build); if (t < 0) return; if (q) this.vo.play(q, LANE.music, 1, 1, t); else build(ctx, out, t); };
+    const tone = (t, f, dur, type, vol, cut) => note(`n${f}|${dur}|${type}|${vol}|${cut}`, dur + 0.02, t, (c, to, at) => { const o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter(); o.type = type; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = cut; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.001, at + dur); o.connect(lp); lp.connect(g); g.connect(to); o.start(at); o.stop(at + dur + 0.02); });
+    const kick = (t) => note('kick', 0.2, t, (c, to, at) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(140, at); o.frequency.exponentialRampToValueAtTime(42, at + 0.12); g.gain.setValueAtTime(0.5, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.18); o.connect(g); g.connect(to); o.start(at); o.stop(at + 0.2); });
+    const hat = (t, v) => note('hat' + v, 0.06, t, (c, to, at) => { const s = c.createBufferSource(), g = c.createGain(), hp = c.createBiquadFilter(); s.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 6000; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.05); s.connect(hp); hp.connect(g); g.connect(to); s.start(at + 0.21 / c.sampleRate); s.stop(at + 0.06); });   /* (a fifth of a sample late, as it was on average: that takes the glassy top off) */
     const hz = (n) => 55 * Math.pow(2, n / 12);
     const prog = { calm: [0, 0, 5, 7], fight: [0, 0, 5, 7], boss: [0, 1, 0, 6], casino: [3, 8, 5, 10], village: [3, 10, 8, 10] };   // roots, semitones above A (the village sits in C major)
     const arp = [0, 7, 12, 15, 12, 7, 19, 15];
-    let step = 0, next = 0;
+    let step = 0, next = 0; const tempo = (m) => 60 / (m === 'boss' ? 132 : m === 'fight' ? 116 : m === 'casino' ? 104 : m === 'village' ? 92 : 84) / 4;
+    const beat = (m, step, next, sd) => {
+      const bar = Math.floor(step / 16) % 4, s = step % 16, root = (prog[m] || prog.calm)[bar], major = m === 'casino' || m === 'village';
+      if (m === 'village') { if (s % 8 === 0) tone(next, hz(root + 12), sd * 6, 'triangle', 0.12, 900); if (s % 2 === 0) { const vn = [0, 4, 7, 12, 7, 4, 9, 7][(s / 2) % 8 | 0]; tone(next, hz(root + 24 + vn), sd * 2.4, 'triangle', s % 4 ? 0.035 : 0.05, 2000); } if (s === 6 || s === 14) hat(next, 0.025); }
+      else if (s % 8 === 0 || (m !== 'calm' && s % 8 === 6)) tone(next, hz(root), sd * 3.5, 'sawtooth', 0.16, 320);
+      if (m !== 'village' && (m !== 'calm' ? s % 2 === 0 : s % 4 === 0)) { let n = arp[(s / 2) % 8 | 0]; if (major && n === 15) n = 16; tone(next, hz(root + 24 + n), sd * 1.6, 'triangle', m === 'calm' ? 0.05 : 0.07, 2400); }
+      if (m === 'fight' || m === 'boss') { if (s % 4 === 0 || (m === 'boss' && s === 14)) kick(next); if (s % 2 === 1) hat(next, 0.05); if (s === 4 || s === 12) hat(next, 0.14); }
+      if (m === 'casino' && (s % 4 === 2)) hat(next, 0.06);
+    };
+    // all the notes of a mood, worked out before they are wanted
+    this.learn = (m) => { for (let k = 0; k < 64; k++) beat(m, k, -1, tempo(m)); };
     this._mus = setInterval(() => {
-      if (ctx.state !== 'running') return;
+      if (ctx.state !== 'running') return; if (this.vo && !this.vo.mus) { this.vo.mus = true; this.vo.node.connect(out, LANE.music); }
       if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
-      while (next < ctx.currentTime + 0.25) {
-        const m = this.musicMode, bpm = m === 'boss' ? 132 : m === 'fight' ? 116 : m === 'casino' ? 104 : m === 'village' ? 92 : 84, sd = 60 / bpm / 4;
-        if (m && m !== 'off') {
-          const bar = Math.floor(step / 16) % 4, s = step % 16, root = (prog[m] || prog.calm)[bar], major = m === 'casino' || m === 'village';
-          if (m === 'village') { if (s % 8 === 0) tone(next, hz(root + 12), sd * 6, 'triangle', 0.12, 900); if (s % 2 === 0) { const vn = [0, 4, 7, 12, 7, 4, 9, 7][(s / 2) % 8 | 0]; tone(next, hz(root + 24 + vn), sd * 2.4, 'triangle', s % 4 ? 0.035 : 0.05, 2000); } if (s === 6 || s === 14) hat(next, 0.025); }
-          else if (s % 8 === 0 || (m !== 'calm' && s % 8 === 6)) tone(next, hz(root), sd * 3.5, 'sawtooth', 0.16, 320);
-          if (m !== 'village' && (m !== 'calm' ? s % 2 === 0 : s % 4 === 0)) { let n = arp[(s / 2) % 8 | 0]; if (major && n === 15) n = 16; tone(next, hz(root + 24 + n), sd * 1.6, 'triangle', m === 'calm' ? 0.05 : 0.07, 2400); }
-          if (m === 'fight' || m === 'boss') { if (s % 4 === 0 || (m === 'boss' && s === 14)) kick(next); if (s % 2 === 1) hat(next, 0.05); if (s === 4 || s === 12) hat(next, 0.14); }
-          if (m === 'casino' && (s % 4 === 2)) hat(next, 0.06);
-        }
-        step++; next += sd;
-      }
+      while (next < ctx.currentTime + 0.25) { const m = this.musicMode, sd = tempo(m); if (m && m !== 'off') beat(m, step, next, sd); step++; next += sd; }
     }, 60);
   }
   // Body for a gunshot, layered under the sample: a pitched-down thump and a filtered noise crack sized by `weight` (0..1).
   gunPunch(weight) {
-    const ctx = this.ctx; if (!ctx || ctx.state !== 'running') return;
-    const t = ctx.currentTime, w = Math.max(0, Math.min(1, weight));
+    const ctx = this.ctx; if (!ctx || ctx.state !== 'running') return; const w = Math.max(0, Math.min(1, weight)), q = this.baked('punch' + w.toFixed(2), 0.4, (c, to, t) => this.punch(c, to, t, w)); if (q) this.vo.play(q, LANE.gun, 1, 1); else this.punch(ctx, this.gunBus, ctx.currentTime, w);
+  }
+  punch(ctx, to, t, w) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(190 - w * 60, t); o.frequency.exponentialRampToValueAtTime(58, t + 0.09 + w * 0.12);
     g.gain.setValueAtTime(0.2 + w * 0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12 + w * 0.2);
-    o.connect(g); g.connect(this.gunBus); o.start(t); o.stop(t + 0.4);
+    o.connect(g); g.connect(to); o.start(t); o.stop(t + 0.4);
     if (!this._nz) { this._nz = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate); const d = this._nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const s = ctx.createBufferSource(), ng = ctx.createGain(), bp = ctx.createBiquadFilter();
     s.buffer = this._nz; bp.type = 'bandpass'; bp.frequency.value = 2600 - w * 1400; bp.Q.value = 0.7;
     ng.gain.setValueAtTime(0.12 + w * 0.2, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.05 + w * 0.1);
-    s.connect(bp); bp.connect(ng); ng.connect(this.gunBus); s.start(t); s.stop(t + 0.3);
+    s.connect(bp); bp.connect(ng); ng.connect(to); s.start(t); s.stop(t + 0.3);
   }
   // Three levels the player sets. Master is the output trim (0.8 is the level the mix was balanced at); sound effects
   // is everything that is not music: the world, the guns, their reverb and the interface.
@@ -114,14 +118,29 @@ export class Audio {
   // dropping through 190-60 Hz, with a quieter octave above it so the punch still reads on speakers with no bass.
   gunBody(weight, vol = 1) {
     const ctx = this.ctx; if (!ctx || ctx.state !== 'running' || weight <= 0) return;
-    const t = ctx.currentTime, w = Math.min(1, weight), f0 = 190 - 60 * w, f1 = 68 - 14 * w, dur = 0.09 + 0.16 * w, g0 = (0.2 + 0.3 * w) * vol;
+    const w = Math.min(1, weight), k = Math.round(Math.log(vol) * 8) / 8, v = Math.exp(k), q = this.baked(`body${w}|${k}`, 0.3, (c, to, t) => this.body(c, to, t, w, v));   /* (how loud, in steps of an eighth; the rest as it is played) */
+    if (q) this.vo.play(q, LANE.gun, 1, vol / v); else this.body(ctx, this.gunBus, ctx.currentTime, w, vol);
+  }
+  body(ctx, to, t, w, vol) {
+    const f0 = 190 - 60 * w, f1 = 68 - 14 * w, dur = 0.09 + 0.16 * w, g0 = (0.2 + 0.3 * w) * vol;
     for (const [mul, gain, type] of [[1, g0, 'sine'], [2, g0 * 0.3, 'triangle']]) {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type;
       o.frequency.setValueAtTime(f0 * mul, t); o.frequency.exponentialRampToValueAtTime(f1 * mul, t + 0.05 + 0.06 * w);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.003); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(g); g.connect(this.gunBus); o.start(t); o.stop(t + dur + 0.05);
+      o.connect(g); g.connect(to); o.start(t); o.stop(t + dur + 0.05);
     }
   }
+  // (NOTES 616) a sound that is put together from pieces (a note, the thump under a shot) is worked out once, to the side, and played like a recording from then on. null: not there yet, or there is nothing to play it
+  baked(key, secs, build) {
+    if (!this.vo) return null; const B = this.bakes || (this.bakes = new Map()), q = B.get(key); if (q !== undefined) return q; B.set(key, null); const vo = this.vo;
+    this.baking = (this.baking || Promise.resolve()).then(() => { if (this.vo !== vo) return null; const sr = this.ctx.sampleRate, o = new OfflineAudioContext(1, Math.ceil(secs * sr), sr); build(o, o.destination, 0); return o.startRendering(); }).then((b) => { if (b && this.vo === vo) B.set(key, vo.take(b)); }).catch(() => { /* piece by piece, then */ }); return null;   /* (one after the other) */
+  }
+  // the recordings are played by one thing on the sound thread (voices.js), as soon as it is there; until then, and where there is none, piece by piece as ever
+  voicesOn(v) {
+    if (!v || this.vo) return; const N = v.node; N.connect(this.master, LANE.far); N.connect(this.master, LANE.flat); N.connect(this.uiBus, LANE.dry); N.connect(this.gunBus, LANE.gun); this.vo = v;
+    for (const [n, b] of this.buffers) if (!LOOPS[n] && !WHOLE.has(n)) this.buffers.set(n, v.take(b, true)); v.node.onprocessorerror = () => this.voicesOff();
+  }
+  voicesOff() { const v = this.vo; if (!v) return; this.vo = null; this.bakes = null; this.rooms = null; try { v.node.disconnect(); } catch (e) { /* gone */ } for (const [n, b] of [...this.buffers]) if (b.voice) { this.buffers.delete(n); this.loading.delete(n); } }
   unlock() {
     if (!this.ctx) {
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -171,6 +190,7 @@ export class Audio {
       const sW = ctx.createGain(); sW.gain.value = 0.3; const sG = ctx.createGain(); sG.gain.value = 0.2;
       this.master.connect(sW); sW.connect(vIn); this.gunBus.connect(sG); sG.connect(vIn);
       vIn.connect(vLP); vLP.connect(verb); verb.connect(wet); wet.connect(this.sfxBus);
+      if (!this.pieces) Voices.make(ctx).then((v) => this.voicesOn(v)).catch((e) => console.warn('voices', e));
     }
     if (this.want) this.ahead(this.want);
     if (this.ctx.state === 'suspended') this.ctx.resume();
@@ -179,7 +199,7 @@ export class Audio {
     if (this.buffers.has(name)) return Promise.resolve(this.buffers.get(name));
     if (this.loading.has(name)) return this.loading.get(name);
     if (!this.ctx) return Promise.resolve(null);
-    const K = PACKS.at[name], p = (K ? this.pack(K[0]).then((b) => b.slice(K[1], K[1] + K[2])) : fetch(this.base + name + '.mp3', { cache: 'no-cache' }).then((r) => r.arrayBuffer())).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { this.buffers.set(name, buf); return buf; }).catch(() => null);
+    const K = PACKS.at[name], p = (K ? this.pack(K[0]).then((b) => b.slice(K[1], K[1] + K[2])) : fetch(this.base + name + '.mp3', { cache: 'no-cache' }).then((r) => r.arrayBuffer())).then((b) => this.ctx.decodeAudioData(b)).then((buf) => { if (this.vo && !LOOPS[name] && !WHOLE.has(name)) buf = this.vo.take(buf); this.buffers.set(name, buf); return buf; }).catch(() => null);
     this.loading.set(name, p);
     return p;
   }
@@ -189,7 +209,7 @@ export class Audio {
   take(name) { const n = VAR[name]; if (!n) return name; let k = Math.floor(Math.random() * n); if (k === this.lastTake.get(name)) k = (k + 1) % n; this.lastTake.set(name, k); return k ? name + '_' + k : name; }
   setListener(pos, fwd, up) {
     this.listener.pos.copy(pos); this.listener.fwd.copy(fwd); this.listener.up.copy(up);
-    if (!this.ctx) return;
+    if (!this.ctx) return; if (this.vo) { this.vo.ears(pos, fwd, up); if (!(this.farWay > this.ctx.currentTime)) return; }
     const L = this.ctx.listener;
     if (L.positionX) {
       const t = this.ctx.currentTime;
@@ -224,19 +244,28 @@ export class Audio {
     if (n >= most) { if (!q || q.loud >= loud) return null; q.out = true; q.g.gain.setTargetAtTime(0, t, 0.004); try { q.src.stop(t + 0.02); } catch (e) { /* over already */ } q.until = t + 0.03; }
     if (!v) { v = { g: ctx.createGain(), air: null, p: null, src: null, until: 0, loud: 0, out: false }; V.push(v);
       if (kind === 'far') { const a = v.air = ctx.createBiquadFilter(), p = v.p = ctx.createPanner(); a.type = 'lowpass'; p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = 350; p.maxDistance = 6000; p.rolloffFactor = 1.2; v.g.connect(a); a.connect(p); p.connect(this.master); } else v.g.connect(kind === 'dry' ? this.uiBus : this.master); }
-    v.until = t + secs + 0.03; v.loud = loud; v.out = false; if (v.was) { v.g.gain.cancelScheduledValues(t); v.was = false; }
+    v.until = t + secs + 0.03; if (pos) this.farWay = Math.max(this.farWay || 0, v.until); v.loud = loud; v.out = false; if (v.was) { v.g.gain.cancelScheduledValues(t); v.was = false; }
     if (pos) { const d = pos.distanceTo(this.listener.pos), p = v.p; if (p.positionX) { p.positionX.value = pos.x; p.positionY.value = pos.y; p.positionZ.value = pos.z; } else p.setPosition(pos.x, pos.y, pos.z);
       v.air.frequency.value = d > 900 ? Math.max(2500, 16000 * Math.pow(0.5, (d - 900) / 1500)) : ctx.sampleRate / 2; }      // air between you and it takes the top off: full range up close, about 2.5 kHz at 50 metres
     return v;
   }
+  // (NOTES 616) the same rule for what the one player plays: MOST at a time, the quietest gives way
+  room(kind, loud, secs) {
+    const t = this.ctx.currentTime, V = (this.rooms || (this.rooms = { far: [], flat: [], dry: [] }))[kind]; let v = null, q = null, n = 0;
+    for (let i = 0; i < V.length; i++) { const w = V[i]; if (w.until <= t) { if (!v) v = w; } else { n++; if (!w.out && (!q || w.loud < q.loud)) q = w; } }
+    if (n >= MOST[kind]) { if (!q || q.loud >= loud) return null; q.out = true; this.vo.stop(q.key, t, 0.004, 0.02); q.until = t + 0.03; }
+    if (!v) V.push(v = { until: 0, loud: 0, out: false, key: 0 }); v.until = t + secs + 0.03; v.loud = loud; v.out = false; return v;
+  }
   _play(name, pos, vol, pitch, jitter) {
-    if (!this.ctx || this.hush || !(vol > 0) || !(pitch > 0) || (pos && !(Number.isFinite(pos.x) && Number.isFinite(pos.y) && Number.isFinite(pos.z))) || this._throttled(name)) return;   // hush: the Training Yard's preview plays without a sound (NOTES 417). (NOTES 614) a place that is not a number threw, and the whole picture was lost with it
+    if (!this.ctx || this.hush || this.still || !(vol > 0) || !(pitch > 0) || (pos && !(Number.isFinite(pos.x) && Number.isFinite(pos.y) && Number.isFinite(pos.z))) || this._throttled(name)) return;   // hush: the Training Yard's preview plays without a sound (NOTES 417). (NOTES 614) a place that is not a number threw, and the whole picture was lost with it
     const file = this.take(name);
     const go = (buf) => {
       if (!buf) return;
       const rate = pitch * (1 + (Math.random() * 2 - 1) * Math.max(jitter, JIT[name] || 0)), v0 = vol * (TRIM[file] || TRIM[name] || 1), d = pos ? pos.distanceTo(this.listener.pos) : 0;
       if (DUCK[name] && (!pos || d < 2500)) this.duck(DUCK[name], 0.25);
-      const w = this.way(pos ? 'far' : DRY.has(name) ? 'dry' : 'flat', v0 * (d > 350 ? 350 / (350 + 1.2 * (d - 350)) : 1), buf.duration / rate, pos); if (!w) return;
+      const kind = pos ? 'far' : DRY.has(name) ? 'dry' : 'flat', loud = v0 * (d > 350 ? 350 / (350 + 1.2 * (d - 350)) : 1);
+      if (buf.voice) { if (!this.vo) return; const w = this.room(kind, loud, buf.duration / rate); if (w) w.key = this.vo.play(buf, LANE[kind], rate, v0, 0, d > 900 ? Math.max(2500, 16000 * Math.pow(0.5, (d - 900) / 1500)) : 0, 0, 0, pos); return; }
+      const w = this.way(kind, loud, buf.duration / rate, pos); if (!w) return;
       const src = this.ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate; w.g.gain.value = v0; w.was = true; src.connect(w.g); w.src = src; src.start();
     };
     const b = this.buffers.get(file);
@@ -245,7 +274,8 @@ export class Audio {
   // (NOTES 614) the recordings of a place, read and unpacked behind its loading screen: forty of them used to be fetched in the middle of the first fight. And those of other places go: they are 2 to 50 MB each
   ahead(files) {
     if (!this.ctx) { this.want = files; return; } this.want = null; const on = new Set(files.map((f) => PACKS.files.indexOf(f)).filter((i) => i >= 0)), keep = (n) => { const K = PACKS.at[n]; return !K || on.has(K[0]) || ALWAYS.has(PACKS.files[K[0]]) || this.loops.has(n); };
-    for (const n of [...this.buffers.keys()]) if (!keep(n)) { this.buffers.delete(n); this.loading.delete(n); } if (this.packs) for (let i = 0; i < this.packs.length; i++) if (this.packs[i] && !on.has(i) && !ALWAYS.has(PACKS.files[i])) this.packs[i] = null;
+    for (const n of [...this.buffers.keys()]) if (!keep(n)) { const b = this.buffers.get(n); if (b.voice && this.vo) this.vo.drop(b); this.buffers.delete(n); this.loading.delete(n); } if (this.packs) for (let i = 0; i < this.packs.length; i++) if (this.packs[i] && !on.has(i) && !ALWAYS.has(PACKS.files[i])) this.packs[i] = null;
+    if (this.vo && this.learn) for (const m of ['fight', 'boss', 'calm']) this.learn(m);
     for (const n in PACKS.at) if (on.has(PACKS.at[n][0]) && !LOOPS[n]) this.load(n);
     for (const n of files.some((f) => f === 'pk_sea' || f === 'pk_hollow') ? [...FIGHT, 'S_GobPanic'] : FIGHT) for (let k = 0; k < (VAR[n] || 1); k++) this.load(k ? n + '_' + k : n);
   }
@@ -259,7 +289,7 @@ export class Audio {
       L.gain.connect(this.sfxBus);
       this.loops.set(name, L);
       this.load(name).then((buf) => {
-        if (!buf) return;
+        if (!buf || buf.voice) return;
         const src = this.ctx.createBufferSource(), R = LOOPS[name];
         src.buffer = buf; src.loop = true;
         if (R) { src.loopStart = R[0]; src.loopEnd = Math.min(R[1], buf.duration - 0.05); }

@@ -43,6 +43,8 @@ function grow(S, cap) { const old = S.mesh, m = new THREE.InstancedMesh(S.geo, S
 function put(type, m) { const e = m.elements, k = type === 'bubble' ? 1 : near(e[12], e[13], e[14]); if (k <= 0.03) return; if (k < 1) m.scale(_s.set(k, k, k)); const S = set(type); if (S.n >= S.cap) { if (S.cap > 700) return; grow(S, S.cap * 2); } m.toArray(S.mesh.instanceMatrix.array, S.n++ * 16); }
 
 export const Affix = {
+  // (NOTES 616) every sign there is, behind the loading screen: each was made when the first creature that wears it came into the picture
+  ahead() { if (SCENE) for (const k in SHAPES) set(k); },
   init(scene) { for (const k in SETS) { const m = SETS[k].mesh; if (m.parent) m.parent.remove(m); m.dispose(); } SETS = {}; SCENE = scene; },
   begin(eye) { EYE = eye; for (const k in SETS) SETS[k].n = 0; if (BILLOWS.cur) BILLOWS.cur.rewind(); },
   end() { for (const k in SETS) { const S = SETS[k]; S.mesh.count = S.n; S.mesh.visible = S.n > 0; if (S.n) { S.mesh.instanceMatrix.clearUpdateRanges(); S.mesh.instanceMatrix.addUpdateRange(0, S.n * 16); S.mesh.instanceMatrix.needsUpdate = true; } } if (BILLOWS.cur) BILLOWS.cur.flush(); },

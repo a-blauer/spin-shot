@@ -76,6 +76,10 @@ export class Guard {
     const R = this.g.descent && this.g.descent.rule, root = R && R.root; if (!root) { this.dyn.length = 0; this.dynR = null; return; } if (root !== this.dynR) { this.dynR = root; this.dyn.length = 0; }
     const seen = new Set(this.dyn.map((d) => d.o)); this.dyn = this.dyn.filter((d) => d.o.parent); root.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || seen.has(o) || o.userData.noGuard) return; const geo = o.geometry; if (!geo.userData.shape || softShape(geo) || PRIM.GEOS.indexOf(geo) < 0) return; if (!geo.boundingSphere) geo.computeBoundingSphere(); if (geo.boundingSphere.radius < 26) return; this.dyn.push({ o, geo, Q: { geo, m: null, I: null, s: 1, on: null, t: -9 } }); });
   }
+  // (NOTES 616) all of them behind the loading screen: one that was made as you first came near it held up that picture, 6 to 12 ms of a slow machine. How many, and how long it took
+  async ahead() {
+    const t0 = performance.now(); let n = 0, t = t0; this.sweep(); for (const L of [this.L, this.dyn]) for (const Q of [...L]) { if (Q.geo.userData.guard !== undefined) continue; treeOf(Q.geo); n++; if (performance.now() - t > 40) { await new Promise((r) => setTimeout(r, 0)); t = performance.now(); } } this.want.length = 0; return [n, Math.round(performance.now() - t0)];
+  }
   // one search tree a frame, for what is within eight metres or so
   warm(P) {
     if (this.start) { this.start = 0; const t0 = performance.now(); while (this.want.length && performance.now() - t0 < 160) treeOf(this.want.pop()); return; }

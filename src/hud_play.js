@@ -252,7 +252,7 @@ export const PLAY = {
   // a mouse, and how to get the gun beside it: the wheel turned up (the first), down (the second) or clicked (the third) (NOTES 443)
   wheel(x, y, i = 0) { const g = this.g, S = this.S; this.rrect(x - 8 * S, y - 11 * S, 16 * S, 22 * S, 8 * S); g.fillStyle = C.cream; g.fill(); g.lineWidth = 2.5 * S; g.strokeStyle = C.ink; g.stroke(); if (i > 1) { this.rrect(x - 2.6 * S, y - 7.5 * S, 5.2 * S, 8.5 * S, 2.6 * S); g.fillStyle = C.red; g.fill(); g.lineWidth = 1.5 * S; g.stroke(); return; }
     const d = i ? 1 : -1, c = y - 2.5 * S; g.beginPath(); g.moveTo(x, c + d * 5 * S); g.lineTo(x + 4.6 * S, c - d * 2 * S); g.lineTo(x - 4.6 * S, c - d * 2 * S); g.closePath(); g.fillStyle = C.ink; g.fill(); },
-  symImg(sym) { if (!sym) return null; const K = this.symK || (this.symK = new Map()); let im = K.get(sym); if (!im) { im = new Image(); im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(varSvg(sym).replace('<svg ', '<svg width="96" height="96" ')); K.set(sym, im); } return im.complete && im.naturalWidth ? im : null; },
+  symImg(sym) { if (!sym) return null; const K = this.symK || (this.symK = new Map()); let im = K.get(sym); if (im === undefined) { K.set(sym, im = null); smallPic('data:image/svg+xml;utf8,' + encodeURIComponent(varSvg(sym).replace('<svg ', '<svg width="160" height="160" ')), (q) => K.set(sym, q), 160); } return im; },
   // ---------------------------------------------------------------- bottom middle: everything you can cast or throw, in one row
   drawSpells(game, P, W, H, S) {
     const B = P.spells; if (!B) return; const r = 34 * S, gap = 92 * S, cy = H - 66 * S, g = this.g, items = [];

@@ -89,7 +89,21 @@ export class Radio {
     if (this.tracks.length) this.play(this.cur >= 0 ? this.cur : Math.floor(Math.random() * this.tracks.length), 0);
   }
   stop() { this.loadSeq++; this.streamKey = ''; if (this.src) { try { this.src.onended = null; this.src.stop(); } catch (e) { /* already stopped */ } this.src = null; } }
-  pos() { return this.src && this.audio.ctx ? Math.max(0, this.audio.ctx.currentTime - this.startAt) : 0; }
+  pos() { return this.src && this.src.el ? this.el.currentTime : this.src && this.audio.ctx ? Math.max(0, this.audio.ctx.currentTime - this.startAt) : 0; }
+  // (NOTES 616) A song was unpacked whole before it began: 80 MB at once, and the picture stood still for that, at the start of every song. The browser's own player unpacks it bit by bit, and somewhere else. A guest has to
+  // begin at an exact place in the middle of it, and a file that the player does not take may still be read whole: those two go the old way. True: it is on (or something else has been asked for since)
+  async flow(T, seq) {
+    let url = ''; const E = this.el || (this.el = document.createElement('audio')), gone = () => seq !== this.loadSeq, quiet = () => { if (this.url !== url) return; this.url = ''; URL.revokeObjectURL(url); E.onended = null; E.pause(); E.removeAttribute('src'); E.load(); };
+    try {
+      if (!this.elOut) { this.elOut = this.audio.ctx.createMediaElementSource(E); this.elOut.connect(this.out()); E.preload = 'auto'; }
+      if (navigator.mediaSession) for (const k of ['play', 'pause', 'stop']) { try { navigator.mediaSession.setActionHandler(k, () => { /* the keys of the keyboard do not stop the game's radio */ }); } catch (e) { /* not known here */ } }
+      if (this.url) URL.revokeObjectURL(this.url); this.url = url = URL.createObjectURL(new Blob([T.data])); E.onended = null; E.src = url; await E.play();
+    } catch (e) { if (gone()) return true; quiet(); return false; }
+    if (gone()) { quiet(); return true; }
+    const src = { el: true, onended: null, stop: quiet }; this.src = src; this.dur = isFinite(E.duration) ? E.duration : 0;
+    E.onended = () => { if (this.src !== src) return; this.src = null; if (this.active && this.role !== 'client') this.play(this.upNext, 0); }; return true;
+  }
+  out() { if (!this.gain) { const A = this.audio; this.gain = A.ctx.createGain(); this.gain.gain.value = (A.musicVol ?? 0.5) * 0.9; this.gain.connect(A.musicBus); } return this.gain; }
   // start song i at `at` seconds in
   async play(i, at = 0, quiet = false) {
     const A = this.audio, ctx = A.ctx;
@@ -97,6 +111,10 @@ export class Radio {
     i = ((i % this.tracks.length) + this.tracks.length) % this.tracks.length;
     this.stop(); const seq = this.loadSeq; this.cur = i; this.missing = ''; this.deal(i);
     const T = this.tracks[i], t0 = performance.now();
+    if (this.role !== 'client' && !at && !T.odd) {
+      if (await this.flow(T, seq)) { if (seq === this.loadSeq) { for (const O of this.tracks) O.buf = null; if (!quiet) this.say(`♪  ${T.title}`); } return; }
+      T.odd = true;
+    }
     let buf;
     try { buf = T.buf || await ctx.decodeAudioData(T.data.slice(0)); } catch (e) { buf = null; }
     if (seq !== this.loadSeq) return;                       // something else was asked for while this one was decoding
@@ -118,8 +136,7 @@ export class Radio {
   say(text) { if (this.game && this.game.player) this.game.player.toast(text, '#8fd0ff'); }
   start(buf, at, ended) {
     const A = this.audio, ctx = A.ctx;
-    if (!this.gain) { this.gain = ctx.createGain(); this.gain.gain.value = (A.musicVol ?? 0.5) * 0.9; this.gain.connect(A.musicBus); }
-    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(this.gain);
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(this.out());
     src.onended = () => { if (this.src === src) { this.src = null; if (ended) ended(); } };
     src.start(0, at); this.src = src; this.startAt = ctx.currentTime - at; this.dur = buf.duration;
   }
@@ -138,7 +155,7 @@ export class Radio {
   state() {
     const T = this.active && this.cur >= 0 ? this.tracks[this.cur] : null; if (!T) return null;
     const N = this.tracks[this.upNext % this.tracks.length];
-    return [T.key, Math.round(this.pos() * 10) / 10, T.title, T.data.byteLength, Math.round((T.buf ? T.buf.duration : 0) * 10) / 10, N && N !== T ? N.key : '', N && N !== T ? N.data.byteLength : 0];
+    return [T.key, Math.round(this.pos() * 10) / 10, T.title, T.data.byteLength, Math.round((T.buf ? T.buf.duration : this.dur || 0) * 10) / 10, N && N !== T ? N.key : '', N && N !== T ? N.data.byteLength : 0];
   }
   // a guest hears what the host hears
   sync(rd) {

@@ -71,3 +71,4 @@ Everything the user has criticised, as questions. Answer each one for the level 
 59. After a prop has been moved: `things.py` (ammo crates still free?), `floats.py`, `pockets.py`.
 60. Does anything that comes up in a fight (a card, a badge, a sign) show a piece of a big picture sheet, or have its picture made at that moment? It must be small, its own and ready beforehand (NOTES 615).
 61. Do the marks ("Go there") stand over what you walk on, also where that is a stage, a deck or a bridge (`tests/night/marks.js`)? And do two players get through together (`tests/night/duo_walk.py DIST N`)?
+62. Sounds (NOTES 616): is everything new played with `audio.play / playAt / gunSound` (never with pieces of its own: a hundred of them are a hitch a minute later), is a sound that is put together worked out with `audio.baked`, is one that is also a loop in `WHOLE`, and are the level's files in `PLACE`?
