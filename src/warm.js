@@ -6,6 +6,7 @@ import { fadeOf, toonMaterial } from './render.js';
 import { SORTS } from './sorts.js';
 import { SunShadow } from './shadow.js';
 import { shadowsAhead } from './folk.js';
+import { lootAhead } from './loot.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const done = (R, m) => { const p = R.properties.get(m).currentProgram; return !p || p.isReady(); };
@@ -73,6 +74,7 @@ export async function warmLevel(game, tell = () => {}, town = false, per = 60) {
   // (NOTES 606) and the creatures that come here, every one of them at each of its four steps of detail: their shapes used to be sent to the card when the first of each came round a corner, and again as it came nearer
   { const B = []; game.scene.traverse((o) => { if (o.userData.book) B.push(o); }); for (let i = 0; i < B.length; i += 8) { once += drawOnce(game, B.slice(i, i + 8)); await wait(0); } }
   for (const o of W) if (o.userData.maps) for (const t of o.userData.maps) if (t.image) R.initTexture(t);      // (what shows several pictures in turn)
+  if (!town) await lootAhead(R).catch(() => { /* they come when they are wanted */ });
   SunShadow.first(R); shadowsAhead(R); await told(R);
   return { n: total, once, ms: performance.now() - t0, draw: performance.now() - t1 };
 }

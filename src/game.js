@@ -963,6 +963,8 @@ export class Game {
     if (E.fromSpawner && this.spawned > 0) this.spawned--;
     return true;
   }
+  // (NOTES 615) who is taken out while you look at him goes in a puff of dust
+  puffAt(E) { this.fx.dust(E.pos.clone().setY(E.pos.y - E.half * 0.4), [0.56, 0.52, 0.46], E.radius * 2.4 + 60); }
   // nobody has this place before him
   behindYou(p) { const L = [[this.player.pos, this.player.yaw || 0]]; for (const G of this.net.ghosts.values()) if (G.fresh) L.push([G.pos, G.yaw || 0]); return L.every(([q, y]) => { const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || 1; return (-Math.sin(y) * dx - Math.cos(y) * dz) / d < 0.25; }); }
   // the last few enemies of a round hurry, show on the HUD, and are pulled in if they are lost or far away
@@ -983,7 +985,7 @@ export class Game {
       if (last && E.burrowed && E.burrowT > 6) E.surface = true;   // one of the last few, tunnelling too long, comes up where it is
       if (E.lostT > 3 && !(this.barricadeT > 0) && !E.canSee(T.pos)) this.recycle(E);
       // (NOTES 613) no way to you, but it sees you across the water: who fights hand to hand stood over there for good, with a mark on your screen. Behind your back it goes after twelve seconds, in front of you after twenty five
-      else if (E.lostT > 12 && !(this.barricadeT > 0) && dT > Math.max(1500, 1.3 * (E.def.range || 0)) && !(E.windup > 0) && (E.lostT > 25 || this.behindYou(E.pos))) this.recycle(E);
+      else if (E.lostT > 12 && !(this.barricadeT > 0) && dT > Math.max(1500, 1.3 * (E.def.range || 0)) && !(E.windup > 0) && (E.lostT > 25 || this.behindYou(E.pos))) { if (E.lostT > 25) this.puffAt(E); this.recycle(E); }
     }
   }
   unstick(dt0) {
@@ -1014,7 +1016,7 @@ export class Game {
       // standing still is not being stuck: anything near you, winding up, or planted where it is
       if (E.pos.distanceTo(E.stuckAt) > 90 || sd < 700 || E.sinceHit < 2 || E.ai === 'Totem' || E.windup > 0) { E.stuckT = 0; E.stuckAt.copy(E.pos); }
       else if (E.stuckT > 9 && sd < 3200 && E.canSee(ST.pos) && !(HANDS.has(E.ai) && sd > 1200)) E.stuckT = 4;   // a spitter holding its range can see you: leave it be
-      else if (E.stuckT > 9 && !(this.barricadeT > 0) && (!E.canSee(ST.pos) || (HANDS.has(E.ai) && E.stuckT > (this.behindYou(E.pos) ? 14 : 26)))) this.recycle(E);   // out of sight and going nowhere: taken out, and a fresh one comes in
+      else if (E.stuckT > 9 && !(this.barricadeT > 0) && (!E.canSee(ST.pos) || (HANDS.has(E.ai) && E.stuckT > (this.behindYou(E.pos) ? 14 : 26)))) { if (E.stuckT > 26) this.puffAt(E); this.recycle(E); }   // out of sight and going nowhere: taken out, and a fresh one comes in
     }
   }
   separate(dt) {

@@ -1,4 +1,5 @@
 // Boot: fonts, atlases, audio, world build, input (pointer lock + keyboard), fixed-ish game loop.
+import './fast.js';
 import { underfoot, wayOut } from './danger.js';
 import { modNote } from './modfit.js';
 import { Turret } from './turret.js';
@@ -336,7 +337,7 @@ setTimeout(gunPicsAhead, 1200);
 function thumbR() { if (!thR) { thR = new THREE.WebGLRenderer({ canvas: document.createElement('canvas'), antialias: true, alpha: true, preserveDrawingBuffer: true }); thR.setPixelRatio(1); thR.setSize(420, 230, false); thR.setClearColor(0x000000, 0); } return thR; }
 function modelThumb(kind, name, skin0) {
   const skin = kind !== 'gun' ? '' : skin0 === undefined ? Meta.gunSkin(name) : skin0, key = kind + ':' + name + (skin ? ':' + skin : ''); if (iconCache.has(key)) return iconCache.get(key);   // (NOTES 432) as you have it painted, unless a skin is asked for
-  if (kind === 'gun' && !skin) { const q = gunPic(name); if (q) { iconCache.set(key, q); return q; } }
+  if (kind === 'gun' && (!skin || skin === 'gold')) { const q = gunPic(skin ? name + '|gold' : name); if (q) { iconCache.set(key, q); return q; } }      // (NOTES 615: the gilded ones are there too; at level 30 a gun turns to gold in the middle of a fight, and its picture was drawn then)
   let url = '';
   try {
     const TW = 420, TH = 230;
@@ -855,6 +856,7 @@ window.__charSheet = (base, slot, view, cols0) => {
   return out.toDataURL('image/jpeg', 0.85);
 };
 // (NOTES 542) the same little picture as CSS, for a card outside the wardrobe: a piece just found, the recap. '' when it is on no sheet. Nothing is drawn for it: your own gnome was built and drawn in the middle of a fight, most of a second's work
+window.__cosAt = (slot, id) => cosSheet.get(slot + ':' + id) || null;
 window.__cosBg = (slot, id) => { const S = cosSheet.get(slot + ':' + id); if (!S) return ''; const [url, cols, rows, x, y] = S; return `url(${url}) ${cols > 1 ? (x / (cols - 1) * 100).toFixed(3) : 0}% ${rows > 1 ? (y / (rows - 1) * 100).toFixed(3) : 0}% / ${cols * 100}% ${rows * 100}% no-repeat`; };
 // (NOTES 245) a picture of one piece of clothing as it looks on your own gnome, framed on the part of the body it goes on:
 // shown in the middle of the screen when you pick the piece up (loot.js)
@@ -1815,7 +1817,7 @@ window.__vui = vui; window.__setPaused = setPaused; window.__titleScene = () => 
 let last = performance.now(), fpsAcc = 0, fpsN = 0, villT = 0;
 let ROW = null;
 function frame(now) {
-  requestAnimationFrame(frame); const a = performance.now(); ROW = CLK.row(now - (frame.at || now), now); frame.at = now; try { beat(now); } finally { const d = performance.now() - a; ROW.js = d; PERF.js += (d - PERF.js * 1000) / 1000 * 0.05; }
+  requestAnimationFrame(frame); const a = performance.now(); ROW = CLK.row(now - (frame.at || now), now); frame.at = now; { const D = game && game.descent, t = D && game.village && game.village.on ? null : D; CLK.watch(t || null, !!t && mode === 'play' && game.phase === 'Round' && !holdOn && !document.hidden, game ? game.hordeK | 0 : 0, game ? game.spawned | 0 : 0); } try { beat(now); } finally { const d = performance.now() - a; ROW.js = d; PERF.js += (d - PERF.js * 1000) / 1000 * 0.05; }
 }
 function beat(now) {
   soonTick(holdOn ? 9 : 3);   // (NOTES 591) work that has time: a bit of it in each picture
@@ -1847,7 +1849,7 @@ function beat(now) {
   if ((!TEST || window.__curtain) && !RANGE && (mode === 'title' || (game.village && game.village.on && mode === 'play'))) menusAhead(dt);
   if (mode === 'play') {
     const In = readInput();
-    if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } }
+    const t0 = performance.now(); if (!window.__dmhHold) { try { game.step(dt, In); } catch (e) { if (!window.__dmhErr) { window.__dmhErr = true; console.error(e); } } } ROW.st = performance.now() - t0;
   } else if (mode === 'craft') {
     keys.clear(); mouseL = mouseR = false; lookX = lookY = 0;
     // (NOTES 545) what the Training Yard's picture plays counts for nothing, but only while it plays: it was on for as long as the page was up, and every XP ball was refused
@@ -1861,8 +1863,8 @@ function beat(now) {
   if (holdOn) return;   // (just arrived: loadLevel draws it when all that it needs is there)
   if (hubAt && mode === 'craft' && !abPrev.on) return;   // (NOTES 537) the town's menu covers the whole window with a picture of its own: the town behind it was drawn all the same, sixty times a second, and that was most of what made the menus drag
   if (abPrev.on) { abPrev.hush(false); abPrev.size(UZ.z); }
-  CLK.begin(ROW); try { game.render(); } finally { CLK.end(); } if (abPrev.on) abPrev.blit(); hud.timing = hud.showFps ? CLK.said(game.bloom ? game.bloom.s * renderer.getPixelRatio() : 1) : null;
-  hud.draw(game, mode === 'play' || mode === 'paused' || mode === 'craft' ? dt : 0, mode);
+  const t1 = performance.now(); CLK.begin(ROW); try { game.render(); } finally { CLK.end(); } const t2 = performance.now(); ROW.dr = t2 - t1; if (abPrev.on) abPrev.blit(); hud.timing = hud.showFps ? CLK.said(game.bloom ? game.bloom.s * renderer.getPixelRatio() : 1) : null;
+  hud.draw(game, mode === 'play' || mode === 'paused' || mode === 'craft' ? dt : 0, mode); ROW.hu = performance.now() - t2;
   { const L = game.descent && game.descent.level; tabTick(game, dt, mode, L && REGIONS[L.region] ? `Chapter ${L.region + 1}: ${REGIONS[L.region].name}` : '', LEVELS ? (L && game.descent.nightmare ? 'Nightmare' : '') : DIFFS[difficulty()].name); }   // (NOTES 556)
 }
 requestAnimationFrame(frame);

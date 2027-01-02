@@ -10,7 +10,7 @@ import { G } from './render.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), easeOut = (t) => 1 - (1 - t) * (1 - t);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _ax = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
-const vrand = () => { const v = new THREE.Vector3(); do v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); while (v.lengthSq() > 1 || v.lengthSq() < 1e-3); return v.normalize(); };
+const WHITE = [1, 1, 1], vrand = (v = new THREE.Vector3()) => { do v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); while (v.lengthSq() > 1 || v.lengthSq() < 1e-3); return v.normalize(); };
 const LIT = { sunDir: G.sunDir, litTint: G.litTint, shadowTint: G.shadowTint, fogColor: G.fogColor, fogParams: G.fogParams, uRnd: G.rnd };
 const HEAD = /* glsl */`
   precision highp sampler3D; uniform sampler3D uRnd; uniform vec3 sunDir; uniform vec4 litTint; uniform vec4 shadowTint; uniform vec3 fogColor; uniform vec4 fogParams;
@@ -119,25 +119,28 @@ export class Chips {
         float rim = pow(1.0 - abs(dot(N, V)), 2.0); c = mix(c, vCol.rgb * (0.75 + 0.5 * smoothstep(-0.3, 0.8, l)) + vec3(0.5) * rim, clamp(g, 0.0, 1.0));
         gl_FragColor = vec4(mix(c, fogColor, fogK(distance(cameraPosition, vW))), 1.0); }` });
     this.M = shapes().map((g) => { const I = new THREE.InstancedBufferGeometry(); I.setAttribute('position', g.attributes.position); I.setAttribute('normal', g.attributes.normal); const M = new THREE.InstancedMesh(I, mat, max); for (const a of ['iCol', 'iIn']) { const A = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); A.setUsage(THREE.DynamicDrawUsage); I.setAttribute(a, A); } M.instanceMatrix.setUsage(THREE.DynamicDrawUsage); M.frustumCulled = false; M.count = 0; M.userData.noShadow = true; scene.add(M); return M; });
-    this.max = max; this.list = [];
+    this.max = max; this.list = []; this.free = []; this.gone = []; this.cur = null;
   }
   // o: kind, pos, vel, gravity, size, life, floor (its height), c, inner (what its broken faces show), glow, onLand(P)
   add(o) {
     const L = this.list; let at = -1; if (L.length >= this.max) { at = 0; for (let i = 0; i < L.length; i++) if (L[i].still) { at = i; break; } }      // (put in its place, not taken out of the row: one that lands may throw up others while the row is gone through)
-    const P = { kind: o.kind || 0, pos: o.pos.clone(), vel: o.vel ? o.vel.clone() : new THREE.Vector3(), g: o.gravity ?? 2100, s: o.size || 20, sx: o.sx || 1, life: o.life || 6, age: 0, delay: o.delay || 0, floor: o.floor ?? -1e9, c: o.c || [1, 1, 1], inn: o.inner || o.c || [1, 1, 1], glow: o.glow || 0, drag: o.drag || 0, q: new THREE.Quaternion().setFromAxisAngle(vrand(), rnd(0, 6.28)), ax: vrand(), w: rnd(5, 14) * (Math.random() < 0.5 ? -1 : 1), still: false, onLand: o.onLand || null, grow: o.grow || 0, seed: Math.random() * 9 };
+    // (NOTES 615) used again: thirty for every enemy that falls, each with four things of its own, and they lie about for some seconds: that is what the browser has to sweep up. (Not the one that is landing just now: it is still being looked at)
+    const P = (at >= 0 && L[at] !== this.cur ? L[at] : this.free.pop()) || { kind: 0, pos: new THREE.Vector3(), vel: new THREE.Vector3(), g: 0, s: 0, sx: 1, life: 0, age: 0, delay: 0, floor: 0, c: WHITE, inn: WHITE, glow: 0, drag: 0, q: new THREE.Quaternion(), ax: new THREE.Vector3(), w: 0, still: false, onLand: null, grow: 0, seed: 0, st: 1, hang: false };
+    P.kind = o.kind || 0; P.pos.copy(o.pos); if (o.vel) P.vel.copy(o.vel); else P.vel.set(0, 0, 0); P.g = o.gravity ?? 2100; P.s = o.size || 20; P.sx = o.sx || 1; P.life = o.life || 6; P.age = 0; P.delay = o.delay || 0; P.floor = o.floor ?? -1e9; P.c = o.c || WHITE; P.inn = o.inner || o.c || WHITE; P.glow = o.glow || 0; P.drag = o.drag || 0;
+    P.q.setFromAxisAngle(vrand(P.ax), rnd(0, 6.28)); vrand(P.ax); P.w = rnd(5, 14) * (Math.random() < 0.5 ? -1 : 1); P.still = false; P.onLand = o.onLand || null; P.grow = o.grow || 0; P.seed = Math.random() * 9; P.st = 1; P.hang = false;
     if (o.q) { P.q.copy(o.q); P.w = 0; } if (at >= 0) L[at] = P; else L.push(P); return P;
   }
   update(dt0, cam) {
     const N = this.N || (this.N = this.M.map(() => 0)), dq = _qt, L = this.list; N.fill(0); let kn = 0;
-    for (let li = 0; li < L.length; li++) { const P = L[li];
+    for (let li = 0; li < L.length; li++) { const P = this.cur = L[li];
       const dt = P.hang ? 0 : dt0;   // (NOTES 607)
       if (P.delay > 0) { P.delay -= dt; L[kn++] = P; continue; }
-      P.age += dt; if (P.age >= P.life) continue; L[kn++] = P;
+      P.age += dt; if (P.age >= P.life) { if (this.free.length < 900) this.free.push(P); continue; } L[kn++] = P;
       if (!P.still) { P.vel.y -= P.g * dt; if (P.drag) P.vel.multiplyScalar(Math.max(0, 1 - P.drag * dt)); if ((P.kind === 4 || P.kind === 5) && P.g && P.vel.y < -190) { P.vel.y += (-190 - P.vel.y) * Math.min(1, dt * 7); P.vel.x *= 1 - 0.7 * dt; P.vel.z *= 1 - 0.7 * dt; const w = P.age * 4.6 + P.seed * 5; P.pos.x += Math.cos(w) * 95 * dt; P.pos.z += Math.sin(w * 0.8) * 95 * dt; } P.pos.addScaledVector(P.vel, dt); if (P.kind === 6) { const v = P.vel.length(); if (v > 1) P.q.setFromUnitVectors(UP, _ax.copy(P.vel).divideScalar(-v)); P.st = 1 + Math.min(1.5, v / 900); } else if (P.w) { dq.setFromAxisAngle(P.ax, P.w * dt); P.q.premultiply(dq); }
-        const fl = P.floor + P.s * 0.16; if (P.g && P.pos.y < fl && P.vel.y < 0) { P.pos.y = fl; if (P.onLand) { P.onLand(P); P.onLand = null; } if (P.kind === 6) { kn--; continue; } if (P.kind > 3) { P.still = true; P.pos.y = P.floor + 3; _ax.set(rnd(-0.16, 0.16), 1, rnd(-0.16, 0.16)).normalize(); P.q.setFromUnitVectors(FWD, _ax).multiply(dq.setFromAxisAngle(FWD, P.seed * 4)); } else if (P.vel.y < -240) { P.vel.y *= -0.34; P.vel.x *= 0.55; P.vel.z *= 0.55; P.w *= 0.55; } else { P.still = true; P.vel.set(0, 0, 0); } } }
+        const fl = P.floor + P.s * 0.16; if (P.g && P.pos.y < fl && P.vel.y < 0) { P.pos.y = fl; if (P.onLand) { P.onLand(P); P.onLand = null; } if (P.kind === 6) { kn--; this.gone.push(P); continue; } if (P.kind > 3) { P.still = true; P.pos.y = P.floor + 3; _ax.set(rnd(-0.16, 0.16), 1, rnd(-0.16, 0.16)).normalize(); P.q.setFromUnitVectors(FWD, _ax).multiply(dq.setFromAxisAngle(FWD, P.seed * 4)); } else if (P.vel.y < -240) { P.vel.y *= -0.34; P.vel.x *= 0.55; P.vel.z *= 0.55; P.w *= 0.55; } else { P.still = true; P.vel.set(0, 0, 0); } } }
       const k = P.kind, i = N[k]++; const M = this.M[k], left = P.life - P.age, gr = P.grow ? Math.min(1, P.age / P.grow) : 1, up = P.grow ? 1 - Math.pow(1 - gr, 3) : 1, out = Math.min(1, left / Math.min(0.6, P.life * 0.3)), s = Math.min(P.s, P.grow || !cam ? 1e9 : Math.max(9, cam.distanceTo(P.pos) * 0.16)) * (P.grow ? 1 : Math.min(1, out * 1.2));   /* one flying past the eye does not fill it */
       { const st = P.kind === 6 ? P.st || 1 : 1, th = 1 / Math.sqrt(st); _s.set(s * P.sx * th, s * (P.grow ? up * out : st), s * P.sx * th); } _m.compose(P.pos, P.q, _s); M.setMatrixAt(i, _m); const j = i * 4, C = M.geometry.attributes.iCol.array, I = M.geometry.attributes.iIn.array;
       C[j] = P.c[0]; C[j + 1] = P.c[1]; C[j + 2] = P.c[2]; C[j + 3] = P.glow; I[j] = P.inn[0]; I[j + 1] = P.inn[1]; I[j + 2] = P.inn[2]; I[j + 3] = P.seed; }
-    L.length = kn; this.M.forEach((M, k) => { M.count = N[k]; M.visible = N[k] > 0; if (!N[k]) return; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, N[k] * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iCol', 'iIn']) { const A = M.geometry.attributes[a]; A.clearUpdateRanges(); A.addUpdateRange(0, N[k] * 4); A.needsUpdate = true; } });
+    L.length = kn; this.cur = null; for (const P of this.gone) this.free.push(P); this.gone.length = 0; this.M.forEach((M, k) => { M.count = N[k]; M.visible = N[k] > 0; if (!N[k]) return; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, N[k] * 16); M.instanceMatrix.needsUpdate = true; for (const a of ['iCol', 'iIn']) { const A = M.geometry.attributes[a]; A.clearUpdateRanges(); A.addUpdateRange(0, N[k] * 4); A.needsUpdate = true; } });
   }
 }

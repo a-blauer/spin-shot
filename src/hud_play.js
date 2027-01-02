@@ -5,6 +5,7 @@
 //   tip       the left side, over your health: how something works, one at a time.
 //   cue       just under the crosshair: a word about what you did this second.
 // The middle of the view is left alone. Shapes are the toy box's: rounded, inked round, bright.
+import { textWide } from './textw.js';
 import { underfoot, wayOut } from './danger.js';
 import { sym } from './symbols.js';
 import { signsOf, drawSigns, coming } from './signs.js';
@@ -28,15 +29,26 @@ const out = (x) => 1 - (1 - clamp(x, 0, 1)) ** 3;
 const KEEP = /^(ar|smg|lmg|dps|dmg|fps|xp|hp|rpg|lv|co-op)$/;
 export const calm = (s) => { s = String(s).replace(/\s+-\s+/g, ', '); if (s !== s.toUpperCase() || !/[A-Z]{3}/.test(s)) return s; const small = /^(a|an|and|at|by|for|from|in|is|it|of|off|on|or|the|to|up|with|your|you|are|do|let|not|its)$/; return s.toLowerCase().split(' ').map((w, i) => (/^[ivx]+$/.test(w) && w.length < 5 || KEEP.test(w) ? w.toUpperCase() : i && small.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1).replace(/^(['’])(.)/, (m, q, c) => q + c.toUpperCase()))).join(' '); };   /* (O'Clock) */
 
+// (NOTES 615) a picture for the display, unpacked to the side and made small once. The badge of a gun's new level unpacked its picture anew each time, in the middle of a fight, and cut a big one down in every frame it was shown
+const SMALL = new Map();
+export function smallPic(src, f = () => {}, px = 192) {
+  const have = SMALL.get(src); if (have) { f(have); return; } const im = new Image(); im.src = src;
+  (im.decode ? im.decode() : new Promise((r, n) => { im.onload = r; im.onerror = n; })).then(() => {
+    const k = Math.min(1, px / Math.max(1, im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k)), keep = (q) => { if (SMALL.size > 30) SMALL.delete(SMALL.keys().next().value); SMALL.set(src, q); f(q); };
+    const own = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h); keep(c); };
+    if (typeof createImageBitmap === 'function') createImageBitmap(im, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }).then(keep, own); else own();
+  }).catch(() => { /* the badge without a picture */ });
+}
+
 export const PLAY = {
   // ---------------------------------------------------------------- drawing
   tx(str, x, y, size, col = C.cream, align = 'left', o = {}) {
     const g = this.g, px = Math.max(size * this.S, (this.minFs || 12) * (o.small ? 0.92 : 1)), a = o.a === undefined ? 1 : o.a; if (a <= 0.003) return 0;
-    g.font = `${o.head ? 900 : o.w || 800} ${px.toFixed(1)}px ${o.head ? HEAD : BODY}`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.globalAlpha = a * (this.ga === undefined ? 1 : this.ga);
+    const f = (g.font = `${o.head ? 900 : o.w || 800} ${px.toFixed(1)}px ${o.head ? HEAD : BODY}`); g.textAlign = align; g.textBaseline = 'alphabetic'; g.globalAlpha = a * (this.ga === undefined ? 1 : this.ga);
     if (o.ink !== 0) { g.lineJoin = 'round'; g.lineWidth = Math.max(2.5, px * (o.ink || 0.2)); g.strokeStyle = C.ink; g.strokeText(str, x, y); }
-    g.fillStyle = col; g.fillText(str, x, y); g.globalAlpha = 1; return g.measureText(str).width;
+    g.fillStyle = col; g.fillText(str, x, y); g.globalAlpha = 1; return textWide(g, f, str);
   },
-  tw(str, size, o = {}) { const g = this.g, px = Math.max(size * this.S, (this.minFs || 12) * (o.small ? 0.92 : 1)); g.font = `${o.head ? 900 : o.w || 800} ${px.toFixed(1)}px ${o.head ? HEAD : BODY}`; return g.measureText(str).width; },
+  tw(str, size, o = {}) { const g = this.g, px = Math.max(size * this.S, (this.minFs || 12) * (o.small ? 0.92 : 1)); const f = (g.font = `${o.head ? 900 : o.w || 800} ${px.toFixed(1)}px ${o.head ? HEAD : BODY}`); return textWide(g, f, str); },
   lines(str, maxW, size, o) { const L = []; let l = ''; for (const w of String(str).split(' ')) { const t = l ? l + ' ' + w : w; if (l && this.tw(t, size, o) > maxW) { L.push(l); l = w; } else l = t; } if (l) L.push(l); return L; },
   plate(x, y, w, h, o = {}) {   // a rounded plate, inked round; o.tab: a strip of colour down its side
     const g = this.g, S = this.S, r = (o.r === undefined ? 14 : o.r) * S; g.globalAlpha = (o.a === undefined ? 1 : o.a) * (this.ga === undefined ? 1 : this.ga);
@@ -94,7 +106,7 @@ export const PLAY = {
   // number on it, the name and what it gives beside it. Three seconds, one at a time; the same one again only updates it
   levelUp(o) {
     const Q = (this.lvQ = this.lvQ || []), same = Q.find((q) => q.key === o.key); if (same) { Object.assign(same, o); same.t = Math.min(same.t, 0.35); return; }
-    const E = Object.assign({ t: 0 }, o); if (o.src) { const im = new Image(); im.onload = () => { E.im = im; }; im.src = o.src; } Q.push(E); if (Q.length > 5) Q.splice(1, 1);
+    const E = Object.assign({ t: 0 }, o); if (o.src) smallPic(o.src, (im) => { E.im = im; }); Q.push(E); if (Q.length > 5) Q.splice(1, 1);
   },
   drawLevelUps(dt, W, H, S, hide) {
     const Q = this.lvQ; if (!Q || !Q.length || hide || this.bossDown || this.bossIntro) return; const q = Q[0], g = this.g, life = Q.length > 1 ? 2.2 : 3.3, T = Math.PI * 2; q.t += dt; if (q.t >= life) { Q.shift(); return; }

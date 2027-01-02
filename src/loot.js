@@ -30,10 +30,20 @@ function clothesPic() {
 
 // ---- the thing in the world: the picture, always facing you
 const GEOJ = new Map(), TEX = new Map(), GEO = new THREE.PlaneGeometry(1, 1), LOADER = new THREE.TextureLoader();
+// (NOTES 615) a picture is unpacked to the side and handed over finished. A plain image is unpacked in the middle of the very picture in which it is first drawn, and the sheet with the jewelry is a big one: the first ring that dropped held the game up
+function picTex(url) {
+  let t = TEX.get(url); if (t) return t; const look = (q) => { q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 4; TEX.set(url, q); return q; }; if (typeof createImageBitmap !== 'function' || url.startsWith('data:')) { let ok; const p = new Promise((r) => { ok = r; }); t = look(LOADER.load(url, () => ok())); t.ready = p; return t; }
+  t = look(new THREE.Texture()); t.flipY = false; t.ready = fetch(url).then((r) => r.blob()).then((b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then((im) => { t.image = im; t.needsUpdate = true; })
+    .catch(() => { const q = LOADER.load(url, () => { t.image = q.image; t.flipY = true; t.needsUpdate = true; }); }); return t;
+}
+// behind a level's loading screen: what can drop in any level, its picture on the card already (warm.js)
+export async function lootAhead(R) {
+  const L = [lootPic({ kind: 'jewel' }), lootPic({ kind: 'shard' }), lootPic({ kind: 'cos' })].map(picTex); await Promise.race([Promise.all(L.map((t) => t.ready)), new Promise((r) => setTimeout(r, 1500))]); for (const t of L) if (t.image && !t.sent && (t.image.width || 0) > 0) { t.sent = true; R.initTexture(t); }
+}
 export function lootMesh(L) {
   if (L.kind === 'gun') return new THREE.Group();   // the gun itself (entities.js)
   const url = lootPic(L);
-  if (!TEX.has(url)) { const t = LOADER.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; TEX.set(url, t); }
+  picTex(url);
   if (L.kind === 'jewel') { const [cx, cy, nx, ny] = jewelCell(L.it.b), k = 'jw' + L.it.b; if (!GEOJ.has(k)) { const g = GEO.clone(), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (cx + uv.getX(i)) / nx, 1 - (cy + 1 - uv.getY(i)) / ny); GEOJ.set(k, g); } const m = new THREE.Mesh(GEOJ.get(k), new THREE.MeshBasicMaterial({ map: TEX.get(url), transparent: true, alphaTest: 0.25, depthWrite: false })); m.renderOrder = 3; return m; }
   const m = new THREE.Mesh(GEO, new THREE.MeshBasicMaterial({ map: TEX.get(url), transparent: true, alphaTest: 0.25, depthWrite: false }));
   m.renderOrder = 3; return m;
@@ -77,6 +87,16 @@ export function jewelUp(P, up) {
 let box = null;
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 // bg: a picture given as CSS (a place on one of the wardrobe's sheets)
+// (NOTES 615) a card shows a piece cut out of its sheet, as a small picture of its own. With the sheet behind it the browser unpacked all of it, 11 to 15 MB, and sent it to the graphics card for every card that came up: whenever a ring had gone up a level, in the middle of a fight
+const HERE = 'position:static;inset:auto;flex:none;display:block;';      // (a canvas fills the whole window unless it is told not to: index.html)
+const small = (px) => { const c = document.createElement('canvas'); c.width = c.height = px; return c; };
+// im: the sheet, nx by ny pieces, this one at cx, cy; down: it lies upside down (made for the game's world). Drawn by the processor, so that the sheet itself stays where it is
+const cut = (c, im, cx, cy, nx, ny, down) => { const w = im.width / nx, h = im.height / ny, g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; if (down) { g.translate(0, c.height); g.scale(1, -1); } g.drawImage(im, cx * w, down ? im.height - (cy + 1) * h : cy * h, w, h, 0, 0, c.width, c.height); return c; };
+function jewelCut(el, id) { const t = TEX.get(PIC.jewel()), im = t && t.image, q = el.querySelector('.jwpic'); if (!q || !im || !im.width) return; const [cx, cy, nx, ny] = jewelCell(id), c = cut(small(160), im, cx, cy, nx, ny, !t.flipY); c.className = 'jwpic'; c.style.cssText = HERE + 'width:74px;height:74px;background:none'; q.replaceWith(c); }
+function clothesCut(el, slot, id) {
+  const A = window.__cosAt && window.__cosAt(slot, id), q = el.querySelector('img'); if (!A || !q || typeof createImageBitmap !== 'function') return false; const [url, nx, ny, cx, cy] = A, c = small(208), look = HERE + 'width:104px;height:104px;border-radius:12px;background:'; c.style.cssText = look + 'radial-gradient(circle at 50% 45%, #f0dcae, #c9a668)'; q.replaceWith(c);
+  fetch(url).then((r) => r.blob()).then((b) => createImageBitmap(b)).then((im) => { cut(c, im, cx, cy, nx, ny, false); im.close(); }).catch(() => { c.style.cssText = look + `${window.__cosBg(slot, id)}, radial-gradient(circle at 50% 45%, #f0dcae, #c9a668)`; }); return true;
+}
 function pop(L, name, line, pic, wide = false, bg = '') {
   if (typeof document === 'undefined') return;
   if (!box) { box = document.createElement('div'); box.id = 'lootpop'; document.body.appendChild(box); }
@@ -84,8 +104,9 @@ function pop(L, name, line, pic, wide = false, bg = '') {
   el.className = 'lp'; el.style.setProperty('--hue', hue);
   if (L.kind === 'jewel') injectJewelCss(); el.innerHTML = `${L.kind === 'jewel' ? jewelPic(L.it.b) : `<img src="${bg ? BLANK : pic || lootPic(L)}" alt="">`}<div><b></b>${L.kind === 'jewel' ? jewelSigns(L.it, 'lps') : ''}<span class="ln"></span></div>`;
   if (wide) { el.classList.add('wide'); el.querySelector('img').style.cssText = 'width:190px;height:104px;object-fit:contain;padding:4px;box-sizing:border-box;border-radius:12px;background:radial-gradient(circle at 50% 45%, #f0dcae, #c9a668)'; }
-  else if (bg) el.querySelector('img').style.cssText = `width:104px;height:104px;border-radius:12px;background:${bg}, radial-gradient(circle at 50% 45%, #f0dcae, #c9a668)`;
+  else if (bg && !(L.kind === 'cos' && clothesCut(el, ...L.id.split(':')))) el.querySelector('img').style.cssText = `width:104px;height:104px;border-radius:12px;background:${bg}, radial-gradient(circle at 50% 45%, #f0dcae, #c9a668)`;
   else if (pic) el.querySelector('img').style.cssText = 'width:92px;height:110px;background:radial-gradient(circle at 50% 45%, rgba(90,66,80,0.9), rgba(30,20,13,0.2) 72%)';   // big enough to see what it is
+  if (L.kind === 'jewel') jewelCut(el, L.it.b);
   el.querySelector('b').textContent = name; el.querySelector('span.ln').textContent = line;
   box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();
   setTimeout(() => el.classList.add('out'), wide ? 6000 : 3500); setTimeout(() => el.remove(), wide ? 6500 : 4000);

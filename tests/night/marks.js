@@ -1,0 +1,8 @@
+async()=>{const g=__dmh,M=__Meta,P=g.player,V=__THREE.Vector3,out=[];__metaOff();for(let k=1;k<=40;k++)M.clearLevel(k);
+ const kill=()=>{for(const E of g.enemies)if(!E.dead&&!E.isBoss)E.takeHit(1e12,E.pos,new V(0,1,0),false);};
+ for(const L of window.__LV||[26]){M.setLevelPick(L);if(g.phase!=='Town'&&g.toTown){try{g.toTown();__sim(5);}catch(e){}}__beginRun();__sim(20);const R=g.descent.rule;if(!R||!R.mark){out.push(L+': no marks');continue;}const c=()=>g.descent.A().c;g.godMode=true;P.god=true;g.phaseTimer=0;const seen={};let last='';
+  for(let n=0;n<700&&!g.descent.cleared&&!R.won;n++){let m=null;try{m=R.mark();}catch(e){out.push(L+' mark(): '+e);break;}let b=R.bot?R.bot():null;if(b&&b.at)b=b.at;if(b&&!Number.isFinite(b.x+b.y+b.z))b=null;
+   if(m&&m.pos){const t=(m.text||m.kind||'')+' k'+R.k,h=g.phys.raycastDown(new V(m.pos.x,m.pos.y+4000,m.pos.z),9000),lo=g.phys.raycastDown(new V(m.pos.x,m.pos.y+2,m.pos.z),9000);if(!seen[t]){seen[t]=1;const up=h?Math.round(m.pos.y-(h.point?h.point.y:h.y)):null,fl=lo?Math.round(m.pos.y-(lo.point?lo.point.y:lo.y)):null;out.push(L+' '+t+': at '+[m.pos.x-c()[0],m.pos.z-c()[1]].map(Math.round)+' above the highest thing there '+up+', above what is under it '+fl+(m.at?'  at.y '+Math.round(m.at.y-m.pos.y):''));}}
+   const T=R.budLit&&R.budLit.T;if(n%5===0){const q=m&&m.at&&n%15===10?m.at:b;if(q){P.pos.set(q.x,q.y+60,q.z);P.vel.set(0,0,0);}}kill();P.health=P.maxHealth;__sim(6,n%3?{}:{interact:1});__sim(6);if(T&&n%4===3)R.took(T,3,new V(0,0,1),T.pos.clone(),1e6);if(g.boss&&!g.boss.dead&&n%6===0)g.boss.takeHit(g.boss.maxHealth*.08,g.boss.pos,new V(0,0,1),false);}
+  out.push(L+(R.won?' won':' stands at k '+R.k+' '+((R.mark()||{}).text||'')));}
+ return out;}

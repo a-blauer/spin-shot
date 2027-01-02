@@ -6,21 +6,21 @@ T the map tools (maptests2.sh: floats things pockets feet plan slide clip reach 
 
 | level | T | W | P | C | B | M | D | S |
 |---|---|---|---|---|---|---|---|---|
-| 26 redroad | x | x | x | x | - | x | - | x |
-| 27 fling | x | x | x | x | x | x | - | x |
-| 28 bowl | x | x | x | x | - | - | - | x |
-| 29 granny | x | x | x | x | - | x | - | x |
-| 30 bigthrone | x | x | x | x | x | x | - | x |
-| 31 harbor | x | x | x | x | - | x | - | x |
-| 32 fleet | x | x | x | x | x | x | - | x |
-| 33 reef | x | x | x | x | - | x | - | x |
-| 34 stage | x | x | x | x | x | x | - | x |
-| 35 wrecks | x | x | x | x | x | x | - | x |
-| 36 hollow | x | x | x | x | - | x | - | x |
-| 37 clock | x | x | x | x | x | x | - | x |
-| 38 mirror | x | x | x | x | - | x | - | x |
-| 39 candle | x | x | x | x | x | x | - | x |
-| 40 barrow | x | x | x | x | x | x | - | x |
+| 26 redroad | x | x | x | x | - | x | x | x |
+| 27 fling | x | x | x | x | x | x | x | x |
+| 28 bowl | x | x | x | x | - | x | x | x |
+| 29 granny | x | x | x | x | x | x | x | x |
+| 30 bigthrone | x | x | x | x | x | x | x | x |
+| 31 harbor | x | x | x | x | - | x | x | x |
+| 32 fleet | x | x | x | x | x | x | x | x |
+| 33 reef | x | x | x | x | - | x | x | x |
+| 34 stage | x | x | x | x | x | x | x | x |
+| 35 wrecks | x | x | x | x | x | x | x | x |
+| 36 hollow | x | x | x | x | - | x | x | x |
+| 37 clock | x | x | x | x | x | x | x | x |
+| 38 mirror | x | x | x | x | - | x | x | x |
+| 39 candle | x | x | x | x | x | x | x | x |
+| 40 barrow | x | x | x | x | x | x | x | x |
 
 Start: level 40 live as 66894a6 (2027-01-01 13:14), main artifact 1798838066-21f4, range 1798838069-28ac. Tools: /tmp/qc/playfilm.py + pf.sh (a bot plays a whole level, a picture every N seconds; in the repo tests/night/playfilm.py), /tmp/qc/at.sh (pictures from chosen places), map tools /tmp/w39/maptests2.sh.
 

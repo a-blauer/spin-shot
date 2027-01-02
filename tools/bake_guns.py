@@ -13,8 +13,8 @@ async def main():
         pg = await b.new_page(viewport={'width': 900, 'height': 500}); pg.set_default_timeout(900000)
         await pg.goto(f'http://127.0.0.1:{s.server_address[1]}/index.html?test'); await pg.wait_for_function('!!(window.__dmh && window.__dmh.player && window.__modelThumb)', timeout=300000); await pg.evaluate('()=>{window.__dmhHold=true;__dmh.render=()=>{};window.__thumbFresh=true;}')
         L = await pg.evaluate("()=>{const W=__dmh.data.weapons,out=new Set(W.filter(w=>w.out).map(w=>w.name));return W.filter(w=>!w.cash&&!w.out&&!out.has(w.name.replace(/^Legendary /,''))).map(w=>w.name)}"); got = []
-        for n in L:
-            d = await pg.evaluate("(n)=>__modelThumb('gun',n,'')", n)
+        for n in L + [q + '|gold' for q in L if not q.startswith('Legendary ')]:      # (NOTES 615: gilded too; a gun turns to gold at level 30, in the middle of a fight)
+            d = await pg.evaluate("([n,k])=>__modelThumb('gun',n,k||'')", (n.split('|') + [''])[:2])
             if not d.startswith('data:'): print('no picture of', n); continue
             got.append((n, Image.open(io.BytesIO(base64.b64decode(d.split(',', 1)[1]))).convert('RGBA')))
         J = {}

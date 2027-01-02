@@ -1,0 +1,4 @@
+#!/bin/bash
+# g29.sh: level 29 from its third part on, filmed with the bot, the fight with Granny Gulp in pictures every 5 seconds
+O=/tmp/qc/out/g29; cd /tmp/qc; export VAR='window.__pre=(R,g,P,D)=>{const c=D.A().c;for(const i of [0,1]){const K=R.buds[i];if(K)Object.defineProperty(K,"gone",{get:()=>true,set(){}});}R.k=2;R.leg=2;try{R.open1(false);}catch(e){}try{R.pulled("",false);}catch(e){}try{R.over(false);}catch(e){}try{R.hutGo(false);}catch(e){}g.hordeK=g.spawned=Math.round(g.toSpawn*0.9);P.pos.set(c[0],R.gh(0,2200)+95,c[1]+2200);};'
+FOLK=gob1,gob2,gob3,gobgran EVERY=${1:-5} TMAX=420 SEED=8 DMGX=14 DMGB=${2:-4} PER=12 COLS=4 SECS=560 W=800 H=450 timeout 1700 flock -w 1500 /tmp/heavy.lock timeout 590 python3 /tmp/qc/playfilm.py /tmp/w33/dist 29 $O 2>&1 | grep -v "agent-proxy\|accounts\|If a host\|llowed\|Use the Read" > $O/log.txt

@@ -1,6 +1,7 @@
 // Sulfur-style HUD drawn on a 2D canvas: chunky condensed type with dark outlines, bone-white and saloon-gold
 // panels with clipped corners. Crosshair with spread/kick, hit markers, damage arcs, floating numbers,
 // banners, toasts, boss bar, power-up timers, casino menus (with live slot reels), inventory and death card.
+import { textWide } from './textw.js';
 import { BUILDS, TIERS } from './builds.js';
 import { SPELL, spellHex, spellSvg, cdText } from './spells.js';
 import { ATTACK_LABEL } from './enemies.js';
@@ -81,13 +82,13 @@ export class Hud {
     const g = this.g; str = quietCase(str);
     if (this.vfont) { if (font === F_BIG) { font = F_VIL; weight = 900; size *= 0.8; } else if (font === F_TXT) { font = F_VTXT; weight = Math.max(700, weight); size *= 0.9; } outline *= 0.55; }
     size = this.fs(size);
-    g.font = `${font === F_BIG ? '' : weight + ' '}${Math.round(size)}px ${font}`;
+    const f = (g.font = `${font === F_BIG ? '' : weight + ' '}${Math.round(size)}px ${font}`);
     g.textAlign = align; g.textBaseline = 'alphabetic';
     g.globalAlpha = alpha;
     if (outline > 0) { g.lineJoin = 'round'; g.lineWidth = Math.max(2, size * outline); g.strokeStyle = INK; g.strokeText(str, x, y); }
     g.fillStyle = color; g.fillText(str, x, y);
     g.globalAlpha = 1;
-    return g.measureText(str).width;
+    return textWide(g, f, str);
   }
   panel(x, y, w, h, border = GOLD, fill = PANEL, notch = 10) {   // (NOTES 383) a rounded plate, inked round, with its colour as a line inside
     const g = this.g, S = this.S || 1, r = Math.min(18 * S, h / 3); void notch;
@@ -101,9 +102,7 @@ export class Hud {
     // sized for the other font is too small for this one
     if (this.vfont) { if (font === F_BIG) { font = F_VIL; weight = 900; size *= 0.8; } else if (font === F_TXT) { font = F_VTXT; weight = Math.max(700, weight); size *= 0.9; } }
     size = this.fs(size);
-    if (font === F_VIL || font === F_VTXT) { g.font = `${weight} ${Math.round(size)}px ${font}`; return g.measureText(str).width; }
-    g.font = `${font === F_BIG ? '' : weight + ' '}${Math.round(size)}px ${font}`;
-    return g.measureText(str).width;
+    const f = (g.font = `${font === F_BIG ? '' : weight + ' '}${Math.round(size)}px ${font}`); return textWide(g, f, str);
   }
   rrect(x, y, w, h, r) {
     const g = this.g; r = Math.min(r, w / 2, h / 2);
@@ -211,53 +210,76 @@ export class Hud {
     const S = Math.max(Math.min(W / 1920, H / 1080), 0.52 * dpr);   /* a small window: no smaller than can be read */
     this.S = S; this.W = W; this.H = H; this.minFs = 11.5 * dpr; this.mode = mode;
     this.time += dt; this.dtLast = dt;
-    if (mode === 'title' || !game || !game.player) return;
+    if (mode === 'title' || !game || !game.player) { this.twoLayers(false); return; }
     const P = game.player;
 
     this.vfont = true;   // (NOTES 383) one set of type everywhere: Fraunces for names, Nunito for the rest
-    if (game.village && game.village.on) { this.drawVillage(game, P, W, H, S, dt, mode); return; }
+    if (game.village && game.village.on) { this.twoLayers(false); this.drawVillage(game, P, W, H, S, dt, mode); if (this.showFps) this.clockText(game); return; }
+    const busy = !!P.menu || P.showInventory || mode === 'craft' || mode === 'paused', two = this.twoLayers(mode === 'play' && !busy && !P.dead && !P.chop && !game.victory);
     this.drawVignette(game, P);
-    if (!P.dead) this.drawCornerShade(W, H, S);
+    if (!P.dead && !two) this.drawCornerShade(W, H, S);
     if (!P.dead) this.drawAimShade(game);
     { const tc = !P.dead && P.spells ? P.spells.tint() : null; if (tc) this.drawTint(tc); }   // a spell's timed effect: Frenzy, Stone Skin...
     if (game.vm.scoped && !P.dead) this.drawScope(W, H, S);
     this.drawDanger(game, P, W, H, dt);
     if (!P.dead) this.drawEnemyBars(game, P);
     if (this.needMouse && !P.dead) this.pill('Click to play', W / 2, H * 0.62, S);
-    if (game.net && game.net.active) { this.drawTeam(game, W, H, S); this.drawAway(game, W, H, S); }
+    if (game.net && game.net.active) { if (!two) this.drawTeam(game, W, H, S); this.drawAway(game, W, H, S); }
     this.drawFloaters(game, dt);
     this.drawCoop(game);
-    if (!P.inMenu() && !P.dead) this.drawBuilds(P, H, S, game.round <= 1 ? 350 * S : 0);
-    this.drawTip(dt, W, H, S, !!P.menu || P.dead || P.showInventory || mode === 'craft' || mode === 'paused');
+    if (!P.inMenu() && !P.dead && !two) this.drawBuilds(P, H, S, game.round <= 1 ? 350 * S : 0);
+    if (!two) this.drawTip(dt, W, H, S, busy || P.dead);
     if (!P.dead) {
       this.drawCasinoMarker(game);
       this.drawStragglers(game);
       this.drawCrosshair(game, P, W, H, S);
       this.drawDamageArcs(game, P, W, H, S);
       this.drawWay(game, P, W, H, S, dt);
-      this.drawVitals(game, P, W, H, S);
-      this.drawWeapon(game, P, W, H, S);
-      this.drawRound(game, W, H, S);
-      this.drawBoss(game, W, H, S);
-      this.drawElite(game, P, W, H, S);
-      this.drawPowerups(game, W, H, S);
-      if (game.descent) this.drawSpells(game, P, W, H, S);
+      if (!two) { this.drawVitals(game, P, W, H, S); this.drawWeapon(game, P, W, H, S); this.drawRound(game, W, H, S); }
+      if (!two || this.bossIntro) this.drawBoss(game, W, H, S);      // (his name coming up is a big thing that moves)
+      if (!two) { this.drawElite(game, P, W, H, S); this.drawPowerups(game, W, H, S); if (game.descent) this.drawSpells(game, P, W, H, S); }
       this.drawPrompt(game, P, W, H, S);
-      this.drawHelp(game, W, H, S, dt);
+      if (!two) this.drawHelp(game, W, H, S, dt);
       if (P.menu) this.drawMenu(game, P, W, H, S);
       else if (P.showInventory && !(game.descent && game.descent.level && !game.range)) this.drawInventory(game, P, W, H, S);   // (NOTES 556) in a level it is a window (tabscreen.js)
     }
-    const busy = !!P.menu || P.showInventory || mode === 'craft' || mode === 'paused';
     this.drawBanners(dt, W, H, S, busy || !!game.victory, busy); this.drawLevelUps(dt, W, H, S, busy || !!game.victory || P.dead);
-    this.drawToasts(dt, W, H, S, busy);
+    if (!two) this.drawToasts(dt, W, H, S, busy);
     if (P.chop && !P.dead) this.drawChopper(game, P, W, H, S);
     if (P.dead) this.drawDeath(game, P, W, H, S);
     else if (game.victory) this.drawVictory(game, P, W, H, S);
     if (mode === 'paused' && !P.dead) { this.g.fillStyle = 'rgba(10,6,10,0.62)'; this.g.fillRect(0, 0, W, H); }
-    if (this.showFps) this.text(`${this.fps.toFixed(0)} fps`, W - 12 * S, 28 * S, 22 * S, '#9f9', 'right');
-    if (this.showFps && this.timing) { const T = this.timing, L = [`Processor ${T.js.toFixed(1)} ms, graphics card ${T.gpu >= 0 ? T.gpu.toFixed(1) + ' ms' : 'not known'}`, `Sharpness ${Math.round(T.scale * 100)}%`, `Last 10 seconds: ${T.slow} slow ${T.slow === 1 ? 'picture' : 'pictures'}, the slowest ${T.worst.toFixed(0)} ms${T.worst > 20 && T.why ? ' (' + T.why + ')' : ''}`]; L.forEach((t, i) => this.text(t, W - 12 * S, (50 + i * 20) * S, 15 * S, '#9f9', 'right')); }      // (NOTES 614) what it is that takes the time
+    if (two) this.drawPanels(game, P, W, H, S, dt); else if (this.showFps) this.clockText(game);
+  }
+  // (NOTES 615) Two layers while you play. What moves with every picture (the crosshair, the numbers, the marks over things) is drawn in every picture. The panels along the edges are most of the work, a thousand curves and sixty texts,
+  // and hardly change: they lie on a layer of their own over it and are drawn anew some thirty times a second. All of it was drawn for every picture, on a wide screen a hundred times a second, by the same graphics card that has the game
+  // to draw, and it left so much behind in the browser's memory that it had to be swept up every half minute. In menus, when you are down and after a win there is one layer, as there was.
+  twoLayers(on) {
+    if (!on || this.single || !this.cv.parentNode) { if (this.twoOn) { this.twoOn = false; this.cvB.style.display = 'none'; } return false; }
+    if (!this.cvB) { const c = this.cvB = document.createElement('canvas'); c.id = 'hud2'; c.style.pointerEvents = 'none'; this.cv.after(c); this.gB = c.getContext('2d'); }
+    if (!this.twoOn) { this.twoOn = true; this.cvB.style.display = ''; this.panelT = 1; } return true;
+  }
+  drawPanels(game, P, W, H, S, dt) {
+    this.panelT += dt; const c = this.cvB, g = this.gB, fresh = c.width !== W || c.height !== H; if (this.panelT < 0.024 && !fresh) return; if (fresh) { c.width = W; c.height = H; }
+    const d = Math.min(0.1, this.panelT), g0 = this.g, d0 = this.dtLast; this.panelT = 0; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); this.g = g; this.dtLast = d;
+    try {
+      this.drawCornerShade(W, H, S); if (game.net && game.net.active) this.drawTeam(game, W, H, S); if (!P.inMenu()) this.drawBuilds(P, H, S, game.round <= 1 ? 350 * S : 0); this.drawTip(d, W, H, S, false);
+      this.drawVitals(game, P, W, H, S); this.drawWeapon(game, P, W, H, S); this.drawRound(game, W, H, S); if (!this.bossIntro) this.drawBoss(game, W, H, S); this.drawElite(game, P, W, H, S); this.drawPowerups(game, W, H, S);
+      if (game.descent) this.drawSpells(game, P, W, H, S); this.drawHelp(game, W, H, S, d); this.drawToasts(d, W, H, S, false); if (this.showFps) this.clockText(game);
+    } finally { this.g = g0; this.dtLast = d0; }
   }
 
+  // (NOTES 614, 615) F3: what it is that takes the time; the last ten seconds, and the worst of the whole level, which can be read at the end of it and in town. On the right, where nothing else is written
+  clockText(game) {
+    const S = this.S, W = this.W, T = this.timing, L = [`${this.fps.toFixed(0)} fps`]; if (T) {
+      L.push(`Processor ${T.js.toFixed(1)} ms, graphics card ${T.gpu >= 0 ? T.gpu.toFixed(1) + ' ms' : 'not known'}`, `Sharpness ${Math.round(T.scale * 100)}%`, `Last 10 seconds: ${T.slow} slow ${T.slow === 1 ? 'frame' : 'frames'}, slowest ${T.worst.toFixed(0)} ms${T.worst > 20 && T.why ? ' (' + T.why + ')' : ''}`); const B = T.bad;
+      if (B) {
+        L.push(`${game.village && game.village.on ? 'Last level' : 'This level'}: ${B.n} ${B.n === 1 ? 'hitch' : 'hitches'}`); for (const [k, v] of Object.entries(B.by).sort((x, y) => y[1] - x[1])) L.push(`${v} × ${k}`); if (B.L.length) L.push('The longest:');
+        for (const q of B.L) L.push(`${Math.floor(q.t / 60)}:${String(Math.floor(q.t % 60)).padStart(2, '0')}   ${q.ms.toFixed(0)} ms, ${q.why}${q.k ? ', ' + q.k + ' killed' : ''}${q.s ? ', ' + q.s + ' spawned' : ''}`);
+      }
+    }
+    let w = 0; for (const t of L) w = Math.max(w, this.tw(t, 16)); const y = this.H * 0.44, g = this.g; g.fillStyle = 'rgba(16,11,8,0.72)'; g.fillRect(W - w - 30 * S, y - 22 * S, w + 30 * S, (L.length * 21 + 16) * S); L.forEach((t, i) => this.text(t, W - 14 * S, y + i * 21 * S, 16 * S, '#9f9', 'right'));
+  }
   // ---- the village: no fight here. Where you are, your purse, the contract you have taken, a dot to aim with and the
   // prompt for whatever you are standing at
   keyRow(L, cx, cy) { const S = this.S, wk = L.map(([k, d]) => [Math.max(24 * S, this.tw(k, 15) + 14 * S, (this.minFs || 12) * 1.35), this.tw(d, 17)]); let x = cx - (wk.reduce((s, [a, b]) => s + a + b + 8 * S, 0) + (L.length - 1) * 24 * S) / 2; L.forEach(([k, d], i) => { const w = this.keycap(k, x, cy, 24); this.tx(d, x + w + 8 * S, cy + 6 * S, 17, C.cream); x += w + wk[i][1] + 32 * S; }); }

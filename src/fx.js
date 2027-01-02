@@ -27,6 +27,7 @@ export function decalBasis(n, spinDeg, outRight, outUp) {
   }
 }
 
+const _dn = new THREE.Vector3();
 export class Fx {
   constructor(game, scene) {
     this.game = game;
@@ -139,7 +140,7 @@ export class Fx {
     }
     L.length = kn;
     // decals expire
-    { const Q = this.decals; let n = 0; for (let i = 0; i < Q.length; i++) { const d = Q[i]; d.age += dt; if (d.age < d.life) Q[n++] = d; } Q.length = n; }
+    { const Q = this.decals; let n = 0; for (let i = 0; i < Q.length; i++) { const d = Q[i]; d.age += dt; if (d.age < d.life) Q[n++] = d; else if (this.oldD && this.oldD.length < 200) this.oldD.push(d); } Q.length = n; }
   }
 
   draw() {
@@ -502,13 +503,11 @@ export class Fx {
   }
   decal(tex, pos, normal, size, tint = [1, 1, 1, 1], life = 20, translucent = false) {
     if (this.sap && tex.startsWith('FX_Blood_')) { const S = this.sap; tex = 'FX_Puff'; tint = [S.flesh[0] * 0.5 + 0.05, S.flesh[1] * 0.5 + 0.04, S.flesh[2] * 0.5 + 0.03, 0.85]; }
-    const n = normal.clone().normalize();
-    const r = new THREE.Vector3(), u = new THREE.Vector3();
-    decalBasis(n, rnd(0, 360), r, u);
-    const D = { mode: 'fixed', right: r, up: u, pos: pos.clone().addScaledVector(n, 0.8 + (this.serial++ % 12) * 0.12), life, age: 0, delay: 0, size0: size, size1: size, stretch: 1,
-      c0: tint, c1: tint, fadeIn: 0, fadeOut: 0.08, kind: translucent ? 'fx' : 'sprite', spr: sprite(tex), glow: 0, rot: 0 };
+    const n = _dn.copy(normal).normalize(), F = this.oldD || (this.oldD = []);
+    const D = F.pop() || { mode: 'fixed', right: new THREE.Vector3(), up: new THREE.Vector3(), pos: new THREE.Vector3(), life: 0, age: 0, delay: 0, size0: 0, size1: 0, stretch: 1, c0: null, c1: null, fadeIn: 0, fadeOut: 0.08, kind: 'sprite', spr: null, glow: 0, rot: 0 };      // (NOTES 615: used again)
+    decalBasis(n, rnd(0, 360), D.right, D.up); D.pos.copy(pos).addScaledVector(n, 0.8 + (this.serial++ % 12) * 0.12); D.life = life; D.age = 0; D.size0 = D.size1 = size; D.c0 = D.c1 = tint; D.kind = translucent ? 'fx' : 'sprite'; D.spr = sprite(tex);
     this.decals.push(D);
-    if (this.decals.length > 160) this.decals.shift();
+    if (this.decals.length > 160) F.push(this.decals.shift());
   }
   bloodPool(near, size) {
     const h = this.game.phys.raycastDown(new THREE.Vector3(near.x, near.y + 20, near.z), 920);

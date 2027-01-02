@@ -69,3 +69,5 @@ Everything the user has criticised, as questions. Answer each one for the level 
 57. Look at every thing from the side too (a niche, a frame, a flat front): the narrow side is the one that gets forgotten.
 58. A new level belongs into `PLACE` in audio.js (which sound files it needs).
 59. After a prop has been moved: `things.py` (ammo crates still free?), `floats.py`, `pockets.py`.
+60. Does anything that comes up in a fight (a card, a badge, a sign) show a piece of a big picture sheet, or have its picture made at that moment? It must be small, its own and ready beforehand (NOTES 615).
+61. Do the marks ("Go there") stand over what you walk on, also where that is a stage, a deck or a bridge (`tests/night/marks.js`)? And do two players get through together (`tests/night/duo_walk.py DIST N`)?

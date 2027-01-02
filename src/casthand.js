@@ -55,11 +55,13 @@ export const SHAPE = {
   two: [0.05, 0.1, 0.05, 0.12, 1.3, 1.5, 1.38, 1.5, 0.02, 1.15, 0.15, 0.7], pinch: [0.75, 0.75, 0.95, 0.9, 0.7, 0.7, 0.5, 0.55, 0.05, 1.15, 0.1, 0.35], snap: [0.05, 0.2, 1.5, 1.45, 1.1, 1.2, 0.8, 0.9, 0.1, 0.8, 0.35, 0.5], rake: same(0.05, 1.05, 0.3, [0.2, -0.25, 0.4], 0.02),
 };
 export const NSH = 12;
+const RO = [], RT = new Float64Array(20), RW = [3, 2, 1, 1], SPR = [1.1, 0.3, -0.5, -1.15], FQ = new THREE.Quaternion(), FAX = V3(), DN = V3(0, -1, 0);      // the joints' turns, four to a finger: about the line RO[2 r] + t RO[2 r + 1], by RT[r]
 
 // (NOTES 542) a corner and the way it faces, as the joints turn it: in a block of their own, since plain numbers that an inner function writes to are thrown away at every write, a dozen megabytes a second while the hands moved
 const C6 = new Float64Array(6), D6 = new Float64Array(6);
-function turn6(o, a, t) {
-  const c = Math.cos(t), s = Math.sin(t), k = 1 - c, ax = a.x, ay = a.y, az = a.z, px = C6[0] - o.x, py = C6[1] - o.y, pz = C6[2] - o.z, d = (px * ax + py * ay + pz * az) * k, qx = C6[3], qy = C6[4], qz = C6[5], e = (qx * ax + qy * ay + qz * az) * k;
+const BY = new Float64Array(1);      // (NOTES 615) by how much: handed over here; as a number of its own it was a new little thing each time, a hundred thousand of them a second while a hand moves
+function turn6(o, a) {
+  const t = BY[0], c = Math.cos(t), s = Math.sin(t), k = 1 - c, ax = a.x, ay = a.y, az = a.z, px = C6[0] - o.x, py = C6[1] - o.y, pz = C6[2] - o.z, d = (px * ax + py * ay + pz * az) * k, qx = C6[3], qy = C6[4], qz = C6[5], e = (qx * ax + qy * ay + qz * az) * k;
   C6[0] = o.x + px * c + (ay * pz - az * py) * s + ax * d; C6[1] = o.y + py * c + (az * px - ax * pz) * s + ay * d; C6[2] = o.z + pz * c + (ax * py - ay * px) * s + az * d;
   C6[3] = qx * c + (ay * qz - az * qy) * s + ax * e; C6[4] = qy * c + (az * qx - ax * qz) * s + ay * e; C6[5] = qz * c + (ax * qy - ay * qx) * s + az * e;
 }
@@ -78,17 +80,17 @@ export class JointHand {
   // A: a finger shape (see SHAPE); fore: which way the forearm leaves the wrist, in hand space
   pose(A, fore) {
     const L = this.last; if (L) { let d = L.f.distanceToSquared(fore) * 40; for (let i = 0; i < NSH; i++) d = Math.max(d, Math.abs(A[i] - L.A[i])); if (d < 0.004) return; }
-    this.last = { A: Array.from(A), f: fore.clone() };
+    { const q = L || (this.last = { A: [], f: V3() }); for (let i = 0; i < A.length; i++) q.A[i] = A[i]; q.f.copy(fore); }      // (NOTES 615) no new lists for every picture of a reload
     // every joint's turn: about a line through o along a, by t; the thumb's root turns twice
-    const R = []; for (let i = 0; i < 4; i++) { const Q = J[i], b = A[i * 2 + 1]; R.push([[Q.o[2], Q.a, b * 0.72, 3], [Q.o[1], Q.a, b, 2], [Q.o[0], Q.a, A[i * 2], 1], [Q.o[0], Zp, SPLAY[i] - FAN[i] - A[8] * [1.1, 0.3, -0.5, -1.15][i], 1]]); }
-    { const Q = J[4]; R.push([[Q.o[2], Q.a, A[11] * 1.15, 3], [Q.o[1], Q.a, A[11] * 0.8, 2], [Q.o[0], Y, A[9], 1], [Q.o[0], Zp, A[10], 1]]); }
-    const fq = new THREE.Quaternion().setFromUnitVectors(V3(0, -1, 0), fore), fw = 2 * Math.acos(Math.min(1, Math.abs(fq.w))), fa = V3(fq.x, fq.y, fq.z); if (fq.w < 0) fa.negate(); if (fa.lengthSq() > 1e-9) fa.normalize(); else fa.set(1, 0, 0); const FW = [HIP, fa, fw];
+    if (!RO.length) for (let i = 0; i < 5; i++) { const Q = J[i]; RO.push(Q.o[2], Q.a, Q.o[1], Q.a, Q.o[0], i < 4 ? Q.a : Y, Q.o[0], Zp); }
+    for (let i = 0; i < 4; i++) { const b = A[i * 2 + 1]; RT[i * 4] = b * 0.72; RT[i * 4 + 1] = b; RT[i * 4 + 2] = A[i * 2]; RT[i * 4 + 3] = SPLAY[i] - FAN[i] - A[8] * SPR[i]; } RT[16] = A[11] * 1.15; RT[17] = A[11] * 0.8; RT[18] = A[9]; RT[19] = A[10];
+    const fq = FQ.setFromUnitVectors(DN, fore), fw = 2 * Math.acos(Math.min(1, Math.abs(fq.w))), fa = FAX.set(fq.x, fq.y, fq.z); if (fq.w < 0) fa.negate(); if (fa.lengthSq() > 1e-9) fa.normalize(); else fa.set(1, 0, 0);
     for (const { geo, P0, N0, W, n } of this.S) { const P = geo.attributes.position.array, N = geo.attributes.normal.array;
       for (let i = 0; i < n; i++) { const i3 = i * 3, w = i * 9, ja = W[w], jb = W[w + 4]; for (let q = 0; q < 3; q++) { C6[q] = P0[i3 + q]; C6[q + 3] = N0[i3 + q]; }
-        if (ja) for (const T of R[ja - 1]) { const k = W[w + T[3]] * T[2]; if (k > 1e-4 || k < -1e-4) turn6(T[0], T[1], k); }
-        if (jb) { const u = (jb - Math.floor(jb)) * 2 / 0.999; for (let q = 0; q < 6; q++) D6[q] = C6[q]; for (let q = 0; q < 3; q++) { C6[q] = P0[i3 + q]; C6[q + 3] = N0[i3 + q]; } for (const T of R[Math.floor(jb) - 1]) { const k = W[w + 4 + T[3]] * T[2]; if (k > 1e-4 || k < -1e-4) turn6(T[0], T[1], k); }
+        if (ja) for (let q = 0, r = (ja - 1) * 4; q < 4; q++, r++) { const k = W[w + RW[q]] * RT[r]; if (k > 1e-4 || k < -1e-4) { BY[0] = k; turn6(RO[r * 2], RO[r * 2 + 1]); } }
+        if (jb) { const u = (jb - Math.floor(jb)) * 2 / 0.999; for (let q = 0; q < 6; q++) D6[q] = C6[q]; for (let q = 0; q < 3; q++) { C6[q] = P0[i3 + q]; C6[q + 3] = N0[i3 + q]; } for (let q = 0, r = (Math.floor(jb) - 1) * 4; q < 4; q++, r++) { const k = W[w + 4 + RW[q]] * RT[r]; if (k > 1e-4 || k < -1e-4) { BY[0] = k; turn6(RO[r * 2], RO[r * 2 + 1]); } }
           for (let q = 0; q < 6; q++) C6[q] = D6[q] + (C6[q] - D6[q]) * u; }
-        const wy = W[w + 8]; if (wy > 0.001) turn6(FW[0], FW[1], FW[2] * wy);
+        const wy = W[w + 8]; if (wy > 0.001) { BY[0] = fw * wy; turn6(HIP, fa); }
         P[i3] = C6[0]; P[i3 + 1] = C6[1]; P[i3 + 2] = C6[2]; N[i3] = C6[3]; N[i3 + 1] = C6[4]; N[i3 + 2] = C6[5]; }
       geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = true; }
   }
