@@ -62,10 +62,11 @@ export const CRANE = [1240, -4990, -126.9], HOOKAT = [0, -4050], STOCK = [1780, 
 const Cr = (k) => () => H.crateFish(k), Po = (k) => () => H.pots(k), Ne = (k) => () => H.netRack(k);
 export const GEAR = [[Cr(1), -1500, -9700, 20, 130, 150], [Po(2), -1950, -9950, 60, 150, 170], [Ne(0), 2350, -7450, 82, 170, 260], [Cr(3), -1750, -8350, 70, 130, 110], [Po(0), 2350, -5500, 10, 130, 120], [Cr(2), -1700, -6500, -12, 150, 190], [Ne(1), -1550, -5350, 10, 170, 260], [Cr(4), 900, -5750, 40, 120, 110], [Cr(0), 2300, -10050, 80, 120, 70],
   [Cr(2), -1750, -2850, 14, 150, 190], [Po(2), 2250, -2700, 90, 150, 170], [Ne(2), 2350, -1300, 80, 170, 260], [Cr(1), -1550, -1500, -30, 130, 150], [Cr(3), 1250, -900, 20, 130, 110], [Po(2), -1650, 1000, 80, 150, 170], [Cr(4), -1500, 2300, 30, 120, 110], [Ne(0), 900, 2350, 6, 170, 260], [Cr(0), 1100, -2850, -20, 120, 70],
-  [Cr(2), 700, 5350, 24, 150, 190], [Po(0), -950, 6350, 10, 130, 120], [Cr(1), 850, 7050, -18, 130, 150], [Cr(3), -750, 8250, 60, 130, 110], [Ne(1), 1150, 8950, 70, 170, 260], [Cr(4), 1250, 6150, 0, 120, 110]];
+  [Cr(2), 700, 5350, 24, 150, 190], [Po(0), -950, 6350, 10, 130, 120], [Cr(1), 850, 7050, -18, 130, 150], [Cr(3), -750, 8250, 60, 130, 110], [Ne(1), 1150, 8950, 70, 170, 260], [Cr(4), 1250, 6150, 0, 120, 110],
+  [Po(2), 3060, -4800, 30, 150, 170], [Cr(1), 3160, -5070, 8, 130, 150], [Ne(0), 2560, -5010, 82, 175, 260], [Po(2), 2560, -4795, 20, 190, 170], [Cr(2), 2390, -10690, 12, 170, 190], [Ne(1), 2560, -10520, 60, 185, 260]];      // (NOTES 613) the last ones fill two corners where you fitted and the horde did not
 
 export function buildHarbor(M, O) {
-  const { GM, cx, cy, hx, hy } = O, Tn = new Terrain({ cx, cy, hx, hy, out: 5200, height, paint, stones: true, rock: 0x8b938b, rock2: 0x6b736c, px: 9, pads: [] }); GM.zones[O.zone].terrain = Tn; Tn.airy = true;
+  const { GM, cx, cy, hx, hy } = O, Tn = new Terrain({ cx, cy, hx, hy, out: 5200, height, paint, stones: true, rock: 0x8b938b, rock2: 0x6b736c, px: 9, pads: [] }); GM.zones[O.zone].terrain = Tn; Tn.airy = true; Tn.ways = way;
   // the ship and the bridge, when they are there to be walked on
   Tn.slabs = [[-CANAL.w - 380, CANAL.w + 380, CANAL.y0 - 30, CANAL.y1 + 30], [-MOUTH.w, MOUTH.w, MOUTH.y0 - 30, MOUTH.y1 + 30]].map(([a, b, c, d]) => ({ x0: cx + a, x1: cx + b, z0: cy + c, z1: cy + d, z: 3, on: false, has: () => true, y: () => 3 })); Tn.build(O.world, O.chunk);
   const K = terraKit(M, Tn, O, 31), { S, put, glow, h, round, body, light, open } = K;

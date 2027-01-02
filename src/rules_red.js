@@ -1,6 +1,7 @@
 // (NOTES 569) The Red Road: what happens there. The goblins ride boars, and everything of theirs is made of sticks. A pen by the road is full of boars: shoot its padlock, get on one, and ride it through
 // the wall of stakes. On the bridge stands their war wagon: shoot the padlock on its harness and its team bolts, wagon and all, over the edge. In the yard where they hold their races is the big pen: the
 // whole herd comes out of it, and whoever rides has it behind him. Three times into the dwarves' gate, and the gate is open.
+import { G as U } from './render.js';
 import * as THREE from 'three';
 import { addRules, ease } from './rules.js';
 import { Journey, V3, rnd, clamp } from './rules_journey.js';
@@ -24,6 +25,7 @@ export class RedRoad extends Journey {
     this.falls = FALLS.map(([p, x, y, a, s, r, h], i) => ({ i, key: p()[0], x, y, a, r, h, on: true, kind: h > 170 && r > 150 ? 'tent' : 'junk', open: this.block(x, y, r * 0.66, r * 0.66, h) }));
     RAILS.forEach(([x, y, a, L, k]) => this.falls.push({ i: this.falls.length, key: B.fence(L, k)[0], x, y, a, r: 60, L, h: 170, on: true, kind: 'rail', open: this.wall(x, y, L, 34, 190, a, 2) }));
     this.off.push(() => { for (const f of this.back || []) f(); });
+    { const was = U.mist.value.clone(); U.mist.value.set(-60, 900, 1700, 1.25); this.off.push(() => U.mist.value.copy(was)); }      // (NOTES 613) the same haze over the ground, but it goes on thickening a long way down: on the walls of the gorge it began with a line
     // ---- the wall of stakes: seven lengths of it, three of them give
     this.stk = Array.from({ length: 7 }, (_, i) => { const G = this.group((i - 3) * 552, STAKES.y + 30 * Math.sin(i * 2), 0, 4 * (wv(i) - 0.5)); G.position.y = this.gh((i - 3) * 552, STAKES.y) - 8; this.piece(B.stakes(560, i), G); return { G, x: (i - 3) * 552 }; }); this.stumps = [2, 3, 4].map((i) => { const S = this.stk[i], m = this.piece(B.stumps(560, i), this.root); m.position.copy(S.G.position); m.visible = false; return m; });
     this.w0 = [this.wall(-1520, STAKES.y, 1200, 110, 900, 0, 4), this.wall(1520, STAKES.y, 1200, 110, 900, 0, 4)]; this.w1 = this.wall(0, STAKES.y, 1860, 110, 900, 0, 6);

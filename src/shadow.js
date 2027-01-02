@@ -7,7 +7,8 @@ import { G } from './render.js';
 const SIZE = 2048, DIST = 9000;
 // Two maps (NOTES 203): a close one for crisp shadows round the player and a wide one for the distance, so the shadows
 // never stop at a visible line. The wide one is redrawn less often.
-const CASC = [{ span: 1500, every: 2, phase: 0 }, { span: 7000, every: 6, phase: 1 }];
+// (NOTES 614) the close one in every second picture, a third of the wide one in each of the others: every picture has as much to do
+const CASC = [{ span: 1500 }, { span: 7000 }], PARTS = 3, _at = new THREE.Vector3(), _rx = new THREE.Vector3(), _uy = new THREE.Vector3();
 // (NOTES 372) what casts into the wide map is drawn coarse there: corners gathered to a grid (a few of the map's own texels,
 // wider for leaf), triangles that fall flat dropped. Made a few at a time, the first times a shape is needed; kept with it.
 function coarse(geo, cell) {
@@ -20,21 +21,47 @@ function coarse(geo, cell) {
 }
 // setts, flags, paths and mats lie on the ground: nothing of theirs falls on anything (NOTES 372)
 const flat = (g) => { const U = g.userData; if (!U.shape) return false; if (U.flat === undefined) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; U.flat = b.max.y - b.min.y < 16 && Math.max(b.max.x - b.min.x, b.max.z - b.min.z) > 90; } return U.flat; };
+const NONE = [], STAGE = new THREE.Scene(); STAGE.matrixAutoUpdate = STAGE.matrixWorldAutoUpdate = false; STAGE.updateMatrixWorld = () => {};
 export const SunShadow = {
-  // before the wide map is drawn: small things out, big shapes swapped for their coarse ones; returns how to put it all back
-  thin(scene) {
-    const back = []; let made = 0;
-    scene.traverseVisible((m) => { if (!m.isInstancedMesh || !(m.userData.chunk >= 0)) return; const g = m.geometry, U = g.userData; if (!g.index || !g.boundingSphere) return;
-      if (U.shape && g.boundingSphere.radius < 28) { back.push([m, null]); m.visible = false; return; }
-      if (g.index.count < 900) return; if (U.coarse === undefined) { if (made >= (this.pace || 6)) return; made++; U.coarse = coarse(g, U.leaf ? Math.min(170, g.boundingSphere.radius * 0.135) : 15); }
-      if (U.coarse) { back.push([m, g]); m.geometry = U.coarse; } });
-    return () => { for (const [m, g] of back) if (g) m.geometry = g; else m.visible = true; };
+  // (NOTES 614) what casts, and by which shape: it was looked for, hidden and shown again three times over in every picture. wide: small things left out, big shapes by their coarse ones. What throws no shadow takes what hangs on it along, as before.
+  // (Stand-ins made with Object.create are out of the question: a thing that has one is slow from then on, and so is all of three.js that sees many of them: 3 ms a picture.)
+  cast(scene, wide, L, Ge) {
+    L.length = Ge.length = 0; let made = 0;
+    const walk = (m) => { if (!m.visible) return; if (m.isMesh || m.isPoints || m.isLine || m.isSprite) { if (m.isSprite) return;      /* (NOTES 590) a teammate's name threw a shadow */
+        const u = m.material && m.material.uniforms, g0 = m.geometry, D = m.userData; if (!u || !u.sunDir || u.map || (u.uGlow && u.uGlow.value > 0) || D.noShadow || flat(g0)) return; let g = D.shade || g0;      // (NOTES 444) a creature's shadow is cast by its coarsest mesh
+        if (wide && m.isInstancedMesh && D.chunk >= 0 && g0.index && g0.boundingSphere) { const U = g0.userData; if (U.shape && g0.boundingSphere.radius < 28) return; if (g0.index.count >= 900) { if (U.coarse === undefined && made < (this.pace || 6)) { made++; U.coarse = coarse(g0, U.leaf ? Math.min(170, g0.boundingSphere.radius * 0.135) : 15); } if (U.coarse) g = U.coarse; } }
+        L.push(m); Ge.push(g); }
+      const C = m.children; for (let k = 0; k < C.length; k++) walk(C[k]); };
+    walk(scene); return L;
+  },
+  // the sun's camera over the eye (not over where it looks: turning must not change what casts), at a fixed ground level, moved only in whole texels of its own grid, so that a shadow's edge stays put as the player walks (NOTES 202)
+  aim(C, span, eye) {
+    const sun = G.sunDir.value, at = _at.copy(eye); at.y = this.base; C.position.copy(at).addScaledVector(sun, DIST); C.up.set(0, 1, 0); C.lookAt(at); C.updateMatrixWorld();
+    const e = C.matrixWorld.elements, Rx = _rx.set(e[0], e[1], e[2]), Uy = _uy.set(e[4], e[5], e[6]), tx = (2 * span) / SIZE, da = Math.round(at.dot(Rx) / tx) * tx - at.dot(Rx), db = Math.round(at.dot(Uy) / tx) * tx - at.dot(Uy);
+    at.addScaledVector(Rx, da).addScaledVector(Uy, db); C.position.copy(at).addScaledVector(sun, DIST); C.updateMatrixWorld(); C.updateProjectionMatrix();
+  },
+  // some of what casts, into a map; the last of them brings the creatures (extra). Each is drawn by itself (what hangs on it is in the row too) and by the shape it casts with
+  lay(R, rt, C, L, Ge, clear, last) {
+    const ac = R.autoClear, B = this.was || (this.was = []); B.length = 0; for (let i = 0; i < L.length; i++) { const m = L[i], g = m.geometry, k = m.children; if (g !== Ge[i] || k.length) { B.push(m, g, k); m.geometry = Ge[i]; m.children = NONE; } }
+    R.setRenderTarget(rt); R.autoClear = clear; STAGE.overrideMaterial = this.mat; STAGE.children = L; try { R.render(STAGE, C); } finally { STAGE.children = NONE; for (let i = 0; i < B.length; i += 3) { B[i].geometry = B[i + 1]; B[i].children = B[i + 2]; } B.length = 0; }
+    if (last && this.extra.length) { R.autoClear = false; for (const f of this.extra) f(R, C, this.mat.uniforms.uTop.value); } R.autoClear = ac;
+  },
+  tell(c, C, rt) { const k = this.casc.indexOf(c); (k ? G.shMat2 : G.shMat).value.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse); (k ? G.shMap2 : G.shMap).value = rt.depthTexture; G.shRev.value = C.projectionMatrix.elements[10] > 0 ? 1 : 0; c.drawn = true; },
+  // all of a map in one go
+  whole(R, scene, eye, c) { this.aim(c.cam, c.span, eye); this.cast(scene, c.span > 3000, this.row, this.geo); this.lay(R, c.rt, c.cam, this.row, this.geo, true, true); this.tell(c, c.cam, c.rt); if (c.span > 3000) this.sl.k = 0; },
+  // the wide map, a third of it at a time, into a second one that takes its place when it is done: it was all of it in every sixth picture, two hundred things more to draw than in the others
+  part(R, scene, eye, c) {
+    const S = this.sl; if (S.k === 0) { this.aim(S.cam, c.span, eye); this.cast(scene, true, S.L, S.Ge); } const Q = this.row, Ge = this.geo; Q.length = Ge.length = 0;
+    for (let i = S.k; i < S.L.length; i += PARTS) { const m = S.L[i]; let r = m; if (!r.visible) continue; while (r.parent) r = r.parent; if (r === scene) { Q.push(m); Ge.push(S.Ge[i]); } }      // (gone since)
+    this.lay(R, c.back, S.cam, Q, Ge, S.k === 0, S.k === PARTS - 1); if (++S.k < PARTS) return; S.k = 0; const was = c.rt; c.rt = c.back; c.back = was; this.tell(c, S.cam, c.rt); S.L.length = S.Ge.length = 0;
   },
   extra: [],      // (NOTES 569) who draws his own shadows, with a material of his own: fn(renderer, camera, top) (folk.js)
-  on: false, top: 760, base: 0, frame: 0, mat: null, hid: [], casc: null,
+  on: false, top: 760, base: 0, frame: 0, mat: null, casc: null, sl: null, row: [], geo: [],
   make() {
-      this.casc = CASC.map((c) => { const rt = new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: true }); rt.depthTexture = new THREE.DepthTexture(SIZE, SIZE); rt.depthTexture.type = THREE.UnsignedIntType;
-        return Object.assign({ rt, cam: new THREE.OrthographicCamera(-c.span, c.span, c.span, -c.span, 10, DIST * 2), drawn: false }, c); });
+      const map = () => { const rt = new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: true }); rt.depthTexture = new THREE.DepthTexture(SIZE, SIZE); rt.depthTexture.type = THREE.UnsignedIntType;
+        return rt; };
+      this.casc = CASC.map((c) => Object.assign({ rt: map(), back: c.span > 3000 ? map() : null, cam: new THREE.OrthographicCamera(-c.span, c.span, c.span, -c.span, 10, DIST * 2), drawn: false }, c));
+      this.sl = { k: 0, L: [], Ge: [], cam: this.casc[1].cam.clone() };
       this.cam = this.casc[0].cam;
       // the caster pass: depth only, and nothing higher than uTop (a canopy over a whole place would put all of it in shade)
       this.mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, colorWrite: false, uniforms: { uTop: { value: 1e9 } },
@@ -64,28 +91,11 @@ export const SunShadow = {
       this.str = this.still > 0.25 ? Math.min(1, (this.str || 0) + dt * 2) : 0; }
     if (!this.casc) this.make();
     const qk = (this.q || 0) >= 1 ? 2 : 1;   /* (NOTES 210) a notch down in quality: each map is redrawn half as often */
-    const f = this.frame++, todo = this.still > 0.2 ? this.casc.filter((c) => !c.drawn || f % (c.every * qk) === c.phase % (c.every * qk)) : []; if (!todo.length) { G.lx.value.y = this.ready && this.casc.every((c) => c.drawn) ? this.str * (this.max === undefined ? 1 : this.max) : 0; return; }
-    const sun = G.sunDir.value; this.mat.uniforms.uTop.value = this.base + this.top;   // nothing above this height casts, measured in the world, not along the sun's slant
-    const hid = this.hid; hid.length = 0;
-    scene.traverseVisible((m) => { if (m.isSprite) { hid.push(m); return; }   /* (NOTES 590) a teammate's name threw a shadow */ if (!(m.isMesh || m.isPoints || m.isLine)) return; const u = m.material && m.material.uniforms; if (!u || !u.sunDir || u.map || (u.uGlow && u.uGlow.value > 0) || m.userData.noShadow || flat(m.geometry)) { hid.push(m); } });
-    for (const m of hid) m.visible = false;
-    // (NOTES 444) a creature's shadow is cast by its coarsest mesh: the crowd used to be drawn again, as fine as on the screen, for each map
-    const sw = this.sw || (this.sw = []); sw.length = 0; scene.traverseVisible((m) => { const s = m.userData.shade; if (s && s !== m.geometry) sw.push(m, m.geometry); }); for (let i = 0; i < sw.length; i += 2) sw[i].geometry = sw[i].userData.shade;
-    const om = scene.overrideMaterial, ac = R.autoClear, tgt = R.getRenderTarget(), y0 = G.lx.value.y;
-    G.lx.value.y = 0; scene.overrideMaterial = this.mat; R.autoClear = true;
-    for (const c of todo) {
-      // centred on the eye (not on where it looks: turning must not change what casts), at a fixed ground level, and moved
-      // only in whole texels of its own grid, so a shadow's edge stays put as the player walks (NOTES 202)
-      const at = camera.position.clone(); at.y = this.base; const C = c.cam;
-      C.position.copy(at).addScaledVector(sun, DIST); C.up.set(0, 1, 0); C.lookAt(at); C.updateMatrixWorld();
-      { const e = C.matrixWorld.elements, Rx = new THREE.Vector3(e[0], e[1], e[2]), Uy = new THREE.Vector3(e[4], e[5], e[6]), tx = (2 * c.span) / SIZE;
-        const da = Math.round(at.dot(Rx) / tx) * tx - at.dot(Rx), db = Math.round(at.dot(Uy) / tx) * tx - at.dot(Uy);
-        at.addScaledVector(Rx, da).addScaledVector(Uy, db); C.position.copy(at).addScaledVector(sun, DIST); C.updateMatrixWorld(); }
-      C.updateProjectionMatrix(); const back = c.span > 3000 ? this.thin(scene) : null; R.setRenderTarget(c.rt); R.render(scene, C); if (this.extra.length) { R.autoClear = false; for (const f of this.extra) f(R, C, this.mat.uniforms.uTop.value); R.autoClear = true; } if (back) back(); c.drawn = true;
-      const k = this.casc.indexOf(c); (k ? G.shMat2 : G.shMat).value.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse); (k ? G.shMap2 : G.shMap).value = c.rt.depthTexture;
-      G.shRev.value = C.projectionMatrix.elements[10] > 0 ? 1 : 0;
-    }
-    R.setRenderTarget(tgt); R.autoClear = ac; scene.overrideMaterial = om; for (const m of hid) m.visible = true; for (let i = 0; i < sw.length; i += 2) sw[i].geometry = sw[i + 1];
+    const f = this.frame++ % (2 * qk), [near, wide] = this.casc, due = this.still > 0.2 ? (!near.drawn || !wide.drawn ? 1 : f === 0 ? 2 : f === qk ? 3 : 0) : 0; if (!due) { G.lx.value.y = this.ready && near.drawn && wide.drawn ? this.str * (this.max === undefined ? 1 : this.max) : 0; return; }
+    this.mat.uniforms.uTop.value = this.base + this.top;   // nothing above this height casts, measured in the world, not along the sun's slant
+    const tgt = R.getRenderTarget(), eye = camera.position; G.lx.value.y = 0; scene.updateMatrixWorld();
+    if (due === 1) { for (const c of this.casc) if (!c.drawn) this.whole(R, scene, eye, c); } else if (due === 2) this.whole(R, scene, eye, near); else this.part(R, scene, eye, wide);
+    R.setRenderTarget(tgt);
     this.ready = this.casc.every((c) => c.drawn); G.lx.value.y = this.ready ? this.str * (this.max === undefined ? 1 : this.max) : 0;
   },
 };

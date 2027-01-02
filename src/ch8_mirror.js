@@ -81,7 +81,9 @@ const garden = (q, b) => {
 };
 const shoreLine = (k) => { const L = []; for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, w = 1 + 0.012 * Math.sin(a * 5 + 1) + 0.010 * Math.sin(a * 9 + 2); L.push([LAKE.x + Math.cos(a) * LAKE.rx * k * w, LAKE.y + Math.sin(a) * LAKE.ry * k * w]); } return L; };
 function paintA(q) {
-  q.all(0x3c4840); q.blots(320, 260, 900, [0x364238, 0x445046, 0x2f3c38, 0x4a5648], 0.45); q.blots(360, 50, 220, [0x4e5a48, 0x333f36, 0x566250, 0x3a4438], 0.4, (x, y) => Math.abs(x) < edge(y) + 500); garden(q, 0);
+  q.all(0x3c4840); q.blots(320, 260, 900, [0x364238, 0x445046, 0x2f3c38, 0x4a5648], 0.45); q.blots(360, 50, 220, [0x4e5a48, 0x333f36, 0x566250, 0x3a4438], 0.4, (x, y) => Math.abs(x) < edge(y) + 500);
+  // (NOTES 613) the hill of the cathedral is dark heath: as light as the rest of the moor it was gone in the haze from across the lake, and the cathedral hung in the air
+  { const ring = (r, k) => Array.from({ length: 40 }, (_, i) => { const a = i / 40 * TAU, w = r * (1 + 0.07 * Math.sin(a * 5 + k) + 0.05 * Math.sin(a * 9 + k * 2)); return [CATH[0] + Math.cos(a) * w, CATH[1] + Math.sin(a) * w]; }); q.poly(ring(3550, 1), 0x2a3430, 0.8); q.poly(ring(3050, 2), 0x1d2624, 1); q.poly(ring(2450, 3), 0x151c1d, 1); q.blots(90, 140, 520, [0x1a2322, 0x121819, 0x222c29], 0.5, (x, y) => Math.hypot(x - CATH[0], y - CATH[1]) < 2900); } garden(q, 0);
   q.poly(shoreLine(1.10), 0x3a3f38, 1); q.poly(shoreLine(1.03), 0x2c3230, 1); q.blots(120, 90, 340, [0x262d2c, 0x313836, 0x222826], 0.5, (x, y) => onLake(x, y, 1.0)); q.blots(150, 20, 90, [0x4a4f44, 0x565a4e, 0x3e4338], 0.5, (x, y) => onLake(x, y, 1.14) && !onLake(x, y, 1.02)); q.stroke(new Line([[0, 8450], [0, 8800], [0, 9300]], 2), 760, 0x4c5250, 1, { rag: 0.08 }); q.flags(0, 8620, 900, 420, { cols: [0x686d70, 0x5c6164, 0x73787a], grit: 0x343a38, size: 150, gone: 0.12 }); hallFloor(q, 0);
 }
 function paintB(q) {

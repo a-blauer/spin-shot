@@ -61,3 +61,11 @@ Everything the user has criticised, as questions. Answer each one for the level 
 49. Does the light come from above? `air.sun` is [x, y, UP], y as in the arena. Look at the first picture of a new place: which side of a stone is lit, and where does its shadow lie? (NOTES 612)
 50. Does every mark lie on the floor? Its height is taken from the ground under its own middle: one with its middle outside the fight's floor needs `lift` (NOTES 612). And does a mark on the floor hide what it warns of (a big yellow area with the arm lying in it)? Then let only a strip of it run ahead.
 51. What moves by itself and changes what it does: measure it (`tests/night/barrow_snap.js`): nothing may jump between two pictures, elbows and shadows included.
+52. Can the horde come after you over every way that opens? `tests/review/ways.py DIST KEY`: 99 to 100% of the cells of every part. Ground that falls away under a crossing counts as too steep: `Tn.ways`. (NOTES 613: level 31 could not be finished)
+53. Is every part equally full? Let the bot play it (`tests/night/playfilm.py`) and read how many are about, part by part, the part after a lock above all.
+54. Is there a place where you fit and the horde does not? `tests/ch4/pockets.py` ("off" must be empty) and `tests/night/safe.py`. Fill it with things that belong there.
+55. Round things and cloth in one piece: no bands, no tiles, on creatures either (`tests/night/patches.py`, `tools/soft_folk.py`).
+56. What stands far away must stand on something that can be seen from everywhere: a hill as light as the haze is gone, and what is on it hangs in the air.
+57. Look at every thing from the side too (a niche, a frame, a flat front): the narrow side is the one that gets forgotten.
+58. A new level belongs into `PLACE` in audio.js (which sound files it needs).
+59. After a prop has been moved: `things.py` (ammo crates still free?), `floats.py`, `pockets.py`.

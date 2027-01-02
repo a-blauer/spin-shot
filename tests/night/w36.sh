@@ -1,0 +1,3 @@
+#!/bin/bash
+# w36.sh KEY.. : nine places spread over a level, four ways each (light lane, between the map tools)
+for k in "$@"; do mkdir -p /tmp/qc/out/w36; DIST=/tmp/qc/dist5 W=640 H=360 COLS=6 ROWS=6 PRE="g.scene.traverse(o=>{const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&m.uniforms&&m.uniforms.uSurf)m.uniforms.uSurf.value.z=0;});g.noCreep=true;if(g.vm&&!window.__vmOn){Object.defineProperty(g.vm,'hidden',{get:()=>true,set(){}});}" timeout 1700 flock -w 1500 /tmp/light.lock timeout 600 python3 /tmp/w33/rev.py $k /tmp/qc/out/w36 9 walk 2>&1 | grep "jpg\|pe\]\|Error:" | head -4; done

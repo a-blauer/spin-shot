@@ -43,7 +43,7 @@ import { strainRGB } from './blight.js';
 import { lbSubmit, lbTop } from './lastboard.js';
 import { DEST_ARENAS, ensureArena } from './map_descent.js';
 
-const INF = 1e9;
+const INF = 1e9, HANDS = new Set(['Walker', 'Runner', 'Brute', 'Shield', 'Crawler', 'Bloater']);      // (NOTES 613) HANDS: who fights hand to hand. One of them that stands still far off is stuck, whether it sees you or not
 const NDX = [1, -1, 0, 0, 1, 1, -1, -1], NDY = [0, 0, 1, -1, 1, -1, 1, -1];   // the eight ways out of a cell, straight ones first
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), _sepP = V3(0, 0, 0);
 
@@ -565,7 +565,8 @@ export class Game {
     const open = this.round < 12 ? 1 : 0.5 + 0.5 * Math.min(1, this.roundT / 50);   // the late levels' crowd comes on over the first fifty seconds
     const full = D.nightmare ? cap : Math.round(open * Math.min(cap, Math.max(cap * Math.min(0.9, (0.28 + 0.2 * this.press) * (D.rule ? D.rule.crowdK() : 1)), this.killK * 9 * (0.6 + 0.4 * this.press))));
     // (NOTES 547) how many you have had about you, as an average of the last half minute; the last wave brings a quarter more than that, and brings them faster (it brought two or three times as many)
-    const last = !!(D.rule && D.rule.lastOn); if (!last) this.crowdN = this.crowdN === undefined || this.roundT < 8 ? alive : this.crowdN + (alive - this.crowdN) * Math.min(1, dt / 28);
+    const last = !!(D.rule && D.rule.lastOn); if (!last && (this.spawned < this.outMax || this.crowdN === undefined)) this.crowdN = this.crowdN === undefined || this.roundT < 8 ? alive : this.crowdN + (alive - this.crowdN) * Math.min(1, dt / 28);      // (NOTES 613) only while more are still to come: the time at a lock, with hardly anybody left about, counted too, and where the last part begins right after one it had seventeen in it instead of eighty
+   
     const gap = Math.min((last ? D.rule.lastCap() : full) - alive, this.outMax - this.spawned); if (gap <= 0) { this.fillN = 0; return; }
     const lvK = this.round >= 2 ? levelK(this.round) : 0.6, nm = D.nightmare ? 2 : 1, more = 1 + COOP * (D.more || 0);
     this.fillN = Math.min(8, (this.fillN || 0) + dt * (1.4 * lvK * nm * more + 0.5 * gap) * (D.rule ? D.rule.fillK() : 1) * (last ? 2.6 : 1) * Math.min(1, 0.25 + this.roundT / 12));   // it builds over the first ten seconds
@@ -962,6 +963,8 @@ export class Game {
     if (E.fromSpawner && this.spawned > 0) this.spawned--;
     return true;
   }
+  // nobody has this place before him
+  behindYou(p) { const L = [[this.player.pos, this.player.yaw || 0]]; for (const G of this.net.ghosts.values()) if (G.fresh) L.push([G.pos, G.yaw || 0]); return L.every(([q, y]) => { const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || 1; return (-Math.sin(y) * dx - Math.cos(y) * dz) / d < 0.25; }); }
   // the last few enemies of a round hurry, show on the HUD, and are pulled in if they are lost or far away
   stragglers() { return this.phase === 'Round' && this.spawned >= this.toSpawn ? this.enemies.filter((E) => !E.dead && !E.isBoss) : []; }
   tickStragglers(dt0) {
@@ -979,6 +982,8 @@ export class Game {
       E.farT = far ? (E.farT || 0) + dt : 0;   // far ones are not moved: they close the gap at a run (enemies.js, catch-up)
       if (last && E.burrowed && E.burrowT > 6) E.surface = true;   // one of the last few, tunnelling too long, comes up where it is
       if (E.lostT > 3 && !(this.barricadeT > 0) && !E.canSee(T.pos)) this.recycle(E);
+      // (NOTES 613) no way to you, but it sees you across the water: who fights hand to hand stood over there for good, with a mark on your screen. Behind your back it goes after twelve seconds, in front of you after twenty five
+      else if (E.lostT > 12 && !(this.barricadeT > 0) && dT > Math.max(1500, 1.3 * (E.def.range || 0)) && !(E.windup > 0) && (E.lostT > 25 || this.behindYou(E.pos))) this.recycle(E);
     }
   }
   unstick(dt0) {
@@ -1008,8 +1013,8 @@ export class Game {
       const ST = this.net.targetOf(E), sd = E.pos.distanceTo(ST.pos);
       // standing still is not being stuck: anything near you, winding up, or planted where it is
       if (E.pos.distanceTo(E.stuckAt) > 90 || sd < 700 || E.sinceHit < 2 || E.ai === 'Totem' || E.windup > 0) { E.stuckT = 0; E.stuckAt.copy(E.pos); }
-      else if (E.stuckT > 9 && sd < 3200 && E.canSee(ST.pos)) E.stuckT = 4;   // a spitter holding its range can see you: leave it be
-      else if (E.stuckT > 9 && !(this.barricadeT > 0) && !E.canSee(ST.pos)) this.recycle(E);   // out of sight and going nowhere: taken out, and a fresh one comes in
+      else if (E.stuckT > 9 && sd < 3200 && E.canSee(ST.pos) && !(HANDS.has(E.ai) && sd > 1200)) E.stuckT = 4;   // a spitter holding its range can see you: leave it be
+      else if (E.stuckT > 9 && !(this.barricadeT > 0) && (!E.canSee(ST.pos) || (HANDS.has(E.ai) && E.stuckT > (this.behindYou(E.pos) ? 14 : 26)))) this.recycle(E);   // out of sight and going nowhere: taken out, and a fresh one comes in
     }
   }
   separate(dt) {

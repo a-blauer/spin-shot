@@ -9,9 +9,15 @@ import { shadowsAhead } from './folk.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const done = (R, m) => { const p = R.properties.get(m).currentProgram; return !p || p.isReady(); };
+// a stand-in: a thing of its own with the same shape and the same places. (NOTES 614: it was Object.create(o); whatever has a child made from it that way gets a layout of its own in the browser's memory and is slow from then on,
+// and so is all of three.js, which then sees two hundred sorts of things where there were five)
+function stand(o, m = o.material) {
+  let t; if (o.isInstancedMesh) { t = new THREE.InstancedMesh(o.geometry, m, 0); t.instanceMatrix = o.instanceMatrix; t.instanceColor = o.instanceColor; t.count = o.count; t.boundingSphere = o.boundingSphere || null; } else if (o.isSprite) { t = new THREE.Sprite(m); t.center = o.center; } else if (o.isPoints) t = new THREE.Points(o.geometry, m); else if (o.isLineSegments) t = new THREE.LineSegments(o.geometry, m); else if (o.isLine) t = new THREE.Line(o.geometry, m); else t = new THREE.Mesh(o.geometry, m);
+  t.userData = o.userData; t.renderOrder = o.renderOrder; return t;
+}
 // one thing for each sort of surface among these; and its twin, for what goes over from one step of detail to another (lod.js)
 function sorts(list, seen = new Set()) {
-  const out = []; const put = (o, m) => { const k = m.id + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : ''); if (seen.has(k)) return; seen.add(k); out.push(m === o.material ? o : Object.create(o, { material: { value: m } })); };
+  const out = []; const put = (o, m) => { const k = m.id + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.isSkinnedMesh ? 's' : ''); if (seen.has(k)) return; seen.add(k); out.push(m === o.material ? o : stand(o, m)); };
   for (const o of list) { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) continue; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m || !m.isMaterial) continue; put(o, m); if (o.geometry && o.geometry.userData.lod && m.isShaderMaterial && m.uniforms.uSurf && !m.uniforms.uFade) put(o, fadeOf(m)); } }
   return out;
 }
@@ -46,8 +52,8 @@ function drawOnce(game, list, cam = game.camera, scene = game.scene) {
   const R = game.renderer, B = game.bloom; if (!list.length || !(B && B.on)) return 0; const back = [], T = R.getRenderTarget(), ac = R.autoClear, C = cam.clone(); C.matrixAutoUpdate = false; C.matrixWorld.copy(cam.matrixWorld); C.matrixWorldInverse.copy(cam.matrixWorldInverse); C.matrixWorldAutoUpdate = false; C.layers.enableAll(); fw.setFromMatrixColumn(cam.matrixWorld, 2).multiplyScalar(-400).add(new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld));
   const own = (o) => { const g = o.geometry, P = g && g.attributes && g.attributes.position; if (!P || !P.count || (o.isInstancedMesh && !(o.instanceMatrix && o.instanceMatrix.count)) || o.isBatchedMesh) return null;
     if (g.isInstancedBufferGeometry && !g.instanceCount) { g.instanceCount = 1; back.push(() => { g.instanceCount = 0; }); } if (!g.drawRange.count) { const a = g.drawRange.start; g.setDrawRange(0, Infinity); back.push(() => g.setDrawRange(a, 0)); }
-    if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere ? g.boundingSphere.radius : 0, k = r > 0 && isFinite(r) ? 90 / r : 1, m = new THREE.Matrix4().makeScale(k, k, k).setPosition(fw), v = (value) => ({ value, writable: true, configurable: true });
-    return Object.create(o, { visible: v(true), parent: v(null), children: v([]), frustumCulled: v(false), layers: v(new THREE.Layers()), matrixWorld: v(m), modelViewMatrix: v(new THREE.Matrix4()), normalMatrix: v(new THREE.Matrix3()), matrixAutoUpdate: v(false), matrixWorldAutoUpdate: v(false), onBeforeRender: v(nop), onAfterRender: v(nop), ...(o.isInstancedMesh ? { count: v(1) } : {}) }); };
+    if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere ? g.boundingSphere.radius : 0, k = r > 0 && isFinite(r) ? 90 / r : 1, m = new THREE.Matrix4().makeScale(k, k, k).setPosition(fw);
+    const t = stand(o); t.frustumCulled = false; t.matrixAutoUpdate = t.matrixWorldAutoUpdate = false; t.matrixWorld.copy(m); if (o.isInstancedMesh) t.count = 1; return t; };
   STAGE.fog = scene.fog; STAGE.environment = scene.environment; STAGE.children = list.map(own).filter(Boolean); const n = STAGE.children.length;
   B.size(R); const A = B.A, vp = A.viewport.clone(), sc = A.scissor.clone(), st = A.scissorTest; A.viewport.set(0, 0, 48, 48); A.scissor.set(0, 0, 48, 48); A.scissorTest = true; R.setRenderTarget(A); R.autoClear = false;
   try { R.clearDepth(); R.render(STAGE, C); } catch (e) { console.warn('once', e); } finally { for (const f of back) f(); STAGE.children = []; A.viewport.copy(vp); A.scissor.copy(sc); A.scissorTest = st; R.setRenderTarget(T); R.autoClear = ac; }

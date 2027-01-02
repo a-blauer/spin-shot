@@ -1,0 +1,4 @@
+#!/bin/bash
+# films2.sh : the bot plays level after level in the new build, a picture every 12 s (background, heavy lane)
+f() { O=/tmp/qc/out/q$1; mkdir -p $O; rm -f $O/*; cd /tmp/qc; FOLK=$2 EVERY=12 TMAX=${3:-900} SEED=6 DMGX=${4:-14} DMGB=3 PER=12 COLS=4 SECS=1300 W=1280 H=720 timeout 3400 flock -w 3000 /tmp/heavy.lock timeout 1360 python3 /tmp/qc/playfilm.py /tmp/qc/dist5 $1 $O 2>&1 | grep -v "agent-proxy\|accounts\|If a host\|llowed\|Use the Read" > $O/log.txt; echo "$1 $(date +%H:%M)" >> /tmp/qc/out/films2.txt; }
+f 36 bon1,cul1; f 37 bon1,cul1,bon2; f 38 gho1,bon1,cul1; f 39 bon1,cul1,wax1,wax2; f 32 sea1,sea2,seacap; f 34 sea1,sea2,seasir; f 33 sea1,sea2; f 31 sea1; f 27 gob1,gob2,gobwolf; f 29 gob1,gob2,gob3,gobgran; f 40 gobking,cul1,bonmar; f 35 gobking,seaclat; echo ALL >> /tmp/qc/out/films2.txt

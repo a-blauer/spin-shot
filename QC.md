@@ -6,21 +6,21 @@ T the map tools (maptests2.sh: floats things pockets feet plan slide clip reach 
 
 | level | T | W | P | C | B | M | D | S |
 |---|---|---|---|---|---|---|---|---|
-| 26 redroad | | | | | | | | |
-| 27 fling | | | | | | | | |
-| 28 bowl | | | | | | | | |
-| 29 granny | | | | | | | | |
-| 30 bigthrone | | | | | | | | |
-| 31 harbor | | | | | | | | |
-| 32 fleet | | | | | | | | |
-| 33 reef | | | | | | | | |
-| 34 stage | | | | | | | | |
-| 35 wrecks | | | | | | | | |
-| 36 hollow | | | | | | | | |
-| 37 clock | | | | | | | | |
-| 38 mirror | | | | | | | | |
-| 39 candle | | | | | | | | |
-| 40 barrow | | | | | | | | |
+| 26 redroad | x | x | x | x | - | x | - | x |
+| 27 fling | x | x | x | x | x | x | - | x |
+| 28 bowl | x | x | x | x | - | - | - | x |
+| 29 granny | x | x | x | x | - | x | - | x |
+| 30 bigthrone | x | x | x | x | x | x | - | x |
+| 31 harbor | x | x | x | x | - | x | - | x |
+| 32 fleet | x | x | x | x | x | x | - | x |
+| 33 reef | x | x | x | x | - | x | - | x |
+| 34 stage | x | x | x | x | x | x | - | x |
+| 35 wrecks | x | x | x | x | x | x | - | x |
+| 36 hollow | x | x | x | x | - | x | - | x |
+| 37 clock | x | x | x | x | x | x | - | x |
+| 38 mirror | x | x | x | x | - | x | - | x |
+| 39 candle | x | x | x | x | x | x | - | x |
+| 40 barrow | x | x | x | x | x | x | - | x |
 
 Start: level 40 live as 66894a6 (2027-01-01 13:14), main artifact 1798838066-21f4, range 1798838069-28ac. Tools: /tmp/qc/playfilm.py + pf.sh (a bot plays a whole level, a picture every N seconds; in the repo tests/night/playfilm.py), /tmp/qc/at.sh (pictures from chosen places), map tools /tmp/w39/maptests2.sh.
 
@@ -35,3 +35,15 @@ Start: level 40 live as 66894a6 (2027-01-01 13:14), main artifact 1798838066-21f
 - 30: carpet, flags, shield painted as if it were wood, cushion (a gold cord and tassels now), curtain.
 - 31: the docks were laid like stone slabs and bare: boards with grain and nails, lines of signal flags from the mast in the basin, along the market's edge and down from the lighthouse.
 - 32: lanes an arm wide behind the cannons, racks, casks and coils along the rails: the horde could not get in, nobody hit you there (the bot stood in one for 16 minutes). Everything stands hard against the rail now.
+- All levels in parts: who was left behind and saw you from where he could not come stayed there for good. Gone after 12 to 26 seconds now, another comes instead. ways.py: every way that opens can be walked by the horde (but for the catapult of 27 and the ropes of 32).
+- All levels: marks that lie over each other made a white floor (31, 36 to 38). Thinner now, the rims stay.
+- 26: a haze in the gorge under the bridge.
+- 30: a small stone block hung 40 cm in the air.
+- 31: **could not be finished** when somebody was left behind: the edges under both crossings were shut for the horde. Two corners (under the cliff, behind the last house) filled with nets, pots and crates. Flags, boards: see above.
+- 32, 33: brain corals were smudged balls: folds now. Casks off the ammo crate at (1800, -10350).
+- 33 to 35: creatures that are balls (Puffer, Jelly, Angler) had bands: one surface.
+- 36, 37: the third part was half empty (17 to 45 enemies instead of 80 to 120). Cobbles are crisp. 36: hollow roots of the trees on the rim.
+- 38: niches of the garden mirrors were green boards from the side; the cathedral across the lake hung in the air; you went looking for the last five before you could cross.
+- 39: nothing but a stripe of 2 m by the entrance where only long arms reach.
+- 40: the turf over the giant was laid in tiles.
+

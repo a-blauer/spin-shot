@@ -338,7 +338,11 @@ export class Hazards {
         }
       } else if (H.kind === 'Marker') {
         const w = H.sh ? H.sh.wait : 0, t = Math.min(1, Math.max(0, H.age - w) / (H.delay - w));
-        H.mk.material.uniforms.uK.value = t;
+        const uM = H.mk.material.uniforms; uM.uK.value = t;
+        if (uM.uO && H.mk.visible) {      // (NOTES 613) who lies over whom: the more of them, the thinner each, the rims stay
+          if ((H.ovT = (H.ovT || 0) - dt) <= 0) { H.ovT = 0.12; let n = 0; for (const Q of this.list) { if (Q === H || Q.kind !== 'Marker' || !Q.mk || !Q.mk.visible || Q.age >= Q.delay) continue; const d = Math.hypot(Q.pos.x - H.pos.x, Q.pos.z - H.pos.z), R = H.radius + Q.radius - d; if (R > 0) n += Math.min(1, R / (2 * Math.min(H.radius, Q.radius))); } H.over = 1 / (1 + 0.5 * n); }
+          uM.uO.value += (H.over - uM.uO.value) * Math.min(1, dt * 12);
+        }
         if (H.age >= H.delay) {
           if (H.damage > 0) {   // a marker with no damage is a warning only: what it warned of is laid down by whoever drew it
             if (H.look === 2) ironUp(G, H.pos, H.radius); else if (LOOKS[H.look]) LOOKS[H.look].hit(G, H); else if (H.look) groundBlow(G, H.pos, H.radius); else { G.fx.explosion(H.pos.clone().add(V3(0, 40, 0)), H.radius, H.color, false, false);   /* no ring along the floor (NOTES 441) */

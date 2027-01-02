@@ -114,8 +114,8 @@ export class OtherSide extends Journey {
   get there() { if (!this.host) return this.told2 ? this.told2[0] : 0; const n = this.pen[1 - this.sd].length; return this.sd && !n && this.budLeft() > 0 ? 20 : n; }
   // nobody is left here, and somebody is over there: time to cross
   get go() { return this.host ? this.bare && this.there > 0 : !!(this.told2 && this.told2[1]); }
-  // nobody is left on this side, and nobody else comes to it
-  get bare() { return this.pen[this.sd].length === 0 && this.g.aliveCount() <= (this.sd ? 3 : 5) && (!!this.sd || this.g.spawned >= this.outMax() || this.g.spawned >= this.g.toSpawn); }
+  // next to nobody is left on this side, and nobody else comes to it (NOTES 613: 12 and 6, it was 5 and 3, and you went looking for the last ones; who is left behind waits here until you come back)
+  get bare() { return this.pen[this.sd].length === 0 && this.g.aliveCount() <= (this.sd ? 6 : 12) && (!!this.sd || this.g.spawned >= this.outMax() || this.g.spawned >= this.g.toSpawn); }
   leavers() { let n = 0; for (const E of this.g.enemies) if (!E.dead && E.soul) n++; for (const r of this.pen[0]) if (r.soul) n++; return n; }
   outMax() { const m = super.outMax(), g = this.g; if (this.sd) return g.spawned + this.pen[1].length; if (this.pen[1].length >= MOST && !this.pen[0].length) return g.spawned; return Math.min(m, g.toSpawn) - this.pen[1].length - this.leavers(); }
   mark() {
